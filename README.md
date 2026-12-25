@@ -1,0 +1,73 @@
+# Posta for Android
+
+**English** · [Italiano](#posta-per-android)
+
+The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal email on your own server. Android 10 or newer.
+
+**[Download the APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, allow your browser to install apps, open it and type the address of your server.
+
+- It contains no address, no account and no key: everything stays on your server.
+- Notifications come straight from your server, with no Google in between.
+- A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
+- It updates itself from this page and installs only what is signed with this project's key.
+- Java without libraries and without Gradle.
+
+## Building your own
+
+On Linux, with Node, `python3`, Java 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`):
+
+    scripts/strumenti.sh           # finds or installs platform 36 and build-tools 36
+    android/prove/prova.sh         # tests that don't need a phone
+    node scripts/android.mjs       # uscita/Posta-….apk
+
+On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
+and never sees a key; only the second one signs. A fork needs its own keys, and its apps look for updates in the fork:
+
+- variable `CHIAVE_PUBBLICA`: the public update key (how to create the pair: top of `scripts/avviso.mjs`);
+- environment `pubblicazione`, limited to `v*` tags, with the secrets `CHIAVE_AGGIORNAMENTI` (the private one, PEM), `ANDROID_P12` (keystore in base64)
+  and `ANDROID_PASSWORD`.
+
+Without a key in `android/firma/`, building on your own PC creates one: keep it safe, without it updates can't be installed over the old version. Code comments are in Italian.
+
+## License
+
+AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+
+---
+
+# Posta per Android
+
+[English](#posta-for-android) · **Italiano**
+
+L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta personale sul proprio server. Android 10 o più nuovo.
+
+**[Scarica l'APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, permetti al browser di installare app, aprila e scrivi l'indirizzo del tuo server.
+
+- Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
+- Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
+- Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
+- Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
+- Java senza librerie e senza Gradle.
+
+## Compilarla da sé
+
+Su Linux, con Node, `python3`, Java 21 (`JAVA_HOME`) e l'SDK di Android (`ANDROID_HOME`):
+
+    scripts/strumenti.sh           # trova o installa platform 36 e build-tools 36
+    android/prove/prova.sh         # prove che non vogliono un telefono
+    node scripts/android.mjs       # uscita/Posta-….apk
+
+Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila
+e non vede mai le chiavi; solo il secondo firma. A una copia del repo servono chiavi proprie, e le sue app cercano lì gli aggiornamenti:
+
+- variabile `CHIAVE_PUBBLICA`: la chiave pubblica degli aggiornamenti (come si crea la coppia: in cima a `scripts/avviso.mjs`);
+- ambiente `pubblicazione`, limitato alle etichette `v*`, con i segreti `CHIAVE_AGGIORNAMENTI` (quella privata, PEM), `ANDROID_P12` (l'archivio in
+  base64) e `ANDROID_PASSWORD`.
+
+Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: va conservata, senza gli aggiornamenti non si installano sopra.
+
+## Licenza
+
+AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
