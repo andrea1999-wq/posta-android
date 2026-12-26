@@ -692,6 +692,18 @@ internal object Testi {
         listOf("Rinuncia alla copia", "Give up on the copy", "Auf die Kopie verzichten"),
         listOf("“{0}” è già partito. Rinunciare alla copia in Inviati?", "“{0}” has already been sent. Give up on the copy in Sent?", "„{0}“ ist schon gesendet. Auf die Kopie in „Gesendet“ verzichten?"),
         listOf("Eliminare “{0}” senza inviarlo?", "Delete “{0}” without sending it?", "„{0}“ löschen, ohne es zu senden?"),
+        // Spam
+        listOf("Sembra spam", "Looks like spam", "Sieht nach Spam aus"),
+        listOf("Sembra spam.", "This looks like spam.", "Das sieht nach Spam aus."),
+        listOf("Avvisami se un messaggio sembra spam", "Warn me if a message looks like spam", "Warne mich, wenn eine Nachricht nach Spam aussieht"),
+        listOf("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu. Tutto avviene sul tuo server, che non conserva le parole ma solo impronte illeggibili.", "Learns from what you mark as “It’s spam” and “Not spam”. The message stays in the inbox: you decide. Everything happens on your server, which keeps only unreadable fingerprints, not the words.", "Lernt aus dem, was du mit „Das ist Spam“ und „Kein Spam“ markierst. Die Nachricht bleibt im Posteingang: Du entscheidest. Alles geschieht auf deinem Server, der nicht die Wörter speichert, sondern nur unlesbare Fingerabdrücke."),
+        listOf("Un momento…", "One moment…", "Einen Moment…"),
+        listOf("Impara dalla posta che ho già", "Learn from the mail I already have", "Aus meinen vorhandenen Nachrichten lernen"),
+        listOf("Dimenticare tutto quello che il filtro ha imparato?", "Forget everything the filter has learned?", "Alles vergessen, was der Filter gelernt hat?"),
+        listOf("Dimentica tutto", "Forget everything", "Alles vergessen"),
+        listOf("Messaggi imparati: {0} di spam, {1} buoni. Per riconoscere le parole ne servono almeno 10 e 10.", "Messages learned: {0} spam, {1} good. To recognise words it needs at least 10 of each.", "Gelernte Nachrichten: {0} Spam, {1} gute. Um Wörter zu erkennen, braucht es mindestens je 10."),
+        listOf("Fatto: ne terrò conto.", "Done: I’ll take it into account.", "Erledigt: Ich merke es mir."),
+        listOf("Questa casella non ha una cartella Spam.", "This mailbox has no Spam folder.", "Dieses Postfach hat keinen Spam-Ordner."),
         // Eventi
         listOf("Dai un titolo all’evento.", "Give the event a title.", "Gib dem Termin einen Titel."),
         listOf("La fine viene prima dell’inizio.", "The end comes before the start.", "Das Ende liegt vor dem Beginn."),

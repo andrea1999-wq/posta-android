@@ -104,8 +104,30 @@ class Impostazioni : Schermata() {
         // Un server non ancora aggiornato può non averle.
         if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
         if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno."), rileggi))
+        if (p.has("spamFilter")) corpo.addView(spam())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
+    }
+    /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
+    private fun spam(): View {
+        val c = v.scheda(*si(tr("Avvisami se un messaggio sembra spam"), "spamFilter", tr("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu. Tutto avviene sul tuo server, che non conserva le parole ma solo impronte illeggibili.")) { Posta.letti.clear(); disegna() })
+        if (!Posta.preferenze.optBoolean("spamFilter")) return c
+        val quanti = v.spiega(""); lateinit var impara: TextView; lateinit var scorda: TextView
+        fun mostra(j: JSONObject) {
+            val s = j.optInt("spam"); val b = j.optInt("ham")
+            quanti.text = (listOf(tr("Messaggi imparati: {0} di spam, {1} buoni. Per riconoscere le parole ne servono almeno 10 e 10.", s, b)) + j.optJSONArray("errors").oggetti().map { it.optString("error") }).joinToString(" ")
+            scorda.visibility = if (s + b > 0) View.VISIBLE else View.GONE
+        }
+        fun chiama(come: String, via: String) {
+            impara.isEnabled = false; scorda.isEnabled = false; impara.text = tr("Un momento…")
+            fun pronto() { impara.isEnabled = true; scorda.isEnabled = true; impara.text = tr("Impara dalla posta che ho già") }
+            fai({ Api.ogg(this, come, via, tempo = 120_000) }, { e -> pronto(); sbaglio(e) }) { j -> pronto(); mostra(j); Posta.letti.clear() }
+        }
+        impara = v.bottone(tr("Impara dalla posta che ho già"), false, alto = 42) { chiama("POST", "/api/spam/learn") }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
+        scorda = v.bottone(tr("Dimentica tutto"), false, nudo = true, alto = 42) { chiedi(tr("Dimentica tutto"), tr("Dimenticare tutto quello che il filtro ha imparato?"), tr("Dimentica tutto"), true) { chiama("DELETE", "/api/spam") } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(4)); visibility = View.GONE }
+        c.addView(impara); c.addView(scorda); c.addView(quanti)
+        fai({ Api.ogg(this, "GET", "/api/spam") }, { }) { mostra(it) }
+        return c
     }
     private fun nomeAttesa(n: Int) = when { n == 0 -> tr("Non aspettare: parte subito"); n < 60 -> tr("{0} secondi", n); n == 60 -> tr("1 minuto"); else -> tr("{0} minuti", n / 60) }
 

@@ -23,10 +23,10 @@ internal data class Rif(val casella: String, val cartella: String, val uid: Long
 internal data class Messaggio(
     val rif: Rif, val id: String?, val risponde: String?, val citati: List<String>, val oggetto: String, val da: List<Persona>, val a: List<Persona>,
     val data: Long, val anteprima: String, val letto: Boolean, val stella: Boolean, val bozza: Boolean, val allegati: Boolean, val gruppo: String,
-    val risposto: Boolean = false, /** Quando torna, se è posticipato. */ val torna: Long = 0, /** Le aperture, se si era chiesto di saperle. */ val aperture: JSONObject? = null,
+    val risposto: Boolean = false, /** Quando torna, se è posticipato. */ val torna: Long = 0, /** Le aperture, se si era chiesto di saperle. */ val aperture: JSONObject? = null, /** Lo dice il server, solo in arrivo. */ val sembraSpam: Boolean = false,
 ) {
     constructor(j: JSONObject) : this(Rif(j), j.str("messageId"), j.str("inReplyTo"), j.optJSONArray("references").stringhe(), j.optString("subject"), j.persone("from"), j.persone("to"),
-        istante(j.str("date")), j.optString("snippet"), j.optBoolean("seen"), j.optBoolean("flagged"), j.optBoolean("draft"), j.optBoolean("hasAttachments"), j.str("category") ?: "person", j.optBoolean("answered"), istante(j.str("snoozedUntil")), j.optJSONObject("reads"))
+        istante(j.str("date")), j.optString("snippet"), j.optBoolean("seen"), j.optBoolean("flagged"), j.optBoolean("draft"), j.optBoolean("hasAttachments"), j.str("category") ?: "person", j.optBoolean("answered"), istante(j.str("snoozedUntil")), j.optJSONObject("reads"), j.optJSONArray("spam").stringhe().isNotEmpty())
 }
 
 /** Una riga dell'elenco: il messaggio più nuovo di una conversazione, che la rappresenta tutta. */

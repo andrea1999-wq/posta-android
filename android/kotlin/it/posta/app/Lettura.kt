@@ -143,6 +143,20 @@ class Lettura : Schermata() {
         dove.removeAllViews()
         fun tasto(n: String, nudo: Boolean = false, f: () -> Unit) = v.bottone(n, false, nudo = nudo, alto = 40, fai = f)
         d.str("snoozedUntil")?.let { t -> dove.addView(v.nota(R.drawable.i_sveglia, tr("Posticipato: torna nella posta in arrivo {0}.", Quando.torna(this, istante(t))), tasto(tr("Riporta ora")) { riga?.let { Azioni.riporta(this, it); finish() } })) }
+        val spam = d.optJSONArray("spam").stringhe()
+        if (spam.isNotEmpty()) {
+            val pulsanti = ArrayList<View>()
+            // Aperto da un avviso, l'elenco delle cartelle può non esserci ancora: si chiede al tocco.
+            val note = Posta.caselle.find { it.id == q.casella }?.cartelle
+            fun dove(l: List<Cartella>) = l.find { it.uso == "junk" }
+            fun via(f: Cartella) { riga?.let { Azioni.sposta(this, listOf(it), f); finish() } }
+            if (note == null || dove(note) != null) pulsanti += tasto(tr("È spam")) {
+                if (note != null) via(dove(note)!!) else fai({ dove(Api.lista(this, "/api/folders").find { it.optString("accountId") == q.casella }?.optJSONArray("folders").oggetti().map(::Cartella)) }) { f -> if (f != null) via(f) else avviso(tr("Questa casella non ha una cartella Spam.")) }
+            }
+            // Resta dov'è: il server impara e toglie l'avviso.
+            pulsanti += tasto(tr("Non è spam"), true) { fai({ Api.testo(this, "POST", "/api/not-spam", JSONObject().put("messages", org.json.JSONArray().put(q.json())), 60_000) }) { Azioni.dopo(this, tr("Fatto: ne terrò conto."), emptyList()); rileggi(q, dove) } }
+            dove.addView(v.nota(R.drawable.i_spam, tr("Sembra spam.") + " " + spam.joinToString(" "), *pulsanti.toTypedArray(), colore = v.col.pericolo))
+        }
         val html = d.str("html"); val bloccate = d.optInt("remoteContentBlocked"); val dominio = d.optJSONObject("senderDomain")
         if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded")) {
             val falso = d.str("allowlistSkipped") == "dmarc-fail" && dominio != null

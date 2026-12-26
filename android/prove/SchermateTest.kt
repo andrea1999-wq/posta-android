@@ -76,6 +76,8 @@ class SchermateTest {
         assertEquals(base, Dati.base(c)); assertNotNull(Dati.chiave(c))
         Dati.di(c).edit().putBoolean("avvisi", false).commit()
         val m = Robolectric.buildActivity(MainActivity::class.java, Shadows.shadowOf(i).nextStartedActivity).setup().get()
+        // Quando arrivano i modi di entrare la scheda si ridisegna: i campi vanno presi dopo.
+        aspetta("modi") { c(m, "Crea un utente") }
         val (nome, parola) = viste(m.window.decorView).filter { it is EditText && it.siVede() }.map { it as EditText }.toList()
         foto(m, "2-accesso")
         nome.setText("anna"); parola.setText("sbagliata"); tocca(m, "Entra"); aspetta("errore") { trova(m, "Entra").first().isEnabled }; assertNull(Dati.accesso(c))
@@ -86,7 +88,9 @@ class SchermateTest {
         entra(); val x = elenco().get(); aspetta("fermo") { viste(x.window.decorView).none { it is ProgressBar && it.siVede() } }
         foto(x, "3-elenco")
         val l = viste(x.window.decorView).first { it is ListView } as ListView
-        val r = l.getItemAtPosition(riga(x, "Cena di sabato")) as Riga
+        fun r() = l.getItemAtPosition(riga(x, "Cena di sabato")) as Riga
+        // Le risposte in Inviati possono arrivare un attimo dopo.
+        aspetta("conversazione") { r().filo.size == 3 }; val r = r()
         assertEquals(3, r.filo.size); assertEquals(2, r.membri.size)
         // Scorrendo arrivano le pagine dopo.
         aspetta("tutte le pagine") { l.setSelection(l.adapter.count - 1); foto(x, "3b-fondo"); Posta.cursore == null }
@@ -268,6 +272,19 @@ class SchermateTest {
     @Test fun v_caselle() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); Caselle(x) {}; filo.idle(); aspetta("caselle") { c(x, "Casa") }; foto(x, "60-caselle")
         tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova")
+    }
+    @Test fun y_spam() {
+        entra(); val x = elenco().get(); fun quale() = Posta.messaggi.first { it.oggetto == "Messaggio vecchio 6" }
+        assertTrue(quale().sembraSpam); assertEquals(1, Posta.messaggi.count { it.sembraSpam })
+        val l = viste(x.window.decorView).first { it is ListView } as ListView; l.setSelection(riga(x, "Messaggio vecchio 6")); foto(x, "80-elenco-spam"); assertTrue(c(x, "Sembra spam"))
+        val y = apri(x, "Messaggio vecchio 6"); aspetta("avviso", 5) { c(y, "Sembra spam.") }; assertTrue(c(y, "È spam")); foto(y, "81-sembra-spam")
+        // Senza l'elenco delle cartelle il pulsante c'è lo stesso.
+        val note = Posta.caselle[0].cartelle; Posta.caselle[0].cartelle = null; assertTrue(c(apri(x, "Messaggio vecchio 6"), "È spam")); Posta.caselle[0].cartelle = note
+        tocca(y, "Non è spam"); aspetta("tolto") { fermo(y) && !c(y, "Sembra spam.") && c(y, "Testo di prova") }
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "posta")).setup().get()
+        if (!c(i, "Avvisami se un messaggio sembra spam")) { trova(i, "Posta").firstOrNull()?.let { tocca(i, "Posta") } }
+        aspetta("impostazioni") { c(i, "Messaggi imparati: 0 di spam") }; foto(i, "82-impostazioni-spam")
+        tocca(i, "Impara dalla posta che ho già"); aspetta("imparato", 40) { c(i, "Messaggi imparati: 1 di spam") }
     }
     @Test fun p_primoAvvio() {
         Dati.di(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()

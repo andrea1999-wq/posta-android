@@ -40,6 +40,7 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
     private val chi = v.testo("", 16.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
     private val quanti = v.testo("", 12, true, col.tenue).apply { background = v.tondo(col.velo, 99); setPadding(v.dp(7), v.dp(1), v.dp(7), v.dp(1)); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(6) } }
     private val data = v.testo("", 13.5, colore = col.tenue, righe = 1).apply { setPadding(v.dp(7), 0, 0, 0) }
+    private val spam = v.testo(s.tr("Sembra spam"), 12, true, col.pericolo, righe = 1).apply { background = v.tondo(col.velata(col.pericolo, .12f), 99); setPadding(v.dp(8), v.dp(1), v.dp(8), v.dp(2)); layoutParams = posto(GIUSTO).apply { marginEnd = v.dp(6) } }
     private val oggetto = v.testo("", 15, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
     private val casella = View(s).apply { layoutParams = posto(v.dp(8), v.dp(8)).apply { marginStart = v.dp(6) } }
     private val anteprima = v.testo("", 14.5, colore = col.tenue, righe = 2).apply { setLineSpacing(0f, 1.06f) }
@@ -49,7 +50,7 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
     private val linea = View(s).apply { setBackgroundColor(col.bordo) }
     val davanti = FrameLayout(s).apply {
         background = v.tocco(android.graphics.drawable.ColorDrawable(col.superficie))
-        addView(v.fila(cerchio, v.colonna(0, v.fila(chi, quanti, occhio, risposta, clip, stella, data), v.fila(oggetto, casella).apply { layoutParams = posto(sopra = v.dp(1)) }, anteprima.apply { layoutParams = posto(sopra = v.dp(1)) }).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(14) } }).apply { gravity = Gravity.TOP; setPadding(v.dp(18), v.dp(11), v.dp(17), v.dp(12)) })
+        addView(v.fila(cerchio, v.colonna(0, v.fila(chi, quanti, occhio, risposta, clip, stella, data), v.fila(spam, oggetto, casella).apply { layoutParams = posto(sopra = v.dp(1)) }, anteprima.apply { layoutParams = posto(sopra = v.dp(1)) }).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(14) } }).apply { gravity = Gravity.TOP; setPadding(v.dp(18), v.dp(11), v.dp(17), v.dp(12)) })
         addView(punto, LayoutParams(v.dp(8), v.dp(8)).apply { leftMargin = v.dp(6); topMargin = v.dp(29) })
         addView(linea, LayoutParams(PIENO, 1, Gravity.BOTTOM).apply { leftMargin = v.dp(76); rightMargin = v.dp(17) })
     }
@@ -75,13 +76,13 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
         anteprima.text = m.anteprima; anteprima.visibility = if (m.anteprima.isBlank()) GONE else VISIBLE
         quanti.text = r.filo.size.toString()
         fun View.se(si: Boolean) { visibility = if (si) VISIBLE else GONE }
-        quanti.se(r.filo.size > 1); punto.se(!r.letta); clip.se(r.allegati); stella.se(r.stella); risposta.se(m.risposto); occhio.se(m.aperture != null)
+        quanti.se(r.filo.size > 1); punto.se(!r.letta); clip.se(r.allegati); stella.se(r.stella); risposta.se(m.risposto); occhio.se(m.aperture != null); spam.se(m.sembraSpam)
         m.aperture?.let { val si = it.optInt("opens") > 0; occhio.setImageResource(if (si) R.drawable.i_occhio else R.drawable.i_occhio_no); occhio.imageTintList = ColorStateList.valueOf(if (si) col.accento else col.tenue) }
         data.text = if (m.torna > 0) v.conIcona(Quando.torna(s, m.torna), R.drawable.i_sveglia, col.notifica, 13) else Quando.elenco(s, m.data)
         data.setTextColor(if (m.torna > 0) col.notifica else col.tenue)
         val c = if (unite) Posta.caselle.find { it.id == m.rif.casella } else null
         casella.se(c != null); if (c != null) casella.background = v.tondo(c.colore, 4)
-        contentDescription = listOfNotNull(if (r.letta) null else s.tr("Non letto"), nome, oggetto.text, data.text.trim(), m.anteprima, c?.nome).joinToString(". ")
+        contentDescription = listOfNotNull(if (r.letta) null else s.tr("Non letto"), if (m.sembraSpam) s.tr("Sembra spam") else null, nome, oggetto.text, data.text.trim(), m.anteprima, c?.nome).joinToString(". ")
     }
 }
 

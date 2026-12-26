@@ -46,7 +46,7 @@ await prova(async () => {
   metti('INBOX', { id: 'news', da: 'Negozio <news@negozio.example.com>', oggetto: 'Offerte della settimana', html: NEWS, data: ore(7), testate: 'List-Unsubscribe: <https://negozio.example.com/via>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n' })
   metti('Viaggi', { id: 'hotel', da: 'Hotel <hotel@example.com>', oggetto: 'La tua prenotazione', html: '<p>A presto</p><img src="https://img.example.com/9f3"><div style="display:none"><img src="https://img.example.com/b"></div>', data: ore(11) }, true)
   metti('Spam', { id: 'spam', da: 'Premio <premio@truffa.example.com>', oggetto: 'Hai vinto', html: '<p>Clicca</p><img src="https://img.example.com/z.png">', data: ore(9) })
-  for (let i = 0; i < 70; i++) metti('INBOX', { id: 'v' + i, da: `Persona ${i} <p${i}@example.com>`, oggetto: `Messaggio vecchio ${i}`, testo: 'Testo di prova', data: ore(50 + i * 20) }, true)
+  for (let i = 0; i < 70; i++) metti('INBOX', { id: 'v' + i, da: `Persona ${i} <p${i}@example.com>`, oggetto: `Messaggio vecchio ${i}`, testo: 'Testo di prova', testate: i === 6 ? 'Authentication-Results: mx.example.com; dmarc=fail header.from=example.com\r\n' : '', data: ore(50 + i * 20) }, true)
   metti('Drafts', { id: 'bozza', da: `Anna Rossi <${IO}>`, a: 'luca@example.com', oggetto: 'Idee per il regalo', html: '<p>Ciao Luca, <b>pensavo</b> a un libro.</p>', data: ore(2) }, true)
   for (const [f, o, letto] of tutte.sort((a, b) => a[1].data - b[1].data)) await c.append(f, mail(o), letto ? ['\\Seen'] : [], o.data)
   await c.logout()
