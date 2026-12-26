@@ -41,6 +41,8 @@ class SchermateTest {
     private fun trova(a: Activity, t: String) = viste(a.window.decorView).filter { it.siVede() && (it is TextView && t in it.text.toString() || it.contentDescription?.toString() == t) }.toList()
     private fun c(a: Activity, t: String) = trova(a, t).isNotEmpty()
     private fun tocca(a: Activity, t: String) { trova(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); filo.idle() }
+    /** Il riquadro non è rifilato da ciò che lo contiene. */
+    private fun intero(a: Activity, nome: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = viste(a.window.decorView).first { it.contentDescription == nome }; assertTrue("$nome rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
     private fun foto(a: Activity, nome: String) {
         val d = System.getenv("POSTA_FOTO") ?: return
         val v = a.window.decorView; val w = a.resources.displayMetrics.widthPixels; val h = a.resources.displayMetrics.heightPixels
@@ -230,6 +232,7 @@ class SchermateTest {
     }
     @Test fun r_calendario() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Calendario"); aspetta("eventi") { c(x, "Ferie di Natale") }; foto(x, "30-calendario")
+        val mese = viste(x.window.decorView).filterIsInstance<TextView>().first { Regex("\\p{L}+ 20\\d\\d").matches(it.text) }; assertEquals("mese tagliato", 0, mese.layout.getEllipsisCount(0))
         tocca(x, "Nuovo evento"); filo.idle(); foto(x, "31-evento"); tocca(x, "Salva"); assertTrue(Shadows.shadowOf(x).let { c(x, "Dai un titolo") })
         campi(x)[0].setText("Dentista"); tocca(x, "Salva"); aspetta("creato") { c(x, "Dentista") && !c(x, "Nuovo evento\u0000") }
         tocca(x, "Settimana"); aspetta("settimana") { fermo(x) }; foto(x, "32-settimana"); tocca(x, "Elenco"); aspetta("elenco") { c(x, "Dentista") }; foto(x, "33-elenco")
@@ -273,7 +276,7 @@ class SchermateTest {
     }
     @Test fun v_caselle() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); Caselle(x) {}; filo.idle(); aspetta("caselle") { c(x, "Casa") }; foto(x, "60-caselle")
-        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova")
+        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova"); assertTrue(c(x, "Outlook e Hotmail")); intero(x, "Gmail")
     }
     @Test fun y_spam() {
         entra(); val x = elenco().get(); fun quale() = Posta.messaggi.first { it.oggetto == "Messaggio vecchio 6" }
@@ -298,7 +301,7 @@ class SchermateTest {
             val x = elenco().get(); aspetta("cartelle") { Posta.caselle.size == 2 && Posta.caselle.all { it.cartelle != null } }; foto(x, "90-elenco-$tema")
             tocca(x, "Cartelle"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$tema")
             if (tema == "light") { tocca(x, "Tutti gli inviati"); aspetta("inviati") { Posta.dove.inviati && Posta.messaggi.any { it.rif.cartella == "Sent" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.rif.cartella == "Sent" }); foto(x, "92-inviati") }
-            val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$tema")
+            val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$tema"); intero(i, "AMOLED")
         }
         preferenza("theme", "system")
     }

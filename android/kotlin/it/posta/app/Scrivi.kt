@@ -158,7 +158,7 @@ class Scrivi : Schermata() {
         metti("")
     }
     /** La riga che annuncia il pixel vale per l'invio di allora, non per una bozza ripresa o una citazione. */
-    private fun originale(d: JSONObject) = d.str("html")?.let(Pagina::senzaAvviso) ?: Pagina.daTesto(d.str("text") ?: "")
+    private fun originale(d: JSONObject) = d.str("html")?.let { Pagina.senzaAvviso(it) } ?: Pagina.daTesto(d.str("text") ?: "")
     private fun daBozza(d: JSONObject) {
         a.setText(d.persone("to").scritte()); cc.setText(d.persone("cc").scritte()); ccn.setText(d.persone("bcc").scritte()); oggetto.setText(d.optString("subject"))
         risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()

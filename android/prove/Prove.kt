@@ -89,8 +89,30 @@ private fun calendario() {
     val y = x.copy(titolo = "x").conInizio(g.plusDays(2), java.time.LocalTime.of(8, 30)); ok(y.al == g.plusDays(2) && y.alleA.toString() == "09:30" && y.errore(null) == null, "durata")
     ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
 }
+private fun temi() {
+    ok(Temi.TUTTI.keys.toList() == listOf("light", "white", "sepia", "dark", "amoled", "gray", "darcula", "dracula", "nord"), "temi ${Temi.TUTTI.keys}")
+    ok(Temi.notte("sepia") == false && Temi.notte("nord") == true && Temi.notte("system") == null && Temi.notte(null) == null, "chiari e scuri")
+    // I colori sono pieni, e nel riquadro del suo tema il testo si legge.
+    for ((k, t) in Temi.TUTTI) {
+        ok(t.colori.values.all { it ushr 24 == 0xFFL }, "$k trasparente")
+        val s = t.colori["superficie"] ?: continue; val x = t.colori["testo"] ?: if (t.notte) 0xFFFFFFFF else 0xFF000000
+        fun luce(c: Long) = listOf(16 to .2126, 8 to .7152, 0 to .0722).sumOf { (d, p) -> val y = ((c shr d) and 255) / 255.0; p * if (y <= .03928) y / 12.92 else Math.pow((y + .055) / 1.055, 2.4) }
+        val (a, b) = listOf(luce(s), luce(x)).sortedDescending(); ok((a + .05) / (b + .05) >= 7, "$k si legge male")
+    }
+}
+private fun inviatiEPixel() {
+    ok(Dove(null, Dove.INVIATI).run { inviati && uso == "sent" } && Dove().run { !inviati && uso == "inbox" } && !Dove("c", Dove.INVIATI).inviati, "inviati di tutte le caselle")
+    ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
+}
+private fun loghi() {
+    val l = Fornitori.tutti { it }
+    ok(l.filter { it.primo }.all { Loghi.pieno(it.id) != 0 }, "prime scelte senza logo")
+    ok(Loghi.pieno("m365") == R.drawable.s_microsoft && Loghi.pieno("inventato") == 0, "logo condiviso o assente")
+    // Outlook resta fra le prime scelte anche se il server non lo ha ancora acceso.
+    ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
+}
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario()
+    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi()
     // Nel repo pubblico dell'app il sito non c'è: lì il confronto con il suo elenco si salta.
     val sito = File(a[0], "../../web/src/accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")

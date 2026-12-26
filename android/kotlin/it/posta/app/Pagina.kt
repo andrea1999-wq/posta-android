@@ -37,6 +37,8 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
     }
 
     companion object {
+        /** Senza la riga che annuncia il pixel di lettura. */
+        fun senzaAvviso(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
         fun documento(html: String, css: String, semplice: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
