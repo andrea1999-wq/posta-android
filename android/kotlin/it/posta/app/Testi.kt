@@ -28,6 +28,10 @@ internal object Testi {
 
     /** Italiano, inglese, tedesco. */
     val TUTTI = listOf(
+        listOf("Regole per le stelle", "Star rules", "Markierungsregeln"),
+        listOf("Parole da cercare", "Words to match", "Suchbegriffe"),
+        listOf("Tutti i campi", "All fields", "Alle Felder"),
+        listOf("Anche i messaggi esistenti", "Include existing messages", "Auch vorhandene Nachrichten"),
         listOf("Contrassegnate", "Starred", "Markiert"),
         listOf("Segna tutto come letto?", "Mark everything as read?", "Alles als gelesen markieren?"),
         // Accesso.kt

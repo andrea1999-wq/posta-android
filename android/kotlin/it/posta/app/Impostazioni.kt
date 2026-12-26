@@ -107,6 +107,7 @@ class Impostazioni : Schermata() {
         if (p.has("spamFilter")) corpo.addView(spam())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
+        corpo.addView(regoleStelle())
     }
     /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
     private fun spam(): View {
@@ -153,6 +154,45 @@ class Impostazioni : Schermata() {
         c.addView(dentro); mostra(); return c
     }
     /** I domini le cui immagini si vedono senza chiedere. */
+    private fun regoleStelle(): View {
+        val url = "/api/star-rules"
+        val titolo = tr("Regole per le stelle")
+        val c = v.scheda(v.etichetta(titolo))
+        val elenco = v.colonna(0)
+        val campi = linkedMapOf("any" to tr("Tutti i campi"), "from" to tr("Da"), "subject" to tr("Oggetto"), "text" to tr("Testo"))
+        var tipo = "any"
+        var esistenti = false
+        val parole = v.campo(tr("Parole da cercare"), InputType.TYPE_CLASS_TEXT).apply { isSingleLine = true }
+        fun aggiorna() {
+            fai({ Api.lista(this, url) }) { regole ->
+                elenco.removeAllViews()
+                for (r in regole) {
+                    val nome = r.getJSONArray("conditions").oggetti().joinToString(" · ") { (campi[it.optString("in")] ?: "?") + ": " + it.optString("words") }
+                    elenco.addView(v.fila(v.testo(nome, 14).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", nome)) {
+                        scegli(nome, listOf(Voce(tr("Elimina"), rosso = true) {
+                            fai({ Api.testo(this, "DELETE", "$url/" + Uri.encode(r.getString("id"))) }) { aggiorna() }
+                        }))
+                    }))
+                }
+            }
+        }
+        c.addView(elenco)
+        c.addView(v.tendina(campi.getValue(tipo), titolo) { t ->
+            scegli(titolo, campi.map { (k, n) -> Voce(n, scelta = tipo == k) { tipo = k; t.text = n } })
+        })
+        c.addView(parole)
+        c.addView(v.scelta(tr("Anche i messaggi esistenti"), false) { esistenti = it })
+        c.addView(v.bottone(tr("Aggiungi"), false) {
+            val testo = parole.text.toString().trim()
+            if (testo.isNotEmpty()) {
+                val condizioni = org.json.JSONArray().put(JSONObject().put("in", tipo).put("words", testo))
+                val richiesta = JSONObject().put("all", true).put("existing", esistenti).put("conditions", condizioni)
+                fai({ Api.ogg(this, "POST", url, richiesta, 95000) }) { parole.setText(""); aggiorna() }
+            }
+        })
+        c.addView(v.bottone(titolo, false) { aggiorna() })
+        return c
+    }
     private fun domini(): View {
         val c = v.scheda(v.etichetta(tr("Mostra sempre le immagini di"))); val elenco = v.colonna(0).apply { addView(v.spiega(tr("Carico…"))) }
         val campo = v.campo("example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { contentDescription = tr("Dominio da ammettere"); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(300)) }

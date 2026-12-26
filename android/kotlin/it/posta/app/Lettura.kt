@@ -101,7 +101,7 @@ class Lettura : Schermata() {
             breve.visibility = if (si) View.GONE else View.VISIBLE; val q = if (si) View.VISIBLE else View.GONE
             dentro.visibility = q; sotto.visibility = q; scudo.visibility = q; esito.visibility = q; if (!si) dettagli.visibility = View.GONE
             if (si) aperti += m.rif else aperti -= m.rif
-            if (si && dentro.childCount == 0) { carica(m.rif, dentro, null); if (esito.childCount == 0) controlla(m.rif, esito) }
+            if (si && dentro.childCount == 0) { carica(m.rif, dentro, null); if (esito.childCount == 0 && Posta.uso(m.rif.casella, m.rif.cartella) !in listOf("sent", "drafts")) controlla(m.rif, esito) }
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
         val mostraChi = { val d = Posta.letti[m.rif]; dettagli.text = chiTutti(m, d); dettagli.visibility = if (dettagli.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
