@@ -28,6 +28,8 @@ internal object Testi {
 
     /** Italiano, inglese, tedesco. */
     val TUTTI = listOf(
+        listOf("Invia senza pixel", "Send without tracking", "Ohne Tracking senden"),
+        listOf("Invia con pixel (con consenso)", "Send with tracking (with consent)", "Mit Tracking senden (mit Einwilligung)"),
         listOf("Regole per le stelle", "Star rules", "Markierungsregeln"),
         listOf("Parole da cercare", "Words to match", "Suchbegriffe"),
         listOf("Tutti i campi", "All fields", "Alle Felder"),

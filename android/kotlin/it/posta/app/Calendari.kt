@@ -40,6 +40,7 @@ internal class Calendari(private val s: Schermata, private var fonti: List<JSONO
     private class Servizio(val nome: String, val tipo: String, val url: String? = null, val domini: List<String> = emptyList(), val nota: String? = null, val sito: String? = null)
     /** Gli stessi di SERVIZI in web/src/calendario.ts. */
     private val servizi = listOf(
+        Servizio("Yahoo", "caldav", "https://caldav.calendar.yahoo.com/", listOf("yahoo.com", "yahoo.it", "yahoo.de", "ymail.com"), s.tr("Serve una password per le app.")),
         Servizio("iCloud", "caldav", "https://caldav.icloud.com/", listOf("icloud.com", "me.com", "mac.com"), s.tr("Serve una password specifica per le app, da creare su account.apple.com.")),
         Servizio("Google", "ics", null, listOf("gmail.com", "googlemail.com"), s.tr("Sola lettura. In Google Calendar, dal computer: Impostazioni del calendario, «Integra calendario», copia l’«Indirizzo segreto in formato iCal»."), "google"),
         Servizio(s.tr("Outlook e Microsoft 365"), "ics", null, listOf("outlook.com", "outlook.it", "hotmail.com", "hotmail.it", "live.com", "live.it", "msn.com"), s.tr("Sola lettura. In Outlook sul web: Impostazioni, Calendario, «Calendari condivisi», «Pubblica un calendario», copia il collegamento ICS. L’azienda può averlo disattivato.")),

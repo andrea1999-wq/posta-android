@@ -241,7 +241,13 @@ class Scrivi : Schermata() {
                 novita(); finish()
             }
         }
-        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso")) { via() } else via()
+        fun sceltaPixel() {
+            scegli(tr("Fammi sapere se viene aperto"), listOf(
+                Voce(tr("Invia senza pixel"), scelta = !traccia) { if (!inviando) { traccia = false; disegnaOcchio(); via() } },
+                Voce(tr("Invia con pixel (con consenso)"), scelta = traccia) { if (!inviando) { traccia = true; disegnaOcchio(); via() } }
+            ))
+        }
+        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso")) { sceltaPixel() } else sceltaPixel()
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
     private fun salvaBozza(esci: Boolean) {
