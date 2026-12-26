@@ -43,7 +43,7 @@ jobs:
           mvn -q -f android/prove/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp
           # Delle librerie di Android (.aar) serve solo il codice che hanno dentro.
           R=$(cd $T/android/robolectric && pwd)
-          tr : '\n' < /tmp/cp | while read -r f; do case $f in *.aar) j=$R/$(basename "$f" .aar).jar; unzip -p "$f" classes.jar > "$j"; echo "$j";; *) echo "$f";; esac; done > $R/lista.txt
+          tr : '\n' < /tmp/cp | while read -r f || [ -n "$f" ]; do case $f in *.aar) j=$R/$(basename "$f" .aar).jar; unzip -p "$f" classes.jar > "$j"; echo "$j";; *) echo "$f";; esac; done > $R/lista.txt
           pip install -q --target $T/radicale radicale
           npm install --no-save --no-package-lock --ignore-scripts imapflow
           T=$(cd $T && pwd); JAVA=$(command -v java) GREENMAIL_JAR=$T/greenmail.jar POSTA_BIN=$T/posta RADICALE=$T/radicale node android/prove/server.mjs /tmp/prova 18443 > /tmp/server.txt 2>&1 &
