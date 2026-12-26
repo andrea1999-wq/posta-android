@@ -91,6 +91,9 @@ internal class Casella(/** Così com'è sul server, per modificarla. */ val dati
 
 /** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte, o quella inviata se la cartella è INVIATI. */
 internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false) {
+    val unificata get() = if (casella == null) when (cartella) {
+        INVIATI -> "sent"; "\\Trash" -> "trash"; "\\Junk" -> "junk"; "\\Flagged" -> "flagged"; else -> null
+    } else null
     val tuttiInviati get() = casella == null && cartella == INVIATI
     companion object { /** Il server la riconosce: ogni casella ha la sua. */ const val INVIATI = "\\Sent" }
 }

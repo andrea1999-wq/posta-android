@@ -42,7 +42,7 @@ abstract class Schermata : Activity() {
 
     override fun attachBaseContext(c: Context) {
         super.attachBaseContext(c)
-        val notte = when (Dati.di(c).getString("tema", null)) { "light" -> Configuration.UI_MODE_NIGHT_NO; "dark" -> Configuration.UI_MODE_NIGHT_YES; else -> return }
+        val notte = when (Dati.di(c).getString("tema", null)) { "light", "white", "sepia" -> Configuration.UI_MODE_NIGHT_NO; "dark", "amoled", "gray", "darcula", "dracula", "nord" -> Configuration.UI_MODE_NIGHT_YES; else -> return }
         applyOverrideConfiguration(Configuration().apply { uiMode = notte })
     }
     override fun onCreate(b: Bundle?) {

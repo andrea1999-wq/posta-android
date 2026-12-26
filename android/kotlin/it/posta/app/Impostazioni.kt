@@ -75,8 +75,8 @@ class Impostazioni : Schermata() {
 
     private fun aspetto() {
         val rifai = { if (MainActivity.segui(this)) recreate() }
-        val temi = listOf("system", "light", "dark")
-        riquadro(v.etichetta(tr("Tema")), v.segmenti(listOf(tr("Automatico"), tr("Chiaro"), tr("Scuro")), maxOf(0, temi.indexOf(Posta.preferenze.optString("theme")))) { i -> Preferenze.cambia(this, "theme", temi[i], rifai) })
+        val temi = listOf("system" to tr("Automatico"), "light" to tr("Chiaro"), "dark" to tr("Scuro"), "white" to "White", "sepia" to "Sepia", "amoled" to "AMOLED", "gray" to "Gray", "darcula" to "Darcula", "dracula" to "Dracula", "nord" to "Nord")
+        riquadro(*fra(tr("Tema"), "theme", temi, rifai))
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
         riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))

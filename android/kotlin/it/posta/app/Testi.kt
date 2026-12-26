@@ -28,6 +28,8 @@ internal object Testi {
 
     /** Italiano, inglese, tedesco. */
     val TUTTI = listOf(
+        listOf("Contrassegnate", "Starred", "Markiert"),
+        listOf("Segna tutto come letto?", "Mark everything as read?", "Alles als gelesen markieren?"),
         // Accesso.kt
         listOf("Cambia server", "Change server", "Server ändern"),
         listOf("Crea il tuo accesso.", "Create your login.", "Erstell deinen Zugang."),

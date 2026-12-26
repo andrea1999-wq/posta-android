@@ -16,8 +16,18 @@ import kotlin.math.roundToInt
 internal class Colori(c: Context) {
     val scuro = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private fun due(chiaro: Long, buio: Long) = (if (scuro) buio else chiaro).toInt()
-    val fondo = due(0xFFF2F3F7, 0xFF000000)
-    val superficie = due(0xFFFFFFFF, 0xFF1A1B1F)
+    private val coloriTema = when (Dati.di(c).getString("tema", null)) {
+        "amoled" -> 0xFF000000 to 0xFF090909
+        "white" -> 0xFFFFFFFF to 0xFFFFFFFF
+        "sepia" -> 0xFFF3ECD9 to 0xFFFFF8E7
+        "gray" -> 0xFF252525 to 0xFF323232
+        "darcula" -> 0xFF2B2B2B to 0xFF3C3F41
+        "dracula" -> 0xFF282A36 to 0xFF363849
+        "nord" -> 0xFF2E3440 to 0xFF3B4252
+        else -> null
+    }
+    val fondo = coloriTema?.first?.toInt() ?: due(0xFFF2F3F7, 0xFF000000)
+    val superficie = coloriTema?.second?.toInt() ?: due(0xFFFFFFFF, 0xFF1A1B1F)
     val superficie2 = due(0xFFF4F5F9, 0xFF26272C)
     /** Lo sfondo di un foglio con dentro dei riquadri, e quello di un foglio semplice. */
     val foglioGrigio = due(0xFFF2F3F7, 0xFF0C0C0E)
