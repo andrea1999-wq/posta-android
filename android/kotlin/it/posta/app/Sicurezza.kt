@@ -89,7 +89,7 @@ internal class Sicurezza(private val s: Schermata, corpo: LinearLayout) {
     }
     private fun evento(k: String) = when (k) {
         "login" -> s.tr("Accesso con la password"); "passkey-login" -> s.tr("Accesso con passkey"); "app-login" -> s.tr("Accesso dell'app dal browser"); "recovery-login" -> s.tr("Accesso con un codice di recupero"); "registered" -> s.tr("Utente creato"); "wrong-password" -> s.tr("Password sbagliata")
-        "wrong-code-once" -> s.tr("Password giusta, codice sbagliato"); "wrong-code" -> s.tr("Password giusta, codice sbagliato più volte"); "password-changed" -> s.tr("Password cambiata"); "sessions-closed" -> s.tr("Altri dispositivi scollegati"); "2fa-on" -> s.tr("Verifica in due passaggi attivata"); "2fa-off" -> s.tr("Verifica in due passaggi disattivata")
+        "wrong-code-once" -> s.tr("Password giusta, codice sbagliato"); "wrong-code" -> s.tr("Password giusta, codice sbagliato più volte"); "login-blocked" -> s.tr("Troppi tentativi: accesso bloccato per un po'"); "password-changed" -> s.tr("Password cambiata"); "sessions-closed" -> s.tr("Altri dispositivi scollegati"); "2fa-on" -> s.tr("Verifica in due passaggi attivata"); "2fa-off" -> s.tr("Verifica in due passaggi disattivata")
         "passkey-added" -> s.tr("Passkey aggiunta"); "passkey-removed" -> s.tr("Passkey tolta"); "assistant-added" -> s.tr("Assistente collegato"); "assistant-removed" -> s.tr("Assistente scollegato"); "reset" -> s.tr("Accesso reimpostato dal server"); else -> k
     }
     private fun eventi(tutti: Boolean = false): Unit = carica(attivita, s.tr("Attività recente"), { Api.lista(s, "/api/security-events") }) { l ->

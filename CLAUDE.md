@@ -16,9 +16,9 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `posta-api` 
 |---|---|
 | `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/temi.ts`, `[data-tema]` in `styles.css` |
 | `Fornitori.kt` | `webui/web/src/accountForm.ts` |
-| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/loghiMono.ts`, `loghi/` |
-| `Testi.kt` | `webui/web/src/testi/en.json`, `de.json` |
-| `Api.kt`, `Modelli.kt` | `motore/src/api.rs`, `webui/shared/types.ts` |
+| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/loghiMono.ts`, `logos/` |
+| `Testi.kt` | `webui/web/src/i18n/en.json`, `de.json` |
+| `Api.kt`, `Modelli.kt` | `server/src/api.rs`, `webui/shared/types.ts` |
 
 Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
 
@@ -31,7 +31,7 @@ Una richiesta nuova al server deve reggere anche un server più vecchio, che ris
 Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
-- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `programma` di `posta-api` quando cambiano le API.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `posta-api` quando cambiano le API.
 - Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
 
 ## Regole

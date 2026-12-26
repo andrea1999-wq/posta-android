@@ -572,6 +572,7 @@ internal object Testi {
         listOf("Password sbagliata", "Wrong password", "Falsches Passwort"),
         listOf("Password giusta, codice sbagliato", "Right password, wrong code", "Richtiges Passwort, falscher Code"),
         listOf("Password giusta, codice sbagliato più volte", "Right password, wrong code several times", "Richtiges Passwort, mehrmals falscher Code"),
+        listOf("Troppi tentativi: accesso bloccato per un po'", "Too many attempts: sign-in blocked for a while", "Zu viele Versuche: Anmeldung vorübergehend gesperrt"),
         listOf("Password cambiata", "Password changed", "Passwort geändert"),
         listOf("Altri dispositivi scollegati", "Other devices disconnected", "Andere Geräte getrennt"),
         listOf("Verifica in due passaggi attivata", "Two-step verification turned on", "Zwei-Schritt-Verifizierung aktiviert"),
