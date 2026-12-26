@@ -90,6 +90,8 @@ private fun calendario() {
     ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
 }
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); fornitori(File(a[0], "../../web/src/accountForm.ts").readText()); calendario()
+    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario()
+    // Nel repo pubblico dell'app il sito non c'è: lì il confronto con il suo elenco si salta.
+    val sito = File(a[0], "../../web/src/accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")
 }
