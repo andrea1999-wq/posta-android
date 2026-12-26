@@ -59,7 +59,12 @@ internal class Colori(c: Context) {
         return Color.rgb(m(Color::red), m(Color::green), m(Color::blue))
     }
     /** The menu is a shade away from the list behind it. */
-    val menu get() = mista(testo, superficie, .06f)
+    val menu get() = mista(testo, superficie, if (scuro) .03f else .06f)
+    /** The boxes in the menu. On dark a veil of colour only looks dirty: a clean grey, and the mailbox's colour on the edge and the logo. */
+    val riquadro get() = if (scuro) mista(testo, superficie, .09f) else superficie
+    fun riquadro(casella: Int) = if (scuro) riquadro else mista(casella, superficie, .10f)
+    fun orlo(casella: Int) = if (scuro) mista(casella, riquadro, .55f) else 0
+    fun logo(casella: Int) = if (scuro) mista(casella, Color.WHITE, .65f) else testo2
     fun velata(colore: Int, quanto: Float) = Color.argb((quanto * 255).roundToInt(), Color.red(colore), Color.green(colore), Color.blue(colore))
 
     companion object {

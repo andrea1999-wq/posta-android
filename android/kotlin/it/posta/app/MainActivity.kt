@@ -270,7 +270,7 @@ class MainActivity : Schermata() {
         val d = Posta.dove; val molte = Posta.caselle.size > 1; val posta = pagina == 0
         // The common entries and each mailbox have a box of their own; a mailbox's has a hint of its colour.
         var riquadro = cartelleDentro
-        fun nuovo(fondo: Int) { riquadro = v.colonna(0).apply { background = v.tondo(fondo, 24); setPadding(0, v.dp(4), 0, v.dp(4)) }; cartelleDentro.addView(riquadro, posto(lato = v.dp(10), sotto = v.dp(10))) }
+        fun nuovo(fondo: Int, orlo: Int = 0) { riquadro = v.colonna(0).apply { background = v.tondo(fondo, 24, orlo); setPadding(0, v.dp(4), 0, v.dp(4)) }; cartelleDentro.addView(riquadro, posto(lato = v.dp(10), sotto = v.dp(10))) }
         fun voce(icona: Int, nome: String, n: Int, scelta: Boolean, rientro: Int = 0, rosso: Boolean = false, evidente: Boolean = false, lungo: (() -> Unit)? = null, fai: () -> Unit) {
             val tinta = if (scelta) v.col.accento else if (rosso) v.col.pericolo else v.col.testo
             riquadro.addView(v.fila(v.figura(icona, if (scelta || rosso) tinta else v.col.testo2, 20), v.testo(nome, 15.5, scelta || n > 0, tinta, 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (n > 0) n.toString() else "", if (evidente) 12 else 13.5, true, if (evidente) Color.WHITE else if (scelta) v.col.accento else v.col.testo2).apply { if (evidente && n > 0) { gravity = Gravity.CENTER; background = v.tondo(v.col.pieno, 99); minWidth = v.dp(22); minHeight = v.dp(20); setPadding(v.dp(6), 0, v.dp(6), 0) } }).apply {
@@ -281,7 +281,7 @@ class MainActivity : Schermata() {
         fun lette(x: Dove): () -> Unit = { scegli(null, listOf(Voce(tr("Segna tutto come letto"), R.drawable.i_tutti_letti) { tuttoLetto(x) })) }
         fun unica(icona: Int, quale: String, n: Int = 0, evidente: Boolean = false) = voce(icona, nomeUnica(quale), n, posta && d.casella == null && d.cartella == quale, evidente = evidente) { passa(Dove(cartella = quale)) }
         fun comuni() {
-        nuovo(v.col.superficie)
+        nuovo(v.col.riquadro)
         if (molte) voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, posta && d.casella == null && !d.unica, lungo = lette(Dove())) { passa(Dove()) }
         // With a single mailbox only the starred ones say something its own folders don't.
         if (Posta.recente && Posta.caselle.isNotEmpty()) unica(if (Posta.stelle > 0) R.drawable.i_stella_piena else R.drawable.i_stella, Dove.STELLE, Posta.stelle, true)
@@ -297,8 +297,8 @@ class MainActivity : Schermata() {
         for (c in Posta.caselle) {
             // Con più caselle si vedono prima tutte: le cartelle solo di quella aperta, o di quelle aperte a mano.
             val aperta = apertura[c.id] ?: (!molte || d.casella == c.id)
-            nuovo(v.col.mista(c.colore, v.col.superficie, .10f))
-            riquadro.addView(v.fila(v.figura(Loghi.mono(c), v.col.testo2, 19), v.testo(c.nome.ifBlank { c.email }, 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (!aperta && c.daLeggere > 0) c.daLeggere.toString() else "", 13.5, true, v.col.testo2),
+            nuovo(v.col.riquadro(c.colore), v.col.orlo(c.colore))
+            riquadro.addView(v.fila(v.figura(Loghi.mono(c), v.col.logo(c.colore), 19), v.testo(c.nome.ifBlank { c.email }, 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (!aperta && c.daLeggere > 0) c.daLeggere.toString() else "", 13.5, true, v.col.testo2),
                 v.icona(if (aperta) R.drawable.i_giu else R.drawable.i_destra, if (aperta) tr("Nascondi le cartelle") else tr("Mostra le cartelle"), dentro = 17) { apertura[c.id] = !aperta; disegnaCartelle() }).apply {
                 setPadding(v.dp(12), 0, v.dp(4), 0); minimumHeight = v.dp(48); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { passa(Dove(c.id)) }; setOnLongClickListener { lette(Dove(c.id))(); true }
             }, posto(lato = v.dp(4)))
