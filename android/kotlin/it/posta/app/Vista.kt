@@ -53,6 +53,13 @@ internal class Colori(c: Context) {
     val pieno = (suo["pieno"].takeIf { !scelta } ?: tinta.first).toInt()
     /** La voce scelta: tinta leggera. */
     val attivo = velata(accento, if (scuro) .18f else .11f)
+    /** Opaque: `quanto` of the first colour over the second. */
+    fun mista(colore: Int, sotto: Int, quanto: Float): Int {
+        fun m(parte: (Int) -> Int) = (parte(colore) * quanto + parte(sotto) * (1 - quanto)).roundToInt()
+        return Color.rgb(m(Color::red), m(Color::green), m(Color::blue))
+    }
+    /** The menu is a shade away from the list behind it. */
+    val menu get() = mista(testo, superficie, .06f)
     fun velata(colore: Int, quanto: Float) = Color.argb((quanto * 255).roundToInt(), Color.red(colore), Color.green(colore), Color.blue(colore))
 
     companion object {

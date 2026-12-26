@@ -135,9 +135,10 @@ class Avvisi : Service() {
         if (casella != null) b.setSubText(casella).setGroup(GRUPPO + tag.substringBefore(':')).setGroupAlertBehavior(if (zitta) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_CHILDREN)
         // What can be done without opening Posta.
         messaggio(d.optString("url")) ?.let { rif ->
-            for ((tipo, nome) in listOf("seen" to "Segna letto", "archive" to "Archivia", "delete" to "Elimina")) {
-                val x = Intent(this, AzioneAvviso::class.java).setAction(tipo).setData(Uri.fromParts("posta", tag, null)).putExtra("rif", rif.json().toString())
-                val az = Notification.Action.Builder(null, Testi.di(this, nome), PendingIntent.getBroadcast(this, 0, x, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            val codice = d.str("code")
+            for ((tipo, nome) in azioni(codice)) {
+                val x = Intent(this, AzioneAvviso::class.java).setAction(tipo).setData(Uri.fromParts("posta", tag, null)).putExtra("rif", rif.json().toString()).putExtra("codice", codice)
+                val az = Notification.Action.Builder(null, Testi.di(this, nome) + if (tipo == COPIA) " $codice" else "", PendingIntent.getBroadcast(this, 0, x, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 // With Posta locked, not even from the lock screen without unlocking.
                 if (Build.VERSION.SDK_INT >= 31) az.setAuthenticationRequired(Dati.blocco(this))
                 b.addAction(az.build())
@@ -167,6 +168,9 @@ class Avvisi : Service() {
 
         /** The message a notification is about, from the address it opens. */
         fun messaggio(url: String) = Regex("/\\?open=([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(url)?.groupValues?.let { Rif(it[1], "INBOX", it[3].toLong(), it[2]) }
+        const val COPIA = "copy"
+        /** The buttons of a notification: Android shows three, and a one-time code to copy comes first. */
+        fun azioni(codice: String?) = if (codice != null) listOf(COPIA to "Copia", "seen" to "Segna letto", "delete" to "Elimina") else listOf("seen" to "Segna letto", "archive" to "Archivia", "delete" to "Elimina")
         /** One heading per mailbox over its notifications, with the last senders and subjects; gone together with the last of them. `tolti`: tags just closed, that the system may still count. */
         fun raccogli(c: Context, tolti: Set<String> = emptySet()) {
             val n = c.getSystemService(NotificationManager::class.java)

@@ -6,10 +6,16 @@ import android.os.*
 import android.widget.Toast
 import org.json.*
 
-/** The buttons under a notification: mark as read, archive, delete. The notification leaves only once the server has done it. */
+/** The buttons under a notification: mark as read, archive, delete, copy the one-time code. The notification leaves only once the server has done it. */
 class AzioneAvviso : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val tag = i.data?.schemeSpecificPart ?: return; val rif = JSONObject(i.getStringExtra("rif") ?: return)
+        if (i.action == Avvisi.COPIA) {
+            // The notification stays: the message can still be marked as read or deleted. From Android 13 the system says it's copied.
+            Dati.copiaSegreto(c, i.getStringExtra("codice") ?: return)
+            if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, Testi.di(c, "Copiato"), Toast.LENGTH_SHORT).show()
+            return
+        }
         val azione = JSONObject().put("type", i.action).apply { if (i.action == "seen") put("value", true) }
         val attesa = goAsync()
         Thread {

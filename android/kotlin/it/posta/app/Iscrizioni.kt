@@ -25,7 +25,7 @@ internal class Iscrizioni(private val s: Schermata, private val vedi: (casella: 
 
     private fun disegna() {
         f.svuota(); val c = f.corpo; val caselle = dati?.optJSONArray("mailboxes").oggetti()
-        c.addView(v.spiega(s.tr("Newsletter e liste nella posta in arrivo di chi ti ha scritto negli ultimi 12 mesi. Il cestino prende solo quelle: ordini, ricevute e altre mail dello stesso mittente restano, se non sono state mandate come lista.")).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
+        c.addView(v.spiega(s.tr("Newsletter e liste nella posta in arrivo di chi ti ha scritto negli ultimi 3 mesi. Il cestino prende solo quelle: ordini, ricevute e altre mail dello stesso mittente restano, se non sono state mandate come lista.")).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
         val lette = caselle.filter { it.optBoolean("scanning") && !it.optBoolean("complete") }; val totale = lette.sumOf { it.optInt("total") }
         val leggo = lette.isNotEmpty() || dati == null && errore == null
         if (leggo) c.addView(v.fila(v.aspetta().apply { layoutParams = posto(v.dp(20), v.dp(20)) }, v.testo(if (totale > 0) s.tr("Leggo la posta in arrivo: {0} di {1}…", num(lette.sumOf { it.optInt("scanned") }), num(totale)) else s.tr("Leggo la posta in arrivo…"), 14, colore = v.col.testo2).apply { setPadding(v.dp(11), 0, 0, 0) }).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
@@ -54,9 +54,12 @@ internal class Iscrizioni(private val s: Schermata, private val vedi: (casella: 
             else -> v.bottone(s.tr("Disiscriviti"), false, alto = 40) { if (u.optString("kind") == "mail") s.startActivity(Intent(s, Scrivi::class.java).putExtra("mailto", u.optString("mailto")).putExtra("casella", casella)) else disiscrivi(x, u, chi, k) }.apply { isEnabled = libero }
         }
         return v.scheda(v.fila(Avatar(v).apply { metti(chi) }, testi.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }).apply { accessibilityDelegate = Vista.PULSANTE; setOnClickListener { f.chiudi(); vedi(casella, indirizzo) } },
-            v.fila(azione.apply { layoutParams = posto(GIUSTO) }, View(s).apply { layoutParams = posto(0, 1, 1f) }, if (occupato == k) v.aspetta().apply { layoutParams = posto(v.dp(24), v.dp(24)) } else v.icona(R.drawable.i_elimina, s.tr("Tutte le sue mail nel cestino"), dentro = 19) { cestina(x, chi, k) }.apply { isEnabled = libero && intera; alpha = if (isEnabled) 1f else .4f }).apply { minimumHeight = v.dp(42); layoutParams = posto(sopra = v.dp(8)) })
+            v.fila(azione.apply { layoutParams = posto(GIUSTO) }, View(s).apply { layoutParams = posto(0, 1, 1f) }, if (occupato == k) v.aspetta().apply { layoutParams = posto(v.dp(24), v.dp(24)) } else v.icona(R.drawable.i_gruppo, s.tr("Non è una newsletter"), dentro = 19) { nonLista(chi, k) }.apply { isEnabled = libero; alpha = if (libero) 1f else .4f }, v.icona(R.drawable.i_elimina, s.tr("Tutte le sue mail nel cestino"), dentro = 19) { cestina(x, chi, k) }.apply { isEnabled = libero && intera; alpha = if (isEnabled) 1f else .4f }).apply { minimumHeight = v.dp(42); layoutParams = posto(sopra = v.dp(8)) })
     }
     private fun <T> fai(k: String, lavoro: () -> T, fatto: (T) -> Unit) { occupato = k; disegna(); s.fai(lavoro, { occupato = null; s.sbaglio(it); leggi() }) { occupato = null; fatto(it); leggi() } }
+    private fun nonLista(chi: Persona, k: String) = s.chiedi(s.tr("Non è una newsletter"), chi.vista + "\n" + s.tr("Vale per tutte le mail di questo mittente"), s.tr("Non è una newsletter")) {
+        fai(k, { Api.testo(s, "POST", "/api/categories", JSONObject().put("address", chi.indirizzo).put("category", "notification")) }) { Schermata.novita(); s.avviso(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
+    }
     private fun disiscrivi(x: JSONObject, u: JSONObject, chi: Persona, k: String) {
         val m = x.optJSONObject("message") ?: return
         s.chiedi(s.tr("Disiscriviti"), s.tr("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", u.optString("host"), chi.vista), s.tr("Disiscriviti")) {

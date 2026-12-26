@@ -208,10 +208,12 @@ class Lettura : Schermata() {
         occhi[q]?.let { o -> val t = d.optJSONObject("trackers"); o.visibility = if (t == null) View.GONE else View.VISIBLE
             if (t != null) { o.imageTintList = android.content.res.ColorStateList.valueOf(if (passa(d, t)) v.col.notifica else v.col.testo2); o.setOnClickListener { pixel(q, dove, d, t) } } }
         d.optJSONObject("reads")?.let { r -> val n = r.optInt("opens"); dove.addView(v.nota(if (n > 0) R.drawable.i_occhio else R.drawable.i_occhio_no, aperture(r, d.persone("to").size + d.persone("cc").size + d.persone("bcc").size > 1))) }
+        d.str("code")?.let { c -> dove.addView(v.nota(R.drawable.i_chiave, tr("Codice monouso") + "  " + c, tasto(tr("Copia")) { Dati.copiaSegreto(this, c); avviso(tr("Copiato")) })) }
         d.optJSONObject("unsubscribe")?.let { u ->
             val posto = FrameLayout(this).apply { layoutParams = posto() }
             fun metti(x: View) { posto.removeAllViews(); posto.addView(x, FrameLayout.LayoutParams(PIENO, GIUSTO).apply { bottomMargin = v.dp(12) }) }
-            metti(v.nota(R.drawable.i_iscrizioni, tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u) { metti(v.nota(R.drawable.i_fatto, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } }))
+            metti(v.nota(R.drawable.i_iscrizioni, tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u) { metti(v.nota(R.drawable.i_fatto, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } },
+                tasto(tr("Non è una newsletter"), true) { d.persone("from").firstOrNull()?.let { p -> fai({ Api.testo(this, "POST", "/api/categories", JSONObject().put("address", p.indirizzo).put("category", "notification")) }) { novita(); rileggi(q, dove); avviso(tr("Fatto: vale anche per i prossimi messaggi.")) } } }))
             dove.addView(posto)
         }
         val allegati = d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }

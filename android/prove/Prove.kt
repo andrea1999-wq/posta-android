@@ -123,6 +123,7 @@ private fun tinte(util: String?) {
 private fun accessi() {
     ok(Avvisi.messaggio("/?open=a-1.7.42")?.let { it.casella == "a-1" && it.cartella == "INBOX" && it.validita == "7" && it.uid == 42L } == true, "messaggio dell'avviso")
     for (x in listOf("/", "/?settings=sicurezza", "/?outbox=1", "/?open=a.7", "/?open=a.7.x", "https://x/?open=a.7.4")) ok(Avvisi.messaggio(x) == null, "avviso senza messaggio: $x")
+    ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
     ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")
     ok(Accessi.progetto("12345-abc.apps.googleusercontent.com") == "12345" && Accessi.progetto("abc") == null && Accessi.progetto(null) == null, "progetto di Google")
 }

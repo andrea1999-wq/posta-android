@@ -16,6 +16,10 @@ internal object Dati {
     val DIMENSIONI = listOf(.9f, 1f, 1.15f, 1.3f)
     fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
     /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
+    /** Copies a code without the system showing it in its preview. */
+    fun copiaSegreto(c: Context, s: String) = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", s).apply {
+        description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    })
     fun menuSotto(c: Context) = di(c).getBoolean("menuSotto", false)
     fun ultimo(c: Context) = di(c).getLong("ultimo", 0)
     fun ultimo(c: Context, n: Long) = di(c).edit().putLong("ultimo", n).apply()
