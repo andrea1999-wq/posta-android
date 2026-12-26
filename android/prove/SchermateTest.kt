@@ -301,13 +301,13 @@ class SchermateTest {
         val r = Riga(quella(), listOf(quella()), listOf(quella())); if (!r.stella) Azioni.stella(x, r, true); aspetta("contrassegnata") { Azioni.inCorso == 0 && quella().stella }
         tocca(x, "Cartelle"); scritta(x, "Contrassegnate"); aspetta("contrassegnate") { Posta.dove.cartella == Dove.STELLE && Posta.messaggi.any { it.oggetto == "Fattura di dicembre" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.stella }); foto(x, "95-contrassegnate")
         tocca(x, "Contrassegna da sola le mail con certe parole"); val i = Robolectric.buildActivity(Impostazioni::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); aspetta("regole") { c(i, "Salva la regola") }
-        campi(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); tocca(i, "Salva la regola"); aspetta("regola") { Api.lista(c, "/api/star-rules").size == 1 && c(i, "preventivo") }; foto(i, "96-regole")
+        campi(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); tocca(i, "Salva la regola"); aspetta("regola") { Api.lista(c, "/api/star-rules").size == 1 && c(i, "preventivo") && c(i, "Togli questa regola") }; foto(i, "96-regole")
         tocca(i, "Togli questa regola"); filo.idle(); aspetta("tolta") { Api.lista(c, "/api/star-rules").isEmpty() }
         Azioni.stella(x, Riga(r.testa.copy(stella = true), r.filo, r.membri), false); aspetta("tolto") { Azioni.inCorso == 0 }
     }
     /** Reading everything asks twice, and only the second yes does it. */
     @Test fun zb_tuttoLetto() {
-        entra(); val x = elenco().get(); tocca(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); scritta(x, "Segna letti"); aspetta("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
+        entra(); val x = elenco().get(); aspetta("conteggio dei non letti") { c(x, "Segna tutto come letto") && Posta.messaggi.any { !it.letto } }; tocca(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); scritta(x, "Segna letti"); aspetta("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
         scritta(x, "Annulla"); filo.idle(); assertFalse(c(x, "Confermi di nuovo?")); assertTrue(Posta.messaggi.any { !it.letto })
         // Il titolo apre i modi di vedere l'elenco.
         tocca(x, "Posta in arrivo"); aspetta("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
@@ -325,7 +325,7 @@ class SchermateTest {
     @Test fun zd_aspettoRipreso() {
         entra(); val e = elenco(); val prima = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Dimensione del testo") }
         scritta(i, "Massimo"); assertEquals(1.3f, Dati.dimensione(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(prima * 1.3f, y.resources.configuration.fontScale, .01f)
-        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > prima); Dati.di(c).edit().remove("dimensione").commit()
+        e.pause().resume(); aspetta("l'elenco già aperto si rifà") { e.get().resources.configuration.fontScale > prima }; Dati.di(c).edit().remove("dimensione").commit()
     }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun ze_accessi() {
