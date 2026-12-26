@@ -7,12 +7,12 @@ App nativa in Kotlin per il server Posta. **Non è una WebView**: le schermate s
 | Nostra (privata) | Repo madre (pubblica) | Che cos'è |
 |---|---|---|
 | `vinciraia99/posta-android`, questa | `andrea1999-wq/posta-android` | L'app |
-| `vinciraia99/posta-api` | `andrea1999-wq/posta-api` | Il server Rust: tutte le API usate qui |
-| `vinciraia99/posta-api`, cartella `webui/` | `andrea1999-wq/posta-webui` | La pagina web, modello per aspetto e comportamento |
+| `vinciraia99/posta-webui` | `andrea1999-wq/posta-api` | Il server Rust: tutte le API usate qui |
+| `vinciraia99/posta-webui`, cartella `webui/` | `andrea1999-wq/posta-webui` | La pagina web, modello per aspetto e comportamento |
 
-L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `posta-api` ha lo schema completo.
+L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99/posta-webui` ha lo schema completo.
 
-| Nell'app (`android/kotlin/it/posta/app/`) | Copia da `posta-api` |
+| Nell'app (`android/kotlin/it/posta/app/`) | Copia da `vinciraia99/posta-webui` |
 |---|---|
 | `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/temi.ts`, `[data-tema]` in `styles.css` |
 | `Fornitori.kt` | `webui/web/src/accountForm.ts` |
@@ -31,7 +31,7 @@ Una richiesta nuova al server deve reggere anche un server più vecchio, che ris
 Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
-- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `posta-api` quando cambiano le API.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `vinciraia99/posta-webui` quando cambiano le API.
 - Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
 
 ## Regole
