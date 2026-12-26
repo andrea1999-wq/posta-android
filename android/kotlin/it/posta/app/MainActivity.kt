@@ -16,20 +16,24 @@ class MainActivity : Schermata() {
     private var lista: Scorrevole? = null
     private lateinit var piccolo: TextView; private lateinit var titolo: TextView; private lateinit var sotto1: TextView; private lateinit var vuoto: LinearLayout; private lateinit var vuotoTesto: TextView
     private lateinit var giro: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var filtro: TextView; private lateinit var avvisi: LinearLayout
-    private lateinit var scelta: LinearLayout; private lateinit var barra: LinearLayout; private lateinit var scrivi: ImageButton
-    private lateinit var pagPosta: FrameLayout; private lateinit var pagCartelle: ScrollView; private lateinit var cartelleDentro: LinearLayout; private lateinit var numeretto: TextView
+    private lateinit var scelta: LinearLayout; private lateinit var scrivi: ImageButton
+    private lateinit var pagPosta: FrameLayout; private lateinit var cartelleDentro: LinearLayout
+    /** Il menu che entra da sinistra: il velo, il pannello e la riga in fondo. */
+    private lateinit var menu: FrameLayout; private lateinit var pannello: LinearLayout; private lateinit var piedeMenu: LinearLayout
     private var calendario: Calendario? = null
     private lateinit var pagine: FrameLayout
-    /** 0 posta, 1 calendario, 2 cartelle. */
+    /** 0 posta, 1 calendario. */
     private var pagina = 0
     private var voci: List<Pezzo> = emptyList()
-    private val aperte = HashSet<String>(); private val chiuse = HashSet<String>()
+    private val aperte = HashSet<String>()
+    /** Le caselle aperte o chiuse a mano nel menu. */
+    private val apertura = HashMap<String, Boolean>()
     /** I messaggi scelti, quando si agisce su più di uno. */
     private val scelti = LinkedHashSet<Rif>()
     private var caricando = false; private var rileggere = false; private var lette = 1
     override val spazioAvvisi get() = if (lista == null) 14 else 90
 
-    override fun onCreate(b: Bundle?) { super.onCreate(b); pagina = b?.getInt("pagina") ?: 0; Avvisi.canali(this); if (b == null) apri(intent) else avvia() }
+    override fun onCreate(b: Bundle?) { super.onCreate(b); pagina = minOf(1, b?.getInt("pagina") ?: 0); Avvisi.canali(this); if (b == null) apri(intent) else avvia() }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("pagina", pagina) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); apri(i) }
 
@@ -94,26 +98,20 @@ class MainActivity : Schermata() {
     private fun costruisci() {
         pagPosta = paginaPosta()
         cartelleDentro = v.colonna(0)
-        pagCartelle = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(cartelleDentro) }
-        numeretto = v.testo("", 11, true, Color.WHITE).apply { background = v.tondo(Colori.ROSSO, 99); gravity = Gravity.CENTER; minWidth = v.dp(19); minHeight = v.dp(19); setPadding(v.dp(5), 0, v.dp(5), 0); visibility = View.GONE }
-        barra = v.fila().apply { background = v.tondo(v.col.vetro, 99, v.col.bordoVetro); elevation = v.dp(8).toFloat(); isClickable = true; v.dp(5).let { setPadding(it, it, it, it) } }
-        listOf(Triple(tr("Posta"), R.drawable.i_arrivo) { if (pagina == 0) { if (Posta.dove == Dove()) lista?.smoothScrollToPosition(0) else passa(Dove()) } else pagina(0) }, Triple(tr("Calendario"), R.drawable.i_calendario) { pagina(1) }, Triple(tr("Cartelle"), R.drawable.i_cartella) { pagina(2) }, Triple(tr("Opzioni"), R.drawable.i_impostazioni) { startActivity(Intent(this, Impostazioni::class.java)) }).forEachIndexed { i, (n, ic, f) ->
-            val col = v.colonna(0, v.figura(ic, v.col.testo2, 22).apply { (layoutParams as LinearLayout.LayoutParams).gravity = Gravity.CENTER_HORIZONTAL }, v.testo(n, 11, true, v.col.testo2, 1).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(2)) }).apply { gravity = Gravity.CENTER }
-            barra.addView(FrameLayout(this).apply {
-                addView(col, FrameLayout.LayoutParams(PIENO, PIENO)); contentDescription = n; isFocusable = true; accessibilityDelegate = Vista.PULSANTE; setOnClickListener { f() }
-                if (i == 0) addView(numeretto, FrameLayout.LayoutParams(GIUSTO, v.dp(19), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { leftMargin = v.dp(26); topMargin = v.dp(3) })
-            }, posto(0, PIENO, 1f))
-        }
+        val scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(cartelleDentro) }
+        piedeMenu = v.fila().apply { minimumHeight = v.dp(56); setPadding(0, 0, v.dp(8), 0) }
+        pannello = v.colonna(0, scorre.apply { layoutParams = posto(PIENO, 0, 1f) }, v.linea(), piedeMenu).apply { setBackgroundColor(v.col.superficie); isClickable = true; elevation = v.dp(12).toFloat() }
+        menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { chiudiMenu() }; addView(pannello, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), PIENO)) }
         scrivi = v.icona(R.drawable.i_scrivi, tr("Scrivi"), Color.WHITE, misura = 62, dentro = 24) { if (pagina == 1) calendario?.nuovo() else startActivity(Intent(this, Scrivi::class.java)) }.apply { background = v.tocco(v.tondo(v.col.pieno, 99)); elevation = v.dp(8).toFloat() }
         pagine = FrameLayout(this)
         val tutto = FrameLayout(this).apply {
             addView(pagine, FrameLayout.LayoutParams(PIENO, PIENO))
-            addView(barra, FrameLayout.LayoutParams(PIENO, v.dp(62), Gravity.BOTTOM).apply { leftMargin = v.dp(14) })
             addView(scrivi, FrameLayout.LayoutParams(v.dp(62), v.dp(62), Gravity.BOTTOM or Gravity.END).apply { rightMargin = v.dp(14) })
+            addView(menu, FrameLayout.LayoutParams(PIENO, PIENO))
         }
         sotto = { b ->
-            for (x in listOf(barra, scrivi)) (x.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); x.layoutParams = it }
-            val piede = b + v.dp(96); lista?.setPadding(0, v.dp(58), 0, piede); pagCartelle.setPadding(0, 0, 0, piede); calendario?.piede(piede)
+            (scrivi.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); scrivi.layoutParams = it }
+            val piede = b + v.dp(96); lista?.setPadding(0, v.dp(58), 0, piede); pannello.setPadding(0, 0, 0, b); calendario?.piede(piede)
         }
         mostra(tutto)
         disegnaCartelle(); pagina(pagina)
@@ -122,20 +120,17 @@ class MainActivity : Schermata() {
         if (lista == null) return
         nascondiTastiera(); pagina = n
         if (n == 1 && calendario == null) calendario = Calendario(this).also { it.piede(lista!!.paddingBottom) }
-        val x = when (n) { 1 -> calendario!!.vista; 2 -> pagCartelle; else -> pagPosta }
+        val x = if (n == 1) calendario!!.vista else pagPosta
         if (pagine.getChildAt(0) !== x) { pagine.removeAllViews(); pagine.addView(x, FrameLayout.LayoutParams(PIENO, PIENO)) }
-        for (i in 0 until barra.childCount) { val si = i == n; val b = barra.getChildAt(i) as FrameLayout; b.isSelected = si; b.background = v.tocco(if (si) v.tondo(v.col.attivo, 99) else null, 99); val c = b.getChildAt(0) as LinearLayout; val t = if (si) v.col.accento else v.col.testo2; (c.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(t); (c.getChildAt(1) as TextView).setTextColor(t) }
-        scrivi.visibility = if (n == 2) View.GONE else View.VISIBLE
         scrivi.setImageResource(if (n == 1) R.drawable.i_piu else R.drawable.i_scrivi); (if (n == 1) tr("Nuovo evento") else tr("Scrivi")).let { scrivi.contentDescription = it; scrivi.tooltipText = it }
-        (barra.layoutParams as FrameLayout.LayoutParams).rightMargin = v.dp(if (n == 2) 14 else 86); barra.requestLayout()
-        if (n == 1) calendario!!.leggi() else if (n == 2) cartelle()
+        if (n == 1) calendario!!.leggi()
     }
 
     // ---- elenco --------------------------------------------------------------------------------------
 
     private fun paginaPosta(): FrameLayout {
         titolo = v.testo("", 34, true, righe = 2); sotto1 = v.testo("", 15, colore = v.col.tenue, righe = 1)
-        cerca = v.cerca(tr("Cerca in questa cartella"), v.col.superficie)
+        cerca = v.cerca(tr("Cerca in questa cartella"), v.col.velo)
         cerca.setOnEditorActionListener { _, _, _ -> nascondiTastiera(); passa(Posta.dove.copy(cerca = cerca.text.toString().trim())); true }
         cerca.setText(Posta.dove.cerca)
         cerca.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -153,7 +148,7 @@ class MainActivity : Schermata() {
                     if (!::testata.isInitialized) return // chiamato già mentre lo si imposta
                     if (voci.isNotEmpty() && primo + visti > tutti - 12) ancora()
                     val su = primo > 0 || cima.top < v.dp(6)
-                    if ((piccolo.visibility == View.VISIBLE) != su) { piccolo.visibility = if (su) View.VISIBLE else View.INVISIBLE; testata.setBackgroundColor(if (su) (if (v.col.scuro) 0xEB000000.toInt() else 0xEBF2F3F7.toInt()) else Color.TRANSPARENT) }
+                    if ((piccolo.visibility == View.VISIBLE) != su) { piccolo.visibility = if (su) View.VISIBLE else View.INVISIBLE; testata.setBackgroundColor(if (su) (v.col.velata(v.col.superficie, .95f)) else Color.TRANSPARENT) }
                 }
             })
             gesto = { destra, n -> if (scelti.isNotEmpty()) null else rigaA(n)?.let { aspettoGesto(azioneGesto(destra), it) } }
@@ -164,15 +159,16 @@ class MainActivity : Schermata() {
         lista = l
         piccolo = v.testo("", 17, true, righe = 1).apply { visibility = View.INVISIBLE }
         filtro = v.testo(tr("Da leggere"), 14.5, true).apply { gravity = Gravity.CENTER; minHeight = v.dp(42); setPadding(v.dp(16), 0, v.dp(16), 0); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { passa(Posta.dove.copy(nonLetti = !Posta.dove.nonLetti)) } }
-        testata = v.fila(piccolo.apply { layoutParams = posto(0, peso = 1f, lato = v.dp(8)) }, filtro, v.gruppo(v.icona(R.drawable.i_tutti_letti, tr("Segna tutto come letto")) { tuttoLetto(Posta.dove) }, v.icona(R.drawable.i_aggiorna, tr("Aggiorna"), dentro = 18) { leggi(false, fresco = true); cartelle() }).apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }).apply { setPadding(v.dp(12), 0, v.dp(12), 0) }
+        testata = v.fila(v.icona(R.drawable.i_menu, tr("Cartelle"), v.col.testo) { apriMenu() }, piccolo.apply { layoutParams = posto(0, peso = 1f, lato = v.dp(8)) }, filtro, v.gruppo(v.icona(R.drawable.i_tutti_letti, tr("Segna tutto come letto")) { tuttoLetto(Posta.dove) }, v.icona(R.drawable.i_aggiorna, tr("Aggiorna"), dentro = 18) { leggi(false, fresco = true); cartelle() }, fondo = v.col.velo).apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }).apply { setPadding(v.dp(12), 0, v.dp(12), 0) }
         scelta = v.fila().apply { background = v.tondo(v.col.vetro, 99, v.col.bordoVetro); elevation = v.dp(6).toFloat(); isClickable = true; setPadding(v.dp(16), 0, v.dp(4), 0); visibility = View.GONE }
         vuotoTesto = v.testo("", 15.5, colore = v.col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(10)) }
         vuoto = v.colonna(0, v.figura(R.drawable.i_segna_letti, v.col.velata(v.col.tenue, .55f), 34), vuotoTesto).apply { gravity = Gravity.CENTER; setPadding(v.dp(32), v.dp(160), v.dp(32), 0) }
         giro = v.aspetta()
         return FrameLayout(this).apply {
+            setBackgroundColor(v.col.superficie)
             addView(l, FrameLayout.LayoutParams(PIENO, PIENO)); addView(vuoto, FrameLayout.LayoutParams(PIENO, PIENO))
             addView(testata, FrameLayout.LayoutParams(PIENO, v.dp(58), Gravity.TOP)); addView(scelta, FrameLayout.LayoutParams(PIENO, v.dp(50), Gravity.TOP).apply { v.dp(10).let { setMargins(it, v.dp(4), it, 0) } })
-            addView(giro, FrameLayout.LayoutParams(v.dp(34), v.dp(34), Gravity.TOP or Gravity.START).apply { topMargin = v.dp(12); leftMargin = v.dp(18) })
+            addView(giro, FrameLayout.LayoutParams(v.dp(34), v.dp(34), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = v.dp(12) })
         }
     }
     private fun rigaA(n: Int) = voci.getOrNull(n - 1)?.cosa as? Riga
@@ -209,47 +205,62 @@ class MainActivity : Schermata() {
     private fun disegnaCartelle() {
         if (lista == null) return
         val da = Posta.caselle.sumOf { it.daLeggere }
-        numeretto.text = if (da > 99) "99+" else da.toString(); numeretto.visibility = if (da > 0) View.VISIBLE else View.GONE
         cartelleDentro.removeAllViews()
-        cartelleDentro.addView(v.testo(tr("Cartelle"), 34, true).apply { setPadding(v.dp(20), v.dp(26), v.dp(20), v.dp(14)) })
-        val d = Posta.dove; val molte = Posta.caselle.size > 1
-        fun riquadro() = v.colonna(0).apply { background = v.tondo(v.col.superficie, 24); clipToOutline = true; cartelleDentro.addView(this, posto(lato = v.dp(12), sotto = v.dp(12))) }
-        fun LinearLayout.voce(icona: Int, nome: String, n: Int, scelta: Boolean, rientro: Int = 0, rosso: Boolean = false, lungo: (() -> Unit)? = null, fai: () -> Unit) {
-            if (childCount > 0) addView(v.linea())
+        cartelleDentro.addView(v.fila(ImageView(this).apply { setImageResource(R.mipmap.icona); clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(x: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, x.width, x.height, v.dp(8).toFloat()) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; layoutParams = posto(v.dp(30), v.dp(30)) }, v.testo("Posta", 21, true).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }).apply { setPadding(v.dp(18), v.dp(14), v.dp(18), v.dp(12)) })
+        val d = Posta.dove; val molte = Posta.caselle.size > 1; val posta = pagina == 0
+        fun voce(icona: Int, nome: String, n: Int, scelta: Boolean, rientro: Int = 0, rosso: Boolean = false, lungo: (() -> Unit)? = null, fai: () -> Unit) {
             val tinta = if (scelta) v.col.accento else if (rosso) v.col.pericolo else v.col.testo
-            addView(v.fila(v.figura(icona, if (rosso) v.col.pericolo else v.col.accento, 21), v.testo(nome, 16, scelta || n > 0, tinta, 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(14) } }, v.testo(if (n > 0) n.toString() else "", 14, true, if (scelta) v.col.accento else v.col.testo2)).apply {
-                setPadding(v.dp(20 + rientro), 0, v.dp(20), 0); minimumHeight = v.dp(54); background = v.tocco(android.graphics.drawable.ColorDrawable(if (scelta) v.col.attivo else Color.TRANSPARENT)); isSelected = scelta; accessibilityDelegate = Vista.PULSANTE
+            cartelleDentro.addView(v.fila(v.figura(icona, if (scelta || rosso) tinta else v.col.testo2, 20), v.testo(nome, 15.5, scelta || n > 0, tinta, 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (n > 0) n.toString() else "", 13.5, true, if (scelta) v.col.accento else v.col.testo2)).apply {
+                setPadding(v.dp(12 + rientro), 0, v.dp(16), 0); minimumHeight = v.dp(48); background = v.tocco(if (scelta) v.tondo(v.col.attivo, 99) else null, 99); isSelected = scelta; accessibilityDelegate = Vista.PULSANTE
                 setOnClickListener { fai() }; if (lungo != null) setOnLongClickListener { lungo(); true }
-            })
+            }, posto(lato = v.dp(10)))
         }
+        fun riga() = cartelleDentro.addView(v.linea(), posto(PIENO, 1, sopra = v.dp(8), sotto = v.dp(8), lato = v.dp(18)))
         fun lette(x: Dove): () -> Unit = { scegli(null, listOf(Voce(tr("Segna tutto come letto"), R.drawable.i_tutti_letti) { tuttoLetto(x) })) }
-        riquadro().run {
-            if (molte) voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, d.casella == null, lungo = lette(Dove())) { passa(Dove()) }
-            voce(R.drawable.i_calendario, tr("Calendario"), 0, false) { pagina(1) }
-            if (Posta.caselle.isNotEmpty()) voce(R.drawable.i_iscrizioni, tr("Iscrizioni"), 0, false) { Iscrizioni(this@MainActivity) { c, chi -> passa(Dove(c, cerca = chi)) } }
-            if (Posta.uscita.isNotEmpty()) voce(R.drawable.i_orologio, tr("Posta in uscita"), Posta.uscita.size, false, rosso = Posta.uscita.any { it.optString("state") == "failed" }) { Uscita(this@MainActivity) { disegnaCartelle(); leggi(false) } }
+        if (molte) {
+            voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, posta && d.casella == null && !d.inviati, lungo = lette(Dove())) { passa(Dove()) }
+            voce(R.drawable.i_invia, tr("Tutti gli inviati"), 0, posta && d.inviati) { passa(Dove(cartella = Dove.INVIATI)) }
         }
+        voce(R.drawable.i_calendario, tr("Calendario"), 0, pagina == 1) { chiudiMenu(); pagina(1) }
+        if (Posta.caselle.isNotEmpty()) voce(R.drawable.i_iscrizioni, tr("Iscrizioni"), 0, false) { chiudiMenu(); Iscrizioni(this) { c, chi -> passa(Dove(c, cerca = chi)) } }
+        if (Posta.uscita.isNotEmpty()) voce(R.drawable.i_orologio, tr("Posta in uscita"), Posta.uscita.size, false, rosso = Posta.uscita.any { it.optString("state") == "failed" }) { chiudiMenu(); Uscita(this) { disegnaCartelle(); leggi(false) } }
         for (c in Posta.caselle) {
-            val chiusa = c.id in chiuse
-            cartelleDentro.addView(v.fila(v.figura(if (chiusa) R.drawable.i_destra else R.drawable.i_giu, v.col.tenue, 15), View(this).apply { background = v.tondo(c.colore, 5); layoutParams = posto(v.dp(9), v.dp(9), lato = v.dp(9)) }, v.testo(c.nome.ifBlank { c.email }, 14, true, v.col.testo2, 1)).apply { setPadding(v.dp(20), v.dp(10), v.dp(32), v.dp(8)); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { if (!chiuse.remove(c.id)) chiuse += c.id; disegnaCartelle() } }, posto(lato = v.dp(12)))
-            if (chiusa) continue
-            c.errore?.let { e -> cartelleDentro.addView(v.testo(e, 14, colore = v.col.pericolo).apply { setPadding(v.dp(32), 0, v.dp(32), v.dp(10)) }) }
+            // Con più caselle si vedono prima tutte: le cartelle solo di quella aperta, o di quelle aperte a mano.
+            val aperta = apertura[c.id] ?: (!molte || d.casella == c.id)
+            riga()
+            cartelleDentro.addView(v.fila(v.figura(Loghi.mono(c), v.col.testo2, 19), v.testo(c.nome.ifBlank { c.email }, 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (!aperta && c.daLeggere > 0) c.daLeggere.toString() else "", 13.5, true, v.col.testo2),
+                v.icona(if (aperta) R.drawable.i_giu else R.drawable.i_destra, if (aperta) tr("Nascondi le cartelle") else tr("Mostra le cartelle"), dentro = 17) { apertura[c.id] = !aperta; disegnaCartelle() }).apply {
+                setPadding(v.dp(12), 0, v.dp(4), 0); minimumHeight = v.dp(48); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { passa(Dove(c.id)) }; setOnLongClickListener { lette(Dove(c.id))(); true }
+            }, posto(lato = v.dp(10)))
+            if (!aperta) continue
+            c.errore?.let { e -> cartelleDentro.addView(v.testo(e, 14, colore = v.col.pericolo).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(10)) }) }
             if (c.cartelle == null) { if (c.errore == null) cartelleDentro.addView(v.gira()); continue }
-            if (c.cartelle!!.isEmpty()) continue
-            riquadro().run { for (f in c.ordinate()) if (f.apribile) voce(Azioni.icona(f.uso), nomeCartella(f), if (f.uso in listOf("sent", "drafts", "trash", "snoozed")) 0 else f.nonLetti, (d.casella == c.id || d.casella == null && !molte) && d.cartella == f.percorso, if (f.uso == null) f.dentro * 16 else 0, lungo = lette(Dove(c.id, f.percorso))) { passa(Dove(c.id, f.percorso)) } }
+            for (f in c.ordinate()) if (f.apribile) voce(Azioni.icona(f.uso), nomeCartella(f), if (f.uso in listOf("sent", "drafts", "trash", "snoozed")) 0 else f.nonLetti, posta && (d.casella == c.id || d.casella == null && !molte) && d.cartella == f.percorso, if (f.uso == null) f.dentro * 16 else 0, lungo = lette(Dove(c.id, f.percorso))) { passa(Dove(c.id, f.percorso)) }
         }
-        if (Posta.io != null) riquadro().addView(v.fila(v.testo(Posta.io!!.optString("name"), 16, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_caselle, tr("Caselle")) { Caselle(this) { cartelle(); leggi(false) } }, v.icona(R.drawable.i_impostazioni, tr("Impostazioni")) { startActivity(Intent(this, Impostazioni::class.java)) }, v.icona(R.drawable.i_esci, tr("Esci")) { Impostazioni.esci(this) }).apply { setPadding(v.dp(20), v.dp(7), v.dp(12), v.dp(7)) })
+        piedeMenu.removeAllViews()
+        fun una(i: Int, n: String, f: () -> Unit) = piedeMenu.addView(v.icona(i, n) { chiudiMenu(); f() })
+        piedeMenu.addView(v.testo(Posta.io?.optString("name") ?: "", 14, colore = v.col.testo2, righe = 1), posto(0, peso = 1f).apply { marginStart = v.dp(18) })
+        if (Posta.io != null) una(R.drawable.i_caselle, tr("Caselle")) { Caselle(this) { cartelle(); leggi(false) } }
+        una(R.drawable.i_impostazioni, tr("Impostazioni")) { startActivity(Intent(this, Impostazioni::class.java)) }
+        if (Posta.io != null) una(R.drawable.i_esci, tr("Esci")) { Impostazioni.esci(this) }
     }
+    private val menuAperto get() = lista != null && menu.visibility == View.VISIBLE
+    internal fun apriMenu() {
+        nascondiTastiera(); disegnaCartelle(); cartelle(); menu.visibility = View.VISIBLE; menu.animate().cancel()
+        menu.background.alpha = 0; pannello.translationX = -v.dp(330).toFloat()
+        pannello.animate().translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { menu.background.alpha = (it.animatedFraction * 107).toInt() }
+    }
+    private fun chiudiMenu() { if (lista != null) { pannello.animate().cancel(); menu.visibility = View.GONE } }
     private fun passa(d: Dove) {
         Posta.svuota(d); lette = 1; caricando = false; scelti.clear(); aperte.clear()
         if (cerca.text.toString() != d.cerca) cerca.setText(d.cerca)
-        if (pagina != 0) pagina(0)
+        chiudiMenu(); if (pagina != 0) pagina(0)
         disegna(); disegnaCartelle(); lista?.setSelection(0); leggi(true)
     }
 
     private fun chiesta(d: Dove, cursore: String?, svelta: Boolean, fresco: Boolean): JSONObject {
         val p = ArrayList<String>()
-        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) }
+        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) } else if (d.inviati) p += "folder=" + Api.q(d.cartella)
         if (cursore != null) p += "cursor=" + Api.q(cursore)
         if (d.cerca.isNotEmpty()) p += "q=" + Api.q(d.cerca)
         if (d.nonLetti) p += "unread=1"
@@ -294,16 +305,15 @@ class MainActivity : Schermata() {
     override fun ridisegna() { disegna() }
     private fun disegna() {
         val l = lista ?: return
-        val d = Posta.dove; val uso = if (d.casella == null) "inbox" else Posta.uso(d.casella, d.cartella)
+        val d = Posta.dove; val uso = d.uso
         val casella = Posta.caselle.find { it.id == d.casella }; val cartella = casella?.cartelle?.find { it.percorso == d.cartella }
-        val nome = if (d.casella == null) (if (Posta.caselle.size > 1) tr("Tutte le caselle") else tr("Posta in arrivo")) else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
+        val nome = if (d.inviati) tr("Tutti gli inviati") else if (d.casella == null) (if (Posta.caselle.size > 1) tr("Tutte le caselle") else tr("Posta in arrivo")) else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
         titolo.text = nome; piccolo.text = nome
-        val da = if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
-        sotto1.text = listOfNotNull(if (Posta.caselle.size > 1) casella?.nome else null, if (da > 0) tr("{0} da leggere", da) else if (Posta.caselle.any { it.cartelle == null && it.errore == null }) null else tr("Niente da leggere")).joinToString(" · ").ifEmpty { " " }
+        val da = if (uso == "sent") 0 else if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
+        sotto1.text = listOfNotNull(if (Posta.caselle.size > 1) casella?.nome else null, if (da > 0) tr("{0} da leggere", da) else if (uso == "sent" || Posta.caselle.any { it.cartelle == null && it.errore == null }) null else tr("Niente da leggere")).joinToString(" · ").ifEmpty { " " }
         cerca.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
-        filtro.background = v.tocco(v.tondo(if (d.nonLetti) v.col.pieno else v.col.superficie, 99)); filtro.setTextColor(if (d.nonLetti) Color.WHITE else v.col.testo2); filtro.isSelected = d.nonLetti
+        filtro.background = v.tocco(v.tondo(if (d.nonLetti) v.col.pieno else v.col.velo, 99)); filtro.setTextColor(if (d.nonLetti) Color.WHITE else v.col.testo2); filtro.isSelected = d.nonLetti
         avvisi.removeAllViews()
-        if (Posta.io?.optBoolean("hasPassword") == true && Posta.io?.optBoolean("twoFactor") == false && Posta.caselle.isNotEmpty()) avvisi.addView(v.fila(v.testo(tr("Proteggi la tua posta con la verifica in due passaggi."), 14.5).apply { layoutParams = posto(0, peso = 1f).apply { marginEnd = v.dp(12) } }, v.bottone(tr("Attiva"), alto = 42) { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 3)) }).apply { background = v.tondo(v.col.attivo, 20); setPadding(v.dp(16), v.dp(11), v.dp(14), v.dp(11)) }, posto(sopra = v.dp(12)))
         if (Posta.io != null && Posta.caselle.isEmpty() && Posta.arrivata) avvisi.addView(v.scheda(v.testo(tr("Collega la prima casella"), 18, true), v.spiega(tr("Aggiungi una casella di posta per cominciare.")), v.bottone(tr("Aggiungi casella"), icona = R.drawable.i_piu) { Caselle(this) { cartelle(); leggi(false) } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }), posto(sopra = v.dp(12)))
         val righe = Conversazioni.raggruppa(Posta.messaggi, Posta.altri, uso != "drafts" && d.cerca.isEmpty())
         val smart = uso == "inbox" && d.cerca.isEmpty() && !d.nonLetti && Posta.preferenze.optBoolean("smartInbox")
@@ -333,12 +343,12 @@ class MainActivity : Schermata() {
             return when (val r = q.cosa) {
                 is Riga -> ((x as? VistaRiga) ?: VistaRiga(s) { vr -> (0 until lista!!.childCount).firstOrNull { lista!!.getChildAt(it) === vr }?.let { rigaA(lista!!.firstVisiblePosition + it) }?.let(::scegliRiga) }).apply { riempi(s, q, Posta.uso(r.testa.rif.casella, r.testa.rif.cartella) in listOf("sent", "drafts"), r.testa.rif in scelti, Posta.dove.casella == null && Posta.caselle.size > 1) }
                 is Testa -> Carta(s).apply {
-                    angoli(q); val tinta = when (r.quale) { "person" -> v.col.persona; "notification" -> v.col.notifica; "newsletter" -> v.col.giornale; else -> v.col.tenue }
+                    if (n > 0) carta.addView(v.linea(), FrameLayout.LayoutParams(PIENO, 1, Gravity.TOP)); val tinta = when (r.quale) { "person" -> v.col.persona; "notification" -> v.col.notifica; "newsletter" -> v.col.giornale; else -> v.col.tenue }
                     val f = v.fila(v.figura(when (r.quale) { "person" -> R.drawable.i_persone; "notification" -> R.drawable.i_campana; "newsletter" -> R.drawable.i_giornale; else -> R.drawable.i_letto }, tinta, 16), v.testo(r.nome, 16, true, tinta).apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }).apply { setPadding(v.dp(19), v.dp(6), v.dp(9), 0); minimumHeight = v.dp(50) }
                     if (r.quale != "seen") { f.addView(v.testo(r.righe.size.toString(), 13, true, v.col.tenue), posto(0, peso = 1f).apply { marginStart = v.dp(8) }); f.addView(v.icona(R.drawable.i_segna_letti, tr("Segna tutti letti"), dentro = 18) { Azioni.letti(s, r.righe, true); r.righe.forEach { Posta.tieni -= it.testa.rif }; disegna() }); f.addView(v.icona(R.drawable.i_archivia, tr("Archivia tutti"), dentro = 18) { Azioni.archivia(s, r.righe); disegna() }) }
                     carta.addView(f)
                 }
-                else -> Carta(s).apply { angoli(q); carta.addView(v.testo(v.conIcona(tr("Mostra altri {0}", (r as Altri).quanti), R.drawable.i_giu, v.col.accento, 15), 14.5, true, v.col.accento).apply { gravity = Gravity.CENTER; minHeight = v.dp(48); background = v.tocco(null); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { aperte += r.quale; disegna() } }) }
+                else -> Carta(s).apply { carta.addView(v.testo(v.conIcona(tr("Mostra altri {0}", (r as Altri).quanti), R.drawable.i_giu, v.col.accento, 15), 14.5, true, v.col.accento).apply { gravity = Gravity.CENTER; minHeight = v.dp(48); background = v.tocco(null); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { aperte += r.quale; disegna() } }) }
             }
         }
     }
@@ -381,6 +391,7 @@ class MainActivity : Schermata() {
         when {
             Blocco.chiuso(this) || lista == null -> moveTaskToBack(true)
             scelti.isNotEmpty() -> { scelti.clear(); disegna() }
+            menuAperto -> chiudiMenu()
             pagina != 0 -> pagina(0)
             Posta.dove != Dove() -> passa(Dove())
             else -> moveTaskToBack(true)

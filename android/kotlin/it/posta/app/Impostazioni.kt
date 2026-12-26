@@ -49,7 +49,7 @@ class Impostazioni : Schermata() {
             linguette.tag = conPassword; linguette.removeAllViews()
             val nomi = listOf(tr("Aspetto"), tr("Posta"), tr("Notifiche"), tr("Sicurezza")) + if (conPassword) listOf(tr("Assistenti")) else emptyList()
             if (scheda >= nomi.size) scheda = 0
-            linguette.addView(v.linguette(nomi, scheda) { scheda = it; scorre.scrollTo(0, 0); disegna() }.apply { setPadding(v.dp(16), 0, v.dp(16), v.dp(10)); if (scheda > 2) post { fullScroll(View.FOCUS_RIGHT) } })
+            linguette.addView(v.linguette(nomi, scheda, icone = listOf(R.drawable.i_tavolozza, R.drawable.i_non_letto, R.drawable.i_campana, R.drawable.i_scudo, R.drawable.i_assistente)) { scheda = it; scorre.scrollTo(0, 0); disegna() }.apply { setPadding(v.dp(16), 0, v.dp(16), v.dp(10)); if (scheda > 2) post { fullScroll(View.FOCUS_RIGHT) } })
         }
         if (Posta.io == null) { corpo.addView(v.gira()); return }
         when (scheda) { 0 -> aspetto(); 1 -> posta(); 2 -> notifiche(); 3 -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; else -> Assistenti(this, corpo) }
@@ -75,8 +75,7 @@ class Impostazioni : Schermata() {
 
     private fun aspetto() {
         val rifai = { if (MainActivity.segui(this)) recreate() }
-        val temi = listOf("system", "light", "dark")
-        riquadro(v.etichetta(tr("Tema")), v.segmenti(listOf(tr("Automatico"), tr("Chiaro"), tr("Scuro")), maxOf(0, temi.indexOf(Posta.preferenze.optString("theme")))) { i -> Preferenze.cambia(this, "theme", temi[i], rifai) })
+        riquadro(v.etichetta(tr("Tema")), v.temi(listOf(Triple("system", tr("Automatico"), null)) + Temi.TUTTI.map { (k, t) -> Triple(k, tr(t.nome), t) }, Posta.preferenze.optString("theme").ifEmpty { "system" }) { k -> Preferenze.cambia(this, "theme", k, rifai) })
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
         riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
@@ -99,12 +98,11 @@ class Impostazioni : Schermata() {
         riquadro(*si(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
         val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
-        riquadro(*si(tr("Fammi sapere se i messaggi che invio vengono aperti"), "trackOpens", tr("Aggiunge un'immagine invisibile, che il destinatario non vede ma può scoprire. Si accende e si spegne anche per un solo messaggio, con l'occhio accanto a \"Allega file\". Non è una prova: chi blocca le immagini non risulta, e Apple Mail le scarica anche senza aprire.")),
-            v.spiega(tr("Chiedi prima il permesso al destinatario: in Italia, in Germania e nel resto dell'Unione Europea di regola serve il suo consenso.")).apply { typeface = Typeface.DEFAULT_BOLD })
         // Un server non ancora aggiornato può non averle.
         if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
-        if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno."), rileggi))
+        if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { rileggi(); disegna() })
         if (p.has("spamFilter")) corpo.addView(spam())
+        if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
     }
@@ -151,6 +149,18 @@ class Impostazioni : Schermata() {
         quale = v.tendina("", tr("Casella della firma")) { scegli(tr("Casella della firma"), (listOf<String?>(null) + Posta.caselle.map { it.id }).map { id -> Voce(nome(id), scelta = id == casella) { casella = id; mostra() } }) }
         if (Posta.caselle.size > 1) c.addView(quale, posto(sotto = v.dp(9)))
         c.addView(dentro); mostra(); return c
+    }
+    /** A chi si è permesso di sapere quando si aprono i suoi messaggi. Si aggiungono dal messaggio; senza, il riquadro non c'è. */
+    private fun permessi(): View {
+        val c = v.scheda().apply { visibility = View.GONE }
+        fun mostra(l: List<String>) {
+            c.removeAllViews(); c.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
+            c.addView(v.etichetta(tr("Possono sapere quando apri i loro messaggi")))
+            c.addView(v.lista(l.map { n -> v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).stringhe() }) { Posta.letti.clear(); mostra(it) } }) }))
+        }
+        // Un server non ancora aggiornato non ha l'elenco.
+        fai({ org.json.JSONArray(Api.testo(this, "GET", "/api/pixel-allowed")).stringhe() }, {}) { mostra(it) }
+        return c
     }
     /** I domini le cui immagini si vedono senza chiedere. */
     private fun domini(): View {
@@ -204,7 +214,7 @@ class Impostazioni : Schermata() {
     // ---- server ---------------------------------------------------------------------------------------
 
     private fun server() {
-        val indirizzo = v.campo("https://posta.example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { setText(Dati.base(this@Impostazioni)); isSingleLine = true; contentDescription = tr("Indirizzo di Posta") }
+        val indirizzo = v.campo("https://posta.example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { isSingleLine = true; contentDescription = tr("Indirizzo di Posta") }
         val esito = v.testo("", 14.5, colore = v.col.pericolo).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE; layoutParams = posto(sopra = v.dp(8)) }
         val impronta = v.testo("", 13).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true); setPadding(0, v.dp(8), 0, v.dp(8)) }
         val certificato = v.colonna(0, v.testo(tr("Riconosci questo server?"), 16, true), v.spiega(tr("Il suo certificato è fatto in casa, quindi non lo garantisce nessuno. Confronta l'impronta con quella del server: se è diversa, qualcuno potrebbe essere in mezzo.")), impronta, v.spiega(tr("Se lo accetti, Posta si collegherà solo a chi ha questo certificato."))).apply { background = v.tondo(v.col.superficie2, 18); v.dp(14).let { setPadding(it, it, it, it) }; layoutParams = posto(sopra = v.dp(10)) }

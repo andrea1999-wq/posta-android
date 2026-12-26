@@ -19,6 +19,8 @@ class Lettura : Schermata() {
     private lateinit var corpo: LinearLayout; private lateinit var oggetto: TextView; private lateinit var piede: LinearLayout; private lateinit var scorre: ScrollView
     private lateinit var busta: ImageButton; private lateinit var bandiera: ImageButton
     private val aperti = HashSet<Rif>()
+    /** L'icona dei pixel di ogni messaggio: si vede solo se ce ne sono. */
+    private val occhi = HashMap<Rif, ImageButton>()
     override val spazioAvvisi get() = 84
 
     override fun onCreate(b: Bundle?) {
@@ -83,12 +85,15 @@ class Lettura : Schermata() {
         val sotto = v.testo(tr("a {0}", m.a.joinToString(", ") { if (Posta.mio(it.indirizzo)) tr("io") else it.vista }.ifEmpty { tr("(nascosti)") }), 13.5, colore = v.col.tenue, righe = 1)
         val chiaro = v.testo(nome, 16.5, true, righe = 1)
         val scudo = v.icona(R.drawable.i_scudo, tr("Controlla se ci sono virus o truffe"), v.col.testo2, v.col.velo, 40, 19) { if (esito.childCount > 0) esito.removeAllViews() else controlla(m.rif, esito) }
+        val occhio = v.icona(R.drawable.i_pixel, tr("Pixel di tracciamento"), v.col.testo2, v.col.velo, 40, 19) {}.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
+        occhi[m.rif] = occhio
         val data = v.testo(Quando.elenco(this, m.data), 13, colore = v.col.tenue).apply { setPadding(v.dp(8), 0, v.dp(9), 0) }
         val meta = v.colonna(0, chiaro, breve, sotto).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }
-        val testa = v.fila(Avatar(v).apply { metti(chi) }, meta, data, scudo).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
+        val testa = v.fila(Avatar(v).apply { metti(chi) }, meta, data, scudo, occhio).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun apri(si: Boolean) {
             breve.visibility = if (si) View.GONE else View.VISIBLE; val q = if (si) View.VISIBLE else View.GONE
             dentro.visibility = q; sotto.visibility = q; scudo.visibility = q; esito.visibility = q; if (!si) dettagli.visibility = View.GONE
+            occhio.visibility = if (si && Posta.letti[m.rif]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
             if (si) aperti += m.rif else aperti -= m.rif
             if (si && dentro.childCount == 0) carica(m.rif, dentro, null)
         }
@@ -97,7 +102,7 @@ class Lettura : Schermata() {
         testa.background = v.tocco(null, 24); testa.accessibilityDelegate = Vista.PULSANTE
         testa.setOnClickListener { if (solo) mostraChi() else apri(dentro.visibility != View.VISIBLE) }
         meta.setOnClickListener { if (dentro.visibility == View.VISIBLE) mostraChi() else apri(true) }
-        val tutto = v.colonna(0, testa, dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { background = v.tondo(v.col.superficie, 24); clipToOutline = true }
+        val tutto = v.colonna(0, testa, dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { background = v.tondo(v.col.superficie, 24, v.col.contorno); clipToOutline = true }
         apri(m.rif in aperti)
         return tutto
     }
@@ -123,14 +128,14 @@ class Lettura : Schermata() {
     }
 
     /** Legge il messaggio. `remoto` null: decide il server secondo le impostazioni; vero: con le immagini. */
-    private fun carica(q: Rif, dove: LinearLayout?, remoto: Boolean?) {
+    private fun carica(q: Rif, dove: LinearLayout?, remoto: Boolean?, /** Per questa volta passano anche i pixel. */ pixel: Boolean = false) {
         val gia = if (remoto == null) Posta.letti[q] else null
         if (gia != null && dove != null) { riempi(q, dove, gia); return }
         (dove ?: corpo).run { removeAllViews(); addView(v.gira()) }
-        fai({ Api.ogg(this, "GET", "/api/message?" + q.chiesta + if (remoto == true) "&remote=1" else "", tempo = 75_000) }, { e ->
+        fai({ Api.ogg(this, "GET", "/api/message?" + q.chiesta + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", tempo = 75_000) }, { e ->
             (dove ?: corpo).run {
                 removeAllViews()
-                addView(v.colonna(if (dove == null) 18 else 0, v.testo(if (e is Api.Errore && e.scaduto) tr("Il messaggio non è più qui.") else Api.spiega(this@Lettura, e), 15, colore = v.col.testo2), v.bottone(tr("Riprova"), false) { carica(q, dove, remoto) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }))
+                addView(v.colonna(if (dove == null) 18 else 0, v.testo(if (e is Api.Errore && e.scaduto) tr("Il messaggio non è più qui.") else Api.spiega(this@Lettura, e), 15, colore = v.col.testo2), v.bottone(tr("Riprova"), false) { carica(q, dove, remoto, pixel) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }))
             }
         }) { d ->
             Posta.letti[q] = d
@@ -166,15 +171,8 @@ class Lettura : Schermata() {
                 pulsanti += tasto(tr("Sempre, da tutti"), true) { Preferenze.cambia(this, "alwaysShowImages", true) { rileggi(q, dove); avviso(tr("Fatto. Si cambia nelle impostazioni.")) } }
             dove.addView(v.nota(R.drawable.i_senza_immagini, if (falso) tr("Attenzione: il controllo del mittente (DMARC) per {0} è fallito. Immagini bloccate.", dominio!!.optString("display")) else tr("Contenuti esterni bloccati ({0}) per proteggere la tua privacy.", bloccate), *pulsanti.toTypedArray()))
         }
-        d.optJSONObject("trackers")?.let { t ->
-            fun primi(k: String) = t.optJSONArray(k).stringhe().let { it.take(3).joinToString(", ") + if (it.size > 3) "…" else "" }
-            val nomi = primi("names")
-            if (t.optInt("count") > 0) {
-                val fermo = t.optBoolean("blocked")
-                dove.addView(v.nota(R.drawable.i_pixel, if (fermo) tr("Pixel di tracciamento bloccato ({0}): serviva a sapere se e quando apri il messaggio.", nomi) else if (d.optBoolean("remoteContentLoaded")) tr("Questo messaggio ha un pixel di tracciamento ({0}): chi l'ha mandato può sapere che l'hai aperto.", nomi) else tr("Questo messaggio ha un pixel di tracciamento ({0}): si attiva se mostri le immagini.", nomi), colore = if (fermo) v.col.testo2 else v.col.pericolo))
-            }
-            if (primi("passed").isNotEmpty()) dove.addView(v.nota(R.drawable.i_pixel, tr("Un pixel di tracciamento è passato ({0}): si è riconosciuto solo dopo averlo caricato, quindi chi l'ha mandato può sapere che hai aperto il messaggio.", primi("passed")), colore = v.col.pericolo))
-        }
+        occhi[q]?.let { o -> val t = d.optJSONObject("trackers"); o.visibility = if (t == null) View.GONE else View.VISIBLE
+            if (t != null) { o.imageTintList = android.content.res.ColorStateList.valueOf(if (passa(d, t)) v.col.notifica else v.col.testo2); o.setOnClickListener { pixel(q, dove, d, t) } } }
         d.optJSONObject("reads")?.let { r -> val n = r.optInt("opens"); dove.addView(v.nota(if (n > 0) R.drawable.i_occhio else R.drawable.i_occhio_no, aperture(r, d.persone("to").size + d.persone("cc").size + d.persone("bcc").size > 1))) }
         d.optJSONObject("unsubscribe")?.let { u ->
             val posto = FrameLayout(this).apply { layoutParams = posto() }
@@ -204,6 +202,29 @@ class Lettura : Schermata() {
         if (scelte.childCount > 0) dove.addView(scelte)
         dove.addView(posto); mostra()
         if (d.optBoolean("partial")) immagini(q, d, html) { intero = it; mostra() }
+    }
+    /** Chi ha scritto sa, o può già sapere, che il messaggio è stato aperto. */
+    private fun passa(d: JSONObject, t: JSONObject) = t.optJSONArray("passed").stringhe().isNotEmpty() || !t.optBoolean("blocked") && d.optBoolean("remoteContentLoaded")
+    /** Chi c'è dietro i pixel di un messaggio e a chi permetterli, come web/src/components/Pixel.tsx. */
+    private fun pixel(q: Rif, dove: LinearLayout, d: JSONObject, t: JSONObject) {
+        val nomi = t.optJSONArray("names").stringhe(); val passati = t.optJSONArray("passed").stringhe(); val fermo = t.optBoolean("blocked"); val quanti = t.optInt("count")
+        fun primi(l: List<String>) = l.take(3).joinToString(", ") + if (l.size > 3) "…" else ""
+        val frasi = listOfNotNull(
+            if (quanti == 0) null else if (fermo) tr("Pixel di tracciamento bloccato ({0}): serviva a sapere se e quando apri il messaggio.", primi(nomi)) else if (d.optBoolean("remoteContentLoaded")) tr("Questo messaggio ha un pixel di tracciamento ({0}): chi l'ha mandato può sapere che l'hai aperto.", primi(nomi)) else tr("Questo messaggio ha un pixel di tracciamento ({0}): si attiva se mostri le immagini.", primi(nomi)),
+            if (passati.isEmpty()) null else tr("Un pixel di tracciamento è passato ({0}): si è riconosciuto solo dopo averlo caricato, quindi chi l'ha mandato può sapere che hai aperto il messaggio.", primi(passati)))
+        fun permetti(chi: String, si: Boolean) = fai({ if (si) Api.testo(this, "POST", "/api/pixel-allowed", JSONObject().put("who", chi)) else Api.testo(this, "DELETE", "/api/pixel-allowed/" + Api.q(chi)) }) { rileggi(q, dove) }
+        val voci = ArrayList<Voce>()
+        if (fermo && quanti > 0) {
+            voci += Voce(tr("Solo per questo messaggio"), R.drawable.i_fatto) { carica(q, dove, true, true) }
+            val chi = d.persone("from").firstOrNull()?.indirizzo; val dominio = d.optJSONObject("senderDomain")
+            // Un mittente che non supera i controlli potrebbe essere un altro: niente permessi a suo nome.
+            if (!chi.isNullOrBlank() && dominio != null && d.str("allowlistSkipped") == null) {
+                voci += Voce(tr("Sempre a {0}", chi), R.drawable.i_fatto) { permetti(chi, true) }
+                voci += Voce(tr("Sempre a tutto {0}", dominio.optString("display")), R.drawable.i_fatto) { permetti(dominio.optString("domain"), true) }
+            }
+        }
+        t.str("allowedBy")?.let { chi -> voci += Voce(tr("Blocca di nuovo {0}", chi), R.drawable.i_scudo) { permetti(chi, false) } }
+        scegli(tr("Pixel di tracciamento"), voci, (frasi + (nomi + passati).distinct().joinToString(" · ") + if (fermo && quanti > 0) listOf(tr("Lascia che sappia quando apri") + ":") else emptyList()).joinToString("\n\n"))
     }
     /** Come web/src/aperture.ts. */
     private fun aperture(r: JSONObject, tanti: Boolean): String {

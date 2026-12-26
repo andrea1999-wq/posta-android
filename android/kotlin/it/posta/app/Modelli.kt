@@ -89,8 +89,13 @@ internal class Casella(/** Così com'è sul server, per modificarla. */ val dati
     private companion object { val ORDINE = listOf("inbox", "snoozed", "drafts", "sent", "archive", "junk", "trash") }
 }
 
-/** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte. */
-internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false)
+/** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte, o i loro inviati. */
+internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false) {
+    /** Gli inviati di tutte le caselle. */
+    val inviati get() = casella == null && cartella == INVIATI
+    val uso get() = if (casella == null) (if (inviati) "sent" else "inbox") else Posta.uso(casella, cartella)
+    companion object { /** Come INVIATI in web/src/routing.ts: ogni casella chiama la cartella a modo suo. */ const val INVIATI = "\\Sent" }
+}
 
 /** La posta tenuta in memoria finché vive l'app: mai su disco. */
 internal object Posta {

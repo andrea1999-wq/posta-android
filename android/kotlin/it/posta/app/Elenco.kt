@@ -11,25 +11,19 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.abs
 
-/** Un pezzo dell'elenco e il suo posto nella scheda: la prima riga ha gli angoli tondi in alto, l'ultima in basso. */
+/** Un pezzo dell'elenco e il suo posto nel gruppo: sotto l'ultima riga niente linea, sopra la prima sì. */
 internal class Pezzo(val cosa: Any, val cima: Boolean, val fondo: Boolean)
 /** L'inizio di una scheda della posta smart. */
 internal class Testa(val quale: String, val nome: String, val righe: List<Riga>)
 /** In fondo a una scheda chiusa. */
 internal class Altri(val quale: String, val quanti: Int)
 
-/** Il ritaglio di un pezzo di scheda; fuori restano i margini della pagina. */
+/** Un pezzo dell'elenco, da bordo a bordo. */
 @SuppressLint("ViewConstructor")
 internal open class Carta(s: Schermata) : FrameLayout(s) {
     protected val v = s.v; protected val col = v.col
     val carta = FrameLayout(s)
-    private var cima = false; private var fondo = false
-    init {
-        carta.setBackgroundColor(col.superficie); carta.clipToOutline = true
-        carta.outlineProvider = object : ViewOutlineProvider() { override fun getOutline(x: View, o: android.graphics.Outline) { val r = v.dp(24); o.setRoundRect(0, if (cima) 0 else -r, x.width, x.height + if (fondo) 0 else r, r.toFloat()) } }
-        super.addView(carta, -1, LayoutParams(PIENO, GIUSTO).apply { leftMargin = v.dp(12); rightMargin = v.dp(12) })
-    }
-    fun angoli(p: Pezzo) { cima = p.cima; fondo = p.fondo; carta.invalidateOutline(); (carta.layoutParams as LayoutParams).bottomMargin = if (fondo) v.dp(12) else 0 }
+    init { carta.setBackgroundColor(col.superficie); super.addView(carta, -1, LayoutParams(PIENO, GIUSTO)) }
 }
 
 /** Una riga dell'elenco: davanti il messaggio, dietro il colore del gesto. */
@@ -63,7 +57,7 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
     }
     fun riempi(s: Schermata, p: Pezzo, inviati: Boolean, scelta: Boolean, unite: Boolean) {
         val r = p.cosa as Riga
-        angoli(p); linea.visibility = if (p.fondo) GONE else VISIBLE
+        linea.visibility = if (p.fondo) GONE else VISIBLE
         davanti.translationX = 0f; dietro.visibility = INVISIBLE; carta.setBackgroundColor(col.superficie)
         davanti.background = v.tocco(android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(col.superficie), android.graphics.drawable.ColorDrawable(if (scelta) col.attivo else Color.TRANSPARENT))))
         val m = r.testa; val forte = if (r.letta) Typeface.DEFAULT else Typeface.DEFAULT_BOLD

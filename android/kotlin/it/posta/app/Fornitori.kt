@@ -43,7 +43,7 @@ internal object Fornitori {
         Fornitore("zohocom", s("Zoho (Stati Uniti)"), listOf("zohomail.com", "zoho.com"), Server("imap.zoho.com", 993, "tls"), Server("smtp.zoho.com", 465, "tls"), nota = s("Prima va acceso l’accesso IMAP nelle impostazioni della casella, sul sito.")),
     )
     /** Come si possono usare qui: senza l'accesso dal sito resta la password, se c'è. */
-    fun qui(s: Schermata): List<Fornitore> = tutti { s.tr(it) }.map { f -> if (f.sito == null || f.sito in Posta.accessi) f else Fornitore(f.id, f.nome, f.domini, f.imap, f.smtp, f.copia, f.primo && f.imap != null, f.senzaDominio, f.perApp, null, f.nota, f.link,
+    fun qui(s: Schermata): List<Fornitore> = tutti { s.tr(it) }.map { f -> if (f.sito == null || f.sito in Posta.accessi) f else Fornitore(f.id, f.nome, f.domini, f.imap, f.smtp, f.copia, f.primo, f.senzaDominio, f.perApp, null, f.nota, f.link,
         if (f.imap != null) f.chiuso else s.tr("{0} fa entrare solo dal sito di {1}, e su questo server non è ancora possibile.", f.nome, DalSito.NOMI.getValue(f.sito))) }
     fun di(l: List<Fornitore>, email: String) = email.substringAfter('@', "").trim().lowercase().let { d -> l.find { d in it.domini } }
     /** Il servizio che usa questo server: lo si riconosce anche dietro un dominio proprio. */

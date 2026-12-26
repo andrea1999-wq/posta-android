@@ -1,0 +1,51 @@
+# L'APK firmato con la nostra chiave, senza telefoni finti. A mano, con `schermate`, apre anche le schermate vere (Robolectric)
+# contro il server di prova: serve la release `strumenti` di questa repo con dentro il programma `posta` compilato da posta-api.
+name: App
+on:
+  push: { branches: [main], paths-ignore: ["**.md"] }
+  workflow_dispatch:
+    inputs:
+      schermate: { type: boolean, default: false, description: "Apri e fotografa anche le schermate" }
+permissions: { contents: read }
+concurrency: { group: "app-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  compila:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/strumenti.sh
+      - run: android/prove/prova.sh
+      - run: node scripts/android.mjs compila
+      - name: Firma
+        env: { P12: "${{ secrets.ANDROID_P12 }}", PASSWORD: "${{ secrets.ANDROID_PASSWORD }}" }
+        run: |
+          umask 077; mkdir -p android/firma; trap 'rm -rf android/firma' EXIT
+          printf %s "$P12" | base64 -d > android/firma/posta.p12; printf %s "$PASSWORD" > android/firma/password.txt
+          node scripts/android.mjs firma
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: apk, path: uscita/Posta-*.apk, retention-days: 14, if-no-files-found: error }
+  schermate:
+    if: inputs.schermate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/strumenti.sh
+      - env: { GH_TOKEN: "${{ github.token }}", POSTA_ROBOLECTRIC_RETE: "1" }
+        run: |
+          T=../posta-strumenti; mkdir -p $T/android/robolectric foto
+          gh release download strumenti -p posta -O $T/posta; chmod +x $T/posta
+          curl -fsSo $T/greenmail.jar https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar
+          echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $T/greenmail.jar" | sha256sum -c
+          mvn -q -f android/prove/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp; tr : '\n' < /tmp/cp > $T/android/robolectric/lista.txt
+          pip install -q --target $T/radicale radicale
+          npm install --no-save --no-package-lock --ignore-scripts imapflow
+          T=$(cd $T && pwd); JAVA=$(command -v java) GREENMAIL_JAR=$T/greenmail.jar POSTA_BIN=$T/posta RADICALE=$T/radicale node android/prove/server.mjs /tmp/prova 18443 > /tmp/server.txt 2>&1 &
+          for i in $(seq 90); do [ -f /tmp/prova/pronto ] && break; sleep 1; done; [ -f /tmp/prova/pronto ] || { cat /tmp/server.txt; exit 1; }
+          POSTA_SERVER=https://127.0.0.1:18443 POSTA_FOTO=$PWD/foto android/prove/schermate.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: foto, path: foto, retention-days: 3 }

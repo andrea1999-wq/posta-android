@@ -67,7 +67,7 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
             f.corpo.addView(v.scheda(campo(if (accessi.isEmpty()) s.tr("Scrivi il tuo indirizzo") else s.tr("Oppure scrivi il tuo indirizzo"), m.optString("email"), POSTA, s.tr("nome@example.com"), View.AUTOFILL_HINT_EMAIL_ADDRESS) { scriviEmail(it); ok.isEnabled = true; ok.text = s.tr("Continua") }.apply { layoutParams = posto() },
                 v.spiega(s.tr("Il servizio lo riconosco io. Se il dominio è tuo cerco i server chiedendo solo del dominio, mai dell'indirizzo intero."))))
             f.corpo.addView(v.etichetta(s.tr("O scegli il servizio")).apply { setPadding(v.dp(8), v.dp(6), 0, 0) })
-            f.corpo.addView(v.griglia(fornitori.filter { it.primo }.map { x -> x.nome to { usa(x) } } + (s.tr("Altri…") to { s.scegli(s.tr("Altri servizi"), fornitori.filter { !it.primo }.map { x -> Schermata.Voce(x.nome) { usa(x) } } + Schermata.Voce(s.tr("Scrivo i server a mano")) { mano() }) })))
+            f.corpo.addView(v.griglia(fornitori.filter { it.primo }.map { x -> x.nome to { usa(x) } } + (s.tr("Altri…") to { s.scegli(s.tr("Altri servizi"), fornitori.filter { !it.primo }.map { x -> Schermata.Voce(x.nome, logo = Loghi.pieno(x.id)) { usa(x) } } + Schermata.Voce(s.tr("Scrivo i server a mano"), R.drawable.i_scrivi) { mano() }) }), fornitori.filter { it.primo }.map { Loghi.pieno(it.id) }))
             ok = v.bottone(s.tr("Continua")) { continua(ok) }; f.pulsanti(ok)
         }
         private fun usa(x: Fornitore) { giro++; servizio = x; conPassword = false; trovati = null; aMano = false; Fornitori.conFornitore(m, x); accesso() }

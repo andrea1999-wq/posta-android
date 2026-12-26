@@ -42,7 +42,7 @@ abstract class Schermata : Activity() {
 
     override fun attachBaseContext(c: Context) {
         super.attachBaseContext(c)
-        val notte = when (Dati.di(c).getString("tema", null)) { "light" -> Configuration.UI_MODE_NIGHT_NO; "dark" -> Configuration.UI_MODE_NIGHT_YES; else -> return }
+        val notte = when (Temi.notte(Dati.di(c).getString("tema", null))) { false -> Configuration.UI_MODE_NIGHT_NO; true -> Configuration.UI_MODE_NIGHT_YES; null -> return }
         applyOverrideConfiguration(Configuration().apply { uiMode = notte })
     }
     override fun onCreate(b: Bundle?) {
@@ -141,13 +141,16 @@ abstract class Schermata : Activity() {
         f.apri()
     }
     /** Un elenco di scelte che sale dal basso. */
-    internal fun scegli(titolo: String?, voci: List<Voce>) {
+    internal fun scegli(titolo: String?, voci: List<Voce>, spiega: String? = null) {
         val f = Foglio(this, null)
         if (titolo != null) f.corpo.addView(v.testo(titolo, 13.5, true, v.col.tenue).apply { setPadding(v.dp(12), v.dp(2), v.dp(12), v.dp(8)) })
+        if (spiega != null) f.corpo.addView(v.testo(spiega, 14, colore = v.col.tenue).apply { setPadding(v.dp(12), 0, v.dp(12), v.dp(8)) })
         for (x in voci) f.corpo.addView(v.fila().apply {
             val tinta = if (x.rosso) v.col.pericolo else v.col.testo
             if (x.icona != 0) addView(v.figura(x.icona, if (x.rosso) tinta else x.tinta.takeIf { it != 0 } ?: v.col.testo2, 21).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = v.dp(15) })
-            addView(v.testo(x.nome, 16.5, x.scelta, if (x.scelta) v.col.accento else tinta), posto(0, peso = 1f))
+            if (x.logo != 0) addView(ImageView(this@Schermata).apply { setImageResource(x.logo); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, posto(v.dp(24), v.dp(24)).apply { marginEnd = v.dp(14) })
+            val nome = v.testo(x.nome, 16.5, x.scelta || x.nota != null, if (x.scelta) v.col.accento else tinta)
+            addView(if (x.nota == null) nome else v.colonna(0, nome, v.testo(x.nota, 13.5, colore = v.col.tenue)), posto(0, peso = 1f))
             if (x.scelta) addView(v.figura(R.drawable.i_fatto, v.col.accento, 19))
             minimumHeight = v.dp(52); setPadding(v.dp(12), v.dp(6), v.dp(12), v.dp(6)); background = v.tocco(null, 16); isSelected = x.scelta; accessibilityDelegate = Vista.PULSANTE
             setOnClickListener { f.chiudi(); x.fai() }
@@ -167,7 +170,7 @@ abstract class Schermata : Activity() {
     /** La barra in alto: freccia indietro, titolo, pulsanti. */
     @Suppress("DEPRECATION") internal fun barra(titolo: String, vararg pulsanti: View) = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie) { onBackPressed() }, v.testo(titolo, 21, true, righe = 1).apply { layoutParams = posto(0, peso = 1f, lato = v.dp(12)) }, *pulsanti).apply { minimumHeight = v.dp(60); setPadding(v.dp(12), 0, v.dp(12), 0) }
 
-    internal class Voce(val nome: String, val icona: Int = 0, val scelta: Boolean = false, val rosso: Boolean = false, val tinta: Int = 0, val fai: () -> Unit)
+    internal class Voce(val nome: String, val icona: Int = 0, val scelta: Boolean = false, val rosso: Boolean = false, val tinta: Int = 0, /** Sotto il nome. */ val nota: String? = null, /** Al posto dell'icona, con i suoi colori. */ val logo: Int = 0, val fai: () -> Unit)
     internal class Detto(val testo: String, val pulsante: String?, val fai: (Schermata) -> Unit)
     internal companion object {
         @Volatile var davanti = false

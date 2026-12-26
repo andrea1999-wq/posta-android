@@ -14,36 +14,42 @@ import kotlin.math.roundToInt
 
 /** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
 internal class Colori(c: Context) {
-    val scuro = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    private fun due(chiaro: Long, buio: Long) = (if (scuro) buio else chiaro).toInt()
-    val fondo = due(0xFFF2F3F7, 0xFF000000)
-    val superficie = due(0xFFFFFFFF, 0xFF1A1B1F)
-    val superficie2 = due(0xFFF4F5F9, 0xFF26272C)
+    private val tema = Dati.di(c).getString("tema", null)
+    private val suo = Temi.TUTTI[tema]?.colori ?: emptyMap()
+    val scuro = Temi.notte(tema) ?: (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+    private fun due(nome: String, chiaro: Long, buio: Long) = (suo[nome] ?: if (scuro) buio else chiaro).toInt()
+    val fondo = due("fondo", 0xFFF2F3F7, 0xFF000000)
+    val superficie = due("superficie", 0xFFFFFFFF, 0xFF1A1B1F)
+    val superficie2 = due("superficie2", 0xFFF4F5F9, 0xFF26272C)
     /** Lo sfondo di un foglio con dentro dei riquadri, e quello di un foglio semplice. */
-    val foglioGrigio = due(0xFFF2F3F7, 0xFF0C0C0E)
-    val foglio = due(0xFFFFFFFF, 0xFF222328)
+    val foglioGrigio = due("foglioGrigio", 0xFFF2F3F7, 0xFF0C0C0E)
+    val foglio = due("foglio", 0xFFFFFFFF, 0xFF222328)
     /** La barra sospesa: piena, perché dietro non si può sfocare. */
-    val vetro = due(0xFFFFFFFF, 0xFF26282E)
-    val bordoVetro = due(0xE6FFFFFF, 0x1AFFFFFF)
-    val testo = due(0xFF10131A, 0xFFF3F4F8)
-    val testo2 = due(0xFF454B59, 0xFFBCBFCA)
-    val tenue = due(0xFF686D7C, 0xFF9195A2)
-    val bordo = due(0xFFE7E8EE, 0xFF2B2C32)
-    val bordoForte = due(0xFFCFD2DC, 0xFF40424B)
+    val vetro = due("vetro", 0xFFFFFFFF, 0xFF26282E)
+    val bordoVetro = due("bordoVetro", 0xE6FFFFFF, 0x1AFFFFFF)
+    val testo = due("testo", 0xFF10131A, 0xFFF3F4F8)
+    val testo2 = due("testo2", 0xFF454B59, 0xFFBCBFCA)
+    val tenue = due("tenue", 0xFF686D7C, 0xFF9195A2)
+    val bordo = due("bordo", 0xFFE7E8EE, 0xFF2B2C32)
+    val bordoForte = due("bordoForte", 0xFFCFD2DC, 0xFF40424B)
     /** Fondo di campi e pulsanti secondari. */
-    val velo = due(0x21747888, 0x388C91A5)
-    val leva = due(0xFFC9CCD6, 0xFF474A54)
-    val pericolo = due(0xFFD0232E, 0xFFFF7B7B)
-    val successo = due(0xFF15803D, 0xFF4ADE80)
-    val stella = due(0xFFE09600, 0xFFFFC83D)
-    val notifica = due(0xFFC2570C, 0xFFFF9F5F)
-    val giornale = due(0xFF7C4BD0, 0xFFC0A2FA)
-    val persona = due(0xFF0A64F0, 0xFF6AA8FF)
+    val velo = due("velo", 0x21747888, 0x388C91A5)
+    val leva = due("leva", 0xFFC9CCD6, 0xFF474A54)
+    val pericolo = due("pericolo", 0xFFD0232E, 0xFFFF7B7B)
+    val successo = due("successo", 0xFF15803D, 0xFF4ADE80)
+    val stella = due("stella", 0xFFE09600, 0xFFFFC83D)
+    val notifica = due("notifica", 0xFFC2570C, 0xFFFF9F5F)
+    val giornale = due("giornale", 0xFF7C4BD0, 0xFFC0A2FA)
+    val persona = due("persona", 0xFF0A64F0, 0xFF6AA8FF)
+    /** Dove il riquadro ha lo stesso colore del fondo lo si vede dal bordo. */
+    val contorno = if (superficie == fondo) bordo else 0
+    /** Il blu è il colore di partenza: i temi con un colore loro lo cambiano, una tinta scelta vale invece ovunque. */
+    private val scelta = Dati.di(c).getString("accento", null).let { it != null && it != "blue" && it in TINTE }
     private val tinta = TINTE[Dati.di(c).getString("accento", null)] ?: TINTE.getValue("blue")
     /** Per testo e icone. */
-    val accento = due(tinta.first, tinta.second)
+    val accento = (suo["accento"].takeIf { !scelta } ?: if (scuro) tinta.second else tinta.first).toInt()
     /** Fondo dei pulsanti principali, sempre con testo bianco. */
-    val pieno = tinta.first.toInt()
+    val pieno = (suo["pieno"].takeIf { !scelta } ?: tinta.first).toInt()
     /** La voce scelta: tinta leggera. */
     val attivo = velata(accento, if (scuro) .18f else .11f)
     fun velata(colore: Int, quanto: Float) = Color.argb((quanto * 255).roundToInt(), Color.red(colore), Color.green(colore), Color.blue(colore))
@@ -85,6 +91,12 @@ internal class Vista(val c: Context) {
         val d = c.getDrawable(icona)!!.mutate().apply { setTint(tinta); setBounds(0, 0, dp(misura), dp(misura)) }
         return SpannableString("  $s").apply { setSpan(ImageSpan(d, ImageSpan.ALIGN_CENTER), 0, 1, 0) }
     }
+    /** Come conIcona, ma il logo tiene i suoi colori. */
+    private fun conLogo(s: String, logo: Int): CharSequence {
+        if (logo == 0) return s
+        val d = c.getDrawable(logo)!!.apply { setBounds(0, 0, dp(22), dp(22)) }
+        return SpannableString("   $s").apply { setSpan(ImageSpan(d, ImageSpan.ALIGN_CENTER), 0, 1, 0) }
+    }
     fun icona(quale: Int, nome: String, colore: Int = col.testo2, fondo: Int = 0, misura: Number = 42, dentro: Number = 20, fai: () -> Unit) = ImageButton(c).apply {
         setImageResource(quale); imageTintList = ColorStateList.valueOf(colore); contentDescription = nome; tooltipText = nome
         background = tocco(if (fondo == 0) null else tondo(fondo, 99), 99)
@@ -93,7 +105,7 @@ internal class Vista(val c: Context) {
         setOnClickListener { fai() }
     }
     /** Più icone dentro la stessa capsula. */
-    fun gruppo(vararg icone: View) = fila(*icone).apply { background = tondo(col.superficie, 99); setPadding(dp(2), 0, dp(2), 0) }
+    fun gruppo(vararg icone: View, fondo: Int = col.superficie) = fila(*icone).apply { background = tondo(fondo, 99, if (fondo == col.superficie) col.contorno else 0); setPadding(dp(2), 0, dp(2), 0) }
     fun figura(quale: Int, colore: Int, misura: Number = 20) = ImageView(c).apply { setImageResource(quale); imageTintList = ColorStateList.valueOf(colore); layoutParams = LinearLayout.LayoutParams(dp(misura), dp(misura)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
     fun campo(aiuto: String, tipo: Int, riempi: String? = null) = EditText(c).apply {
         hint = aiuto; inputType = tipo; typeface = Typeface.DEFAULT; textSize = 16f; setTextColor(col.testo); setHintTextColor(col.tenue)
@@ -111,7 +123,7 @@ internal class Vista(val c: Context) {
     fun linea(da: Number = 0) = View(c).apply { setBackgroundColor(col.bordo); layoutParams = posto(PIENO, 1).apply { marginStart = dp(da) } }
 
     /** Un riquadro bianco dagli angoli tondi: uno per argomento. */
-    fun scheda(vararg figli: View) = colonna(17, *figli).apply { background = tondo(col.superficie, 24); layoutParams = posto(sotto = dp(12)) }
+    fun scheda(vararg figli: View) = colonna(17, *figli).apply { background = tondo(col.superficie, 24, col.contorno); layoutParams = posto(sotto = dp(12)) }
     fun etichetta(s: String) = testo(s, 13.5, true, col.testo2).apply { layoutParams = posto(sotto = dp(8)) }
     fun spiega(s: CharSequence) = testo(s, 13.5, colore = col.tenue).apply { setLineSpacing(0f, 1.12f); layoutParams = posto(sopra = dp(6)) }
 
@@ -123,9 +135,9 @@ internal class Vista(val c: Context) {
         segna(ora); return f
     }
     /** Le linguette in alto, che scorrono di lato. */
-    fun linguette(voci: List<String>, ora: Int, fondo: Int = col.superficie, scegli: (Int) -> Unit): HorizontalScrollView {
+    fun linguette(voci: List<String>, ora: Int, fondo: Int = col.superficie, icone: List<Int> = emptyList(), scegli: (Int) -> Unit): HorizontalScrollView {
         val f = fila(); val h = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false; addView(f) }
-        fun segna(n: Int) { for (i in 0 until f.childCount) (f.getChildAt(i) as TextView).run { val si = i == n; isSelected = si; background = tocco(tondo(if (si) col.pieno else fondo, 99)); setTextColor(if (si) Color.WHITE else col.testo2); if (si) h.post { h.smoothScrollTo(maxOf(0, left - dp(60)), 0) } } }
+        fun segna(n: Int) { for (i in 0 until f.childCount) (f.getChildAt(i) as TextView).run { val si = i == n; isSelected = si; background = tocco(tondo(if (si) col.pieno else fondo, 99, if (si) 0 else col.contorno)); (if (si) Color.WHITE else col.testo2).let { t -> setTextColor(t); icone.getOrNull(i)?.let { text = conIcona(voci[i], it, t, 17) } }; if (si) h.post { h.smoothScrollTo(maxOf(0, left - dp(60)), 0) } } }
         voci.forEachIndexed { i, s -> f.addView(testo(s, 14.5, true, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(38); setPadding(dp(15), 0, dp(15), 0); accessibilityDelegate = PULSANTE; setOnClickListener { segna(i); scegli(i) } }, posto(GIUSTO).apply { marginEnd = dp(7) }) }
         segna(ora); return h
     }
@@ -143,9 +155,24 @@ internal class Vista(val c: Context) {
     /** Righe una sotto l'altra dentro lo stesso fondo grigio. */
     fun lista(righe: List<View>) = colonna(0).apply { background = tondo(col.superficie2, 18); layoutParams = posto(sotto = dp(10)); righe.forEachIndexed { i, x -> if (i > 0) addView(linea()); x.setPadding(dp(14), dp(9), dp(10), dp(9)); x.minimumHeight = dp(54); addView(x, posto()) } }
     /** I servizi fra cui scegliere, due per riga. */
-    fun griglia(voci: List<Pair<String, () -> Unit>>) = colonna(0).apply { voci.chunked(2).forEach { r -> addView(fila().apply {
-        r.forEachIndexed { i, (n, f) -> addView(testo(n, 15, true, righe = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); background = tocco(tondo(col.superficie, 18)); accessibilityDelegate = PULSANTE; setOnClickListener { f() } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 }) }
+    fun griglia(voci: List<Pair<String, () -> Unit>>, /** Accanto ai primi nomi; 0 se manca. */ loghi: List<Int> = emptyList()) = colonna(0).apply { voci.chunked(2).forEachIndexed { quale, r -> addView(fila().apply {
+        r.forEachIndexed { i, (n, f) -> addView(testo(conLogo(n, loghi.getOrElse(quale * 2 + i) { 0 }), 15, true, righe = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); contentDescription = n; background = tocco(tondo(col.superficie, 18, col.contorno)); accessibilityDelegate = PULSANTE; setOnClickListener { f() } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 }) }
         if (r.size == 1) addView(View(c), posto(0, 1, 1f).apply { marginStart = dp(8) }) }) } }
+    /** I temi, due per riga, ognuno con un assaggio dei suoi colori. */
+    fun temi(voci: List<Triple<String, String, Tema?>>, ora: String, scegli: (String) -> Unit): LinearLayout {
+        val c1 = colonna(0); val tutti = ArrayList<Pair<String, View>>()
+        fun segna(k: String) { for ((n, x) in tutti) { x.isSelected = n == k; x.background = tocco(tondo(if (n == k) col.attivo else col.velo, 16, if (n == k) col.accento else 0)) } }
+        voci.chunked(2).forEach { r -> c1.addView(fila().apply {
+            r.forEachIndexed { i, (k, nome, t) ->
+                val notte = t?.notte ?: col.scuro
+                fun tinta(q: String, chiaro: Long, buio: Long) = (t?.colori?.get(q) ?: if (notte) buio else chiaro).toInt()
+                val assaggio = fila(View(c).apply { background = tondo(tinta("accento", 0xFF0A64F0, 0xFF6AA8FF), 99); layoutParams = posto(dp(10), dp(10)) }).apply { gravity = Gravity.CENTER; background = tondo(tinta("superficie", 0xFFFFFFFF, 0xFF1A1B1F), 99, tinta("bordoForte", 0xFFCFD2DC, 0xFF40424B)); layoutParams = posto(dp(26), dp(26)) }
+                addView(fila(assaggio, testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = dp(10) } }).apply { minimumHeight = dp(48); setPadding(dp(12), 0, dp(8), 0); contentDescription = nome; accessibilityDelegate = PULSANTE; tutti += k to this; setOnClickListener { segna(k); scegli(k) } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 })
+            }
+            if (r.size == 1) addView(View(c), posto(0, 1, 1f).apply { marginStart = dp(8) })
+        }) }
+        segna(ora); return c1
+    }
     /** Una fila di pallini di colore, che va a capo. */
     fun pallini(tinte: List<Pair<String, Int>>, ora: String?, scegli: (String) -> Unit): LinearLayout {
         val c1 = colonna(0); val tutti = ArrayList<Pair<String, View>>()

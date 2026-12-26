@@ -53,7 +53,7 @@ internal class Calendari(private val s: Schermata, private var fonti: List<JSONO
     private fun indietro() { f.primaDiChiudere = { if (fonti.isEmpty()) false else { elenco(); true } } }
     private fun scelta() {
         f.svuota(); f.titolo(s.tr("Collega un calendario")); indietro()
-        f.corpo.addView(v.griglia(servizi.map { x -> x.nome to { modulo(x, false) } }))
+        f.corpo.addView(v.griglia(servizi.map { x -> x.nome to { modulo(x, false) } }, servizi.map { x -> Loghi.pieno(if (x.nome.startsWith("Outlook")) "outlook" else x.nome.lowercase().filter { it.isLetter() }) }))
     }
     private fun modulo(x: Servizio, conIndirizzo: Boolean) {
         f.svuota(); f.titolo(x.nome); f.inCima(); f.primaDiChiudere = { scelta(); true }

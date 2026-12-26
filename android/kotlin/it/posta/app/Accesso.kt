@@ -17,16 +17,15 @@ import org.json.JSONObject
 /** Entrare: nome utente e password qui, oppure impronta, volto o PIN nel browser. */
 internal class Accesso(private val s: MainActivity, private val dentro: () -> Unit) {
     private val v = s.v
-    private val scheda = v.colonna(28).apply { background = v.tondo(if (v.col.scuro) 0xE61A1B1F.toInt() else 0xEBFFFFFF.toInt(), 36); elevation = v.dp(if (v.col.scuro) 0 else 10).toFloat() }
+    private val scheda = v.colonna(28).apply { background = v.tondo(v.col.velata(v.col.superficie, .91f), 36, v.col.contorno); elevation = v.dp(if (v.col.scuro) 0 else 10).toFloat() }
     private var modi = JSONObject(); private var nuovo = false
 
     init {
         disegna()
         val fuori = v.colonna(0, scheda.apply { layoutParams = posto(minOf(v.dp(400), s.resources.displayMetrics.widthPixels - v.dp(40))) },
-            v.testo(Dati.base(s)!!.removePrefix("https://"), 13, colore = v.col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(18)) },
-            v.bottone(s.tr("Cambia server"), nudo = true, principale = false) { s.startActivity(Intent(s, Impostazioni::class.java)) }.apply { layoutParams = posto(GIUSTO) }).apply { gravity = Gravity.CENTER; v.dp(20).let { setPadding(it, it, it, it) } }
+            v.bottone(s.tr("Cambia server"), nudo = true, principale = false) { s.startActivity(Intent(s, Impostazioni::class.java)) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }).apply { gravity = Gravity.CENTER; v.dp(20).let { setPadding(it, it, it, it) } }
         s.mostra(ScrollView(s).apply { background = Sfondo(v); isFillViewport = true; addView(fuori) })
-        s.fai({ Api.ogg(s, "GET", "/auth/methods") }, {}) { modi = it; if (it.optBoolean("passkey") || it.optBoolean("registration")) disegna() }
+        s.fai({ Api.ogg(s, "GET", "/auth/methods") }, {}) { modi = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) nuovo = true; if (it.optBoolean("passkey") || it.optBoolean("registration")) disegna() }
     }
     private fun disegna() {
         val testi = scheda.scritti(); scheda.removeAllViews()
@@ -41,7 +40,7 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
         val errore = v.testo("", 14, colore = v.col.pericolo).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         testi.getOrNull(0)?.let(nome::setText); testi.getOrNull(1)?.let(parola::setText)
         giu(nome, 22); giu(parola)
-        if (nuovo) { giu(ancora); giu(v.testo(s.tr("Almeno {0} caratteri.", 12), 13, colore = v.col.tenue), 6) }
+        if (nuovo) { giu(ancora); giu(v.testo(s.tr("Almeno {0} caratteri.", 8), 13, colore = v.col.tenue), 6) }
         giu(codice); if (conAvvio) giu(v.testo(s.tr("È scritto nel registro del server: così solo chi lo gestisce può creare il primo utente."), 13, colore = v.col.tenue), 6)
         lateinit var entra: TextView
         val prova = prova@{
@@ -58,7 +57,7 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
         for (c in listOf(if (nuovo) ancora else parola, codice)) { c.imeOptions = EditorInfo.IME_ACTION_GO; c.setOnEditorActionListener { _, _, _ -> prova(); true } }
         giu(entra, 8)
         if (modi.optBoolean("passkey") && !nuovo) giu(v.bottone(s.tr("Entra con impronta, volto o PIN"), false, R.drawable.i_impronta) { DalBrowser.vai(s) })
-        if (modi.optBoolean("registration")) giu(v.bottone(if (nuovo) s.tr("Ho già un utente") else s.tr("Crea un utente"), principale = false, nudo = true) { nuovo = !nuovo; disegna() }, 6)
+        if (modi.optBoolean("registration") && !modi.optBoolean("registrationCode")) giu(v.bottone(if (nuovo) s.tr("Ho già un utente") else s.tr("Crea un utente"), principale = false, nudo = true) { nuovo = !nuovo; disegna() }, 6)
     }
     private fun LinearLayout.scritti() = (0 until childCount).map { getChildAt(it) }.filterIsInstance<EditText>().map { it.text.toString() }
 

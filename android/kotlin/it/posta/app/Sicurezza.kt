@@ -100,7 +100,7 @@ internal class Sicurezza(private val s: Schermata, corpo: LinearLayout) {
     }
 
     private fun cambiaPassword(): View {
-        val ora = parola(s.tr("Password attuale")); val nuova = parola(s.tr("Password nuova (almeno {0} caratteri)", 12), true); val ancora = parola(s.tr("Ripeti la password nuova"), true)
+        val ora = parola(s.tr("Password attuale")); val nuova = parola(s.tr("Password nuova (almeno {0} caratteri)", 8), true); val ancora = parola(s.tr("Ripeti la password nuova"), true)
         return v.scheda(v.etichetta(s.tr("Cambia password")), ora, nuova, ancora, v.bottone(s.tr("Cambia password"), false) {
             if (nuova.text.toString() != ancora.text.toString()) s.avviso(s.tr("Le due password nuove non coincidono"))
             else { s.nascondiTastiera(); s.fai({ Api.testo(s, "PUT", "/api/password", JSONObject().put("current", ora.text.toString()).put("next", nuova.text.toString())) }) { for (x in listOf(ora, nuova, ancora)) x.setText(""); leggi(); s.avviso(s.tr("Password cambiata. Gli altri dispositivi, gli assistenti e le passkey sono stati scollegati.")) } }
