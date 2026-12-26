@@ -103,8 +103,8 @@ class Scrivi : Schermata() {
             // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
             val d = when { ripresa != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(ripresa)); verso != null || vecchia != null -> Api.ogg(this, "GET", "/api/message?" + (verso ?: vecchia)!!.chiesta + "&remote=0", tempo = 75_000); else -> null }
             c to d
-        }, { e -> dillo(Api.spiega(this, e)); aScrivere = false; finish() }) { (c, d) ->
-            if (c.isEmpty()) { dillo(tr("Aggiungi una casella di posta per cominciare.")); aScrivere = false; finish(); return@fai }
+        }, { e -> aScrivere = false; finish(); dillo(Api.spiega(this, e)) }) { (c, d) ->
+            if (c.isEmpty()) { aScrivere = false; finish(); dillo(tr("Aggiungi una casella di posta per cominciare.")); return@fai }
             caselle = c
             val quale = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Posta.dove.casella
             scelta = maxOf(0, c.indexOfFirst { it.id == quale }); da.text = nomeCasella(casella())
@@ -233,10 +233,16 @@ class Scrivi : Schermata() {
             val c = carico(true, quando).put("track", traccia).put("trackNotice", avvisa)
             fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
                 aScrivere = false; pronto = false
+                // First it closes: a notice shown here would go away with this screen, together with its buttons.
+                finish()
                 val coda = r.optJSONObject("queued")
-                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla")) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString())) } ?: s.avviso(s.tr("Invio annullato")) } }
+                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla"),
+                    // A message with a time chosen has its own page for leaving earlier.
+                    if (coda.optBoolean("scheduled")) null else tr("Invia ora") to { s: Schermata -> s.fai({ Api.testo(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/send-now", tempo = 60_000) }) { novita(); s.avviso(s.tr("Invio…")) } },
+                    // Never more than the chosen wait, even if the phone's clock is behind.
+                    if (coda.optBoolean("scheduled")) 0 else android.os.SystemClock.elapsedRealtime() + (istante(coda.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, maxOf(1, Posta.preferenze.optInt("undoSendSeconds", 10)) * 1000L)) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString())) } ?: s.avviso(s.tr("Invio annullato")) } }
                 else dillo(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"))
-                novita(); finish()
+                novita()
             }
         }
         // Si chiede ogni volta, e senza risposta non parte niente.
@@ -254,7 +260,7 @@ class Scrivi : Schermata() {
         fun fine() { inviando = false; accendi(true); salva.text = tr("Salva bozza") }
         fai({ val r = modulo("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !esci && (nuovi.isNotEmpty() || vecchi.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + Rif(r).chiesta + "&remote=0", tempo = 75_000) else null }, { e -> fine(); sbaglio(e) }) { (r, d) ->
             fine(); scartaSalvataggio(); novita()
-            if (esci) { pronto = false; aScrivere = false; dillo(tr("Bozza salvata")); finish(); return@fai }
+            if (esci) { pronto = false; aScrivere = false; finish(); dillo(tr("Bozza salvata")); return@fai }
             // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.
             salvataggio = UUID.randomUUID().toString()
             val uguale = impronta() == fatta

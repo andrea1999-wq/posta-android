@@ -123,6 +123,12 @@ private fun tinte(util: String?) {
 private fun accessi() {
     ok(Avvisi.messaggio("/?open=a-1.7.42")?.let { it.casella == "a-1" && it.cartella == "INBOX" && it.validita == "7" && it.uid == 42L } == true, "messaggio dell'avviso")
     for (x in listOf("/", "/?settings=sicurezza", "/?outbox=1", "/?open=a.7", "/?open=a.7.x", "https://x/?open=a.7.4")) ok(Avvisi.messaggio(x) == null, "avviso senza messaggio: $x")
+    fun parte(ms: Long) = Attesa.partenza(ms) { t, x -> t.replace("{0}", x.toString()) }
+    ok(parte(14_200) == "Parte fra 15 secondi" && parte(600) == "Parte fra 1 secondo" && parte(125_000) == "Parte fra 2:05 minuti", "conto alla rovescia dell'invio")
+    // The menu pulled in with the finger: sideways only, in the right direction, and a flick is enough.
+    ok(Cassetto.verso(5f, 2f, 16, false) == null && Cassetto.verso(40f, 6f, 16, false) == true && Cassetto.verso(-40f, 6f, 16, false) == false && Cassetto.verso(10f, 40f, 16, false) == false, "menu: apre solo verso destra")
+    ok(Cassetto.verso(-40f, 6f, 16, true) == true && Cassetto.verso(40f, 6f, 16, true) == false, "menu: chiude solo verso sinistra")
+    ok(Cassetto.resta(.6f, 0f) && !Cassetto.resta(.4f, 0f) && Cassetto.resta(.1f, 900f) && !Cassetto.resta(.9f, -900f), "menu: resta aperto o no")
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
     ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")
     ok(Accessi.progetto("12345-abc.apps.googleusercontent.com") == "12345" && Accessi.progetto("abc") == null && Accessi.progetto(null) == null, "progetto di Google")

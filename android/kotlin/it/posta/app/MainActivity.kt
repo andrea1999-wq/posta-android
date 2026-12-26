@@ -22,7 +22,7 @@ class MainActivity : Schermata() {
     private lateinit var scelta: LinearLayout; private lateinit var scrivi: ImageButton
     private lateinit var pagPosta: FrameLayout; private lateinit var cartelleDentro: LinearLayout
     /** Il menu che entra da sinistra: il velo, il pannello e la riga in fondo. */
-    private lateinit var menu: FrameLayout; private lateinit var pannello: LinearLayout; private lateinit var piedeMenu: LinearLayout
+    private lateinit var menu: FrameLayout; private lateinit var pannello: LinearLayout; private lateinit var cassetto: Cassetto; private lateinit var piedeMenu: LinearLayout
     private var calendario: Calendario? = null
     private lateinit var pagine: FrameLayout
     /** 0 posta, 1 calendario. */
@@ -110,7 +110,8 @@ class MainActivity : Schermata() {
         menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { chiudiMenu() }; addView(pannello, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), PIENO)) }
         scrivi = v.icona(R.drawable.i_scrivi, tr("Scrivi"), Color.WHITE, misura = 62, dentro = 24) { if (pagina == 1) calendario?.nuovo() else startActivity(Intent(this, Scrivi::class.java)) }.apply { background = v.tocco(v.tondo(v.col.pieno, 20), 20); elevation = v.dp(8).toFloat() }
         pagine = FrameLayout(this)
-        val tutto = FrameLayout(this).apply {
+        cassetto = Cassetto(this, menu, pannello, ::preparaMenu, ::posaMenu)
+        val tutto = cassetto.apply {
             addView(pagine, FrameLayout.LayoutParams(PIENO, PIENO))
             addView(scrivi, FrameLayout.LayoutParams(v.dp(62), v.dp(62), Gravity.BOTTOM or Gravity.END).apply { rightMargin = v.dp(14) })
             addView(menu, FrameLayout.LayoutParams(PIENO, PIENO))
@@ -255,7 +256,7 @@ class MainActivity : Schermata() {
         if (Posta.preferenze.optString("notificationContent") != "minimal" || !Dati.avvisi(this) || d.getBoolean("contenutoChiesto", false)) return
         d.edit().putBoolean("contenutoChiesto", true).apply()
         fun una(k: String, nome: String, icona: Int) = Voce(nome, icona, k == "minimal") { if (k != "minimal") Preferenze.cambia(this, "notificationContent", k) { avviso(tr("Fatto. Si cambia nelle impostazioni.")) } }
-        scegli(tr("Cosa mostrano gli avvisi"), listOf(una("preview", tr("Mittente, oggetto e inizio del messaggio"), R.drawable.i_letto), una("full", tr("Mittente e oggetto"), R.drawable.i_persone), una("minimal", tr("Solo “Nuovo messaggio” e la casella"), R.drawable.i_campana)))
+        scegli(tr("Cosa mostrano gli avvisi"), listOf(una("preview", tr("Mittente, oggetto e inizio del messaggio"), R.drawable.i_letto), una("full", tr("Mittente e oggetto"), R.drawable.i_persone), una("minimal", tr("Con privacy: solo “Nuovo messaggio” e la casella"), R.drawable.i_campana)))
     }
 
     // ---- cartelle ------------------------------------------------------------------------------------
@@ -317,10 +318,12 @@ class MainActivity : Schermata() {
     }
     private fun nomeUnica(quale: String) = when (quale) { Dove.STELLE -> tr("Contrassegnate"); Dove.INVIATI -> tr("Tutti gli inviati"); Dove.SPAM -> tr("Tutto lo spam"); else -> tr("Tutto il cestino") }
     private val menuAperto get() = lista != null && menu.visibility == View.VISIBLE
-    internal fun apriMenu() {
-        nascondiTastiera(); disegnaCartelle(); cartelle(); menu.visibility = View.VISIBLE; menu.animate().cancel()
-        menu.background.alpha = 0; pannello.translationX = -v.dp(330).toFloat()
-        pannello.animate().translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { menu.background.alpha = (it.animatedFraction * 107).toInt() }
+    internal fun apriMenu() { preparaMenu(); posaMenu(true) }
+    /** Filled and visible, but still outside the screen. */
+    private fun preparaMenu() { nascondiTastiera(); disegnaCartelle(); cartelle(); menu.visibility = View.VISIBLE; menu.animate().cancel(); cassetto.sposta(-cassetto.largo()) }
+    /** From wherever the panel is, to fully open or closed. */
+    private fun posaMenu(aperto: Boolean) {
+        pannello.animate().translationX(if (aperto) 0f else -cassetto.largo()).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { cassetto.sposta(pannello.translationX) }.withEndAction { if (!aperto) menu.visibility = View.GONE }
     }
     private fun chiudiMenu() { if (lista != null) { pannello.animate().cancel(); menu.visibility = View.GONE } }
     private fun passa(d: Dove) {

@@ -225,7 +225,7 @@ class Impostazioni : Schermata() {
         if (!Dati.avvisi(this)) return
         si(tr("Solo per i messaggi di persone"), "notifyPeopleOnly").forEach(a::addView)
         a.addView(v.spiega(tr("L'app resta collegata al tuo server: gli avvisi non passano da Google.")))
-        riquadro(*fra(tr("Cosa mostrano"), "notificationContent", listOf("preview" to tr("Mittente, oggetto e inizio del messaggio"), "full" to tr("Mittente e oggetto"), "minimal" to tr("Solo “Nuovo messaggio” e la casella"))))
+        riquadro(*fra(tr("Cosa mostrano"), "notificationContent", listOf("preview" to tr("Mittente, oggetto e inizio del messaggio"), "full" to tr("Mittente e oggetto"), "minimal" to tr("Con privacy: solo “Nuovo messaggio” e la casella"))))
         fun tasto(n: String, fai: () -> Unit) = v.bottone(n, false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             riquadro(v.testo(tr("Android non lascia mostrare gli avvisi di Posta."), 15.5), tasto(tr("Permetti le notifiche")) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) })
