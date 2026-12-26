@@ -8,6 +8,7 @@ The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal
 
 - It contains no address, no account and no key: everything stays on your server.
 - Notifications come straight from your server, with no Google in between.
+- New mail is grouped by mailbox, with sender and subject on each line; mark as read, archive and delete work from the notification.
 - A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
 - It updates itself from this page and installs only what is signed with this project's key.
 - Native, entirely in Kotlin, without other libraries and without Gradle. In English, German and Italian.
@@ -48,6 +49,7 @@ L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta p
 
 - Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
 - Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
+- La posta nuova è raggruppata per casella, con mittente e oggetto su ogni riga; segna letto, archivia ed elimina si fanno dall'avviso.
 - Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
 - Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
 - Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.

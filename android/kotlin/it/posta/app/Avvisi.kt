@@ -114,16 +114,36 @@ class Avvisi : Service() {
         val d = v.getJSONObject("data")
         val n = getSystemService(NotificationManager::class.java)
         Schermata.novita()
-        if (d.optString("type") == "clear") { d.optJSONArray("tags")?.let { t -> for (i in 0 until t.length()) n.cancel(t.getString(i), N_POSTA) }; return }
-        val tag = d.optString("tag", "posta"); val corpo = d.optString("body")
+        if (d.optString("type") == "clear") { d.optJSONArray("tags")?.let { t -> for (i in 0 until t.length()) n.cancel(t.getString(i), N_POSTA); raccogli(this, t.stringhe().toSet()) }; return }
+        // Several messages together come one by one too: each gets its own line, and only the first makes a sound.
+        val singole = d.optJSONArray("items").oggetti()
+        if (singole.isEmpty()) mostra(n, d, d, false) else singole.reversed().forEachIndexed { i, x -> mostra(n, x, d, i > 0) }
+        // The system needs a moment before it counts the ones just shown.
+        SystemClock.sleep(400); raccogli(this)
+    }
+    /** One message: who wrote and the subject, together with the others of the same mailbox. */
+    private fun mostra(n: NotificationManager, d: JSONObject, tutto: JSONObject, zitta: Boolean) {
+        val tag = d.optString("tag", "posta"); val corpo = d.optString("body"); val casella = tutto.str("account")
         // Con l'anteprima la prima riga è l'oggetto: in grassetto si distingue dal testo.
         val testo = SpannableString(corpo); val riga = corpo.indexOf('\n')
         if (d.optBoolean("preview") && riga > 0) testo.setSpan(StyleSpan(Typeface.BOLD), 0, riga, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         val i = Intent(this, MainActivity::class.java).setAction("it.posta.app.APRI").setData(Uri.fromParts("posta", tag, null)).putExtra("apri", Rete.percorso(d.optString("url", "/")) ?: "/")
         val p = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun base() = Notification.Builder(this, POSTA).setSmallIcon(R.drawable.segno).setColor(Vista.BLU)
-        n.notify(tag, N_POSTA, base().setContentTitle(d.optString("title", Testi.di(this, "Nuova posta"))).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EMAIL)
-            .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, d.optInt("badge"))).setPublicVersion(base().setContentTitle(Testi.di(this, "Posta nuova")).build()).build())
+        val b = base().setContentTitle(d.optString("title", Testi.di(this, "Nuova posta"))).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EMAIL)
+            .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, tutto.optInt("badge"))).setPublicVersion(base().setContentTitle(Testi.di(this, "Posta nuova")).build())
+        if (casella != null) b.setSubText(casella).setGroup(GRUPPO + tag.substringBefore(':')).setGroupAlertBehavior(if (zitta) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_CHILDREN)
+        // What can be done without opening Posta.
+        messaggio(d.optString("url")) ?.let { rif ->
+            for ((tipo, nome) in listOf("seen" to "Segna letto", "archive" to "Archivia", "delete" to "Elimina")) {
+                val x = Intent(this, AzioneAvviso::class.java).setAction(tipo).setData(Uri.fromParts("posta", tag, null)).putExtra("rif", rif.json().toString())
+                val az = Notification.Action.Builder(null, Testi.di(this, nome), PendingIntent.getBroadcast(this, 0, x, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                // With Posta locked, not even from the lock screen without unlocking.
+                if (Build.VERSION.SDK_INT >= 31) az.setAuthenticationRequired(Dati.blocco(this))
+                b.addAction(az.build())
+            }
+        }
+        n.notify(tag, N_POSTA, b.build())
     }
     private fun dice(t: String) { if (t != detto && vivo) { detto = t; getSystemService(NotificationManager::class.java).notify(N_STATO, stato(t)) } }
     private fun stato(t: String): Notification {
@@ -138,11 +158,32 @@ class Avvisi : Service() {
         const val CONTROLLO = "it.posta.app.CONTROLLO"
         private const val POSTA = "posta"
         private const val N_STATO = 1
-        private const val N_POSTA = 2
+        const val N_POSTA = 2
+        private const val N_GRUPPO = 3
+        private const val GRUPPO = "casella:"
         /** Ogni quanti secondi il server manda un segno di vita: più è raro, meno la radio si sveglia. */
         private const val BATTITO = 240
         private const val SILENZIO = (BATTITO + 40) * 1000
 
+        /** The message a notification is about, from the address it opens. */
+        fun messaggio(url: String) = Regex("/\\?open=([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(url)?.groupValues?.let { Rif(it[1], "INBOX", it[3].toLong(), it[2]) }
+        /** One heading per mailbox over its notifications, with the last senders and subjects; gone together with the last of them. `tolti`: tags just closed, that the system may still count. */
+        fun raccogli(c: Context, tolti: Set<String> = emptySet()) {
+            val n = c.getSystemService(NotificationManager::class.java)
+            val tutte = n.activeNotifications.filter { it.notification.group?.startsWith(GRUPPO) == true }
+            for ((g, l) in tutte.groupBy { it.notification.group!! }) {
+                val figli = l.filter { it.id == N_POSTA && it.tag !in tolti }.sortedByDescending { it.postTime }
+                if (figli.isEmpty()) { n.cancel(g, N_GRUPPO); continue }
+                fun base() = Notification.Builder(c, POSTA).setSmallIcon(R.drawable.segno).setColor(Vista.BLU)
+                val stile = Notification.InboxStyle()
+                for (x in figli.take(6)) { val e = x.notification.extras; val chi = e.getCharSequence(Notification.EXTRA_TITLE) ?: ""
+                    stile.addLine(SpannableString("$chi  " + (e.getCharSequence(Notification.EXTRA_TEXT) ?: "").lines().first()).apply { setSpan(StyleSpan(Typeface.BOLD), 0, chi.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }) }
+                val casella = figli[0].notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
+                val apri = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                n.notify(g, N_GRUPPO, base().setStyle(stile).setSubText(casella).setContentTitle(Testi.di(c, "Posta nuova")).setContentText(casella).setGroup(g).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                    .setCategory(Notification.CATEGORY_EMAIL).setContentIntent(apri).setAutoCancel(true).setNumber(figli.size).setPublicVersion(base().setContentTitle(Testi.di(c, "Posta nuova")).build()).build())
+            }
+        }
         /** Accende, spegne o ricollega secondo le impostazioni. */
         fun sveglia(c: Context) {
             val i = Intent(c, Avvisi::class.java)

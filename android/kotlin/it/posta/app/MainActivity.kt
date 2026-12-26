@@ -452,7 +452,7 @@ class MainActivity : Schermata() {
         if (Dati.accesso(this) == null) { uscito(); return }
         disegna(); leggi(false); FILO.removeCallbacks(rinfresca); FILO.postDelayed(rinfresca, 1200)
     }
-    override fun onResume() { super.onResume(); if (lista != null && Posta.io != null) { if (Dati.accesso(this) == null) { uscito(); return }; if (segui(this)) { recreate(); return }; disegna(); leggi(false); cartelle(); if (pagina == 1) calendario?.leggi() } }
+    override fun onResume() { super.onResume(); Avvisi.raccogli(this); if (lista != null && Posta.io != null) { if (Dati.accesso(this) == null) { uscito(); return }; if (segui(this)) { recreate(); return }; disegna(); leggi(false); cartelle(); if (pagina == 1) calendario?.leggi() } }
     override fun onPause() { super.onPause(); if (Dati.base(this) != null) Avvisi.sveglia(this); Aggiorna.cerca(this) }
     override fun indietro() {
         when {
