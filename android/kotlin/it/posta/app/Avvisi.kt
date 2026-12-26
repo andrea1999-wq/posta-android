@@ -41,6 +41,19 @@ class Avvisi : Service() {
     }
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         if (Build.VERSION.SDK_INT >= 34) startForeground(N_STATO, stato(detto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(N_STATO, stato(detto))
+        if (i?.action == "it.posta.app.AZIONE" && !Dati.blocco(this) && i.getStringExtra("base") == Dati.base(this)) {
+            val tipo = i.getStringExtra("tipo")
+            if (tipo in listOf("seen", "archive", "delete")) Schermata.FILI.execute {
+                runCatching {
+                    val rif = JSONObject(i.getStringExtra("rif") ?: return@execute)
+                    val azione = JSONObject().put("type", tipo)
+                    if (tipo == "seen") azione.put("value", true)
+                    Api.ogg(this, "POST", "/api/messages/actions", JSONObject().put("messages", org.json.JSONArray().put(rif)).put("action", azione), 60_000)
+                    getSystemService(NotificationManager::class.java).cancel(i.getStringExtra("tag"), N_POSTA)
+                    Schermata.novita()
+                }
+            }
+        }
         if (!vivo) { vivo = true; Thread(::gira, "avvisi").start() }
         else if (corrente == null || SystemClock.elapsedRealtime() - ultimoSegno > SILENZIO) ricollega()
         // Se il telefono dorme profondamente il filo può restare fermo: ogni tanto si controlla.
@@ -115,6 +128,12 @@ class Avvisi : Service() {
         val n = getSystemService(NotificationManager::class.java)
         Schermata.novita()
         if (d.optString("type") == "clear") { d.optJSONArray("tags")?.let { t -> for (i in 0 until t.length()) n.cancel(t.getString(i), N_POSTA) }; return }
+        val gruppo = d.optString("account").ifBlank { null }
+        val singole = d.optJSONArray("items").oggetti()
+        if (singole.isEmpty()) mostra(d, gruppo, n)
+        else singole.forEachIndexed { i, item -> mostra(item, gruppo, n, i > 0) }
+    }
+    private fun mostra(d: JSONObject, gruppo: String?, n: NotificationManager, silenziosa: Boolean = false) {
         val tag = d.optString("tag", "posta"); val corpo = d.optString("body")
         // Con l'anteprima la prima riga è l'oggetto: in grassetto si distingue dal testo.
         val testo = SpannableString(corpo); val riga = corpo.indexOf('\n')
@@ -122,7 +141,25 @@ class Avvisi : Service() {
         val i = Intent(this, MainActivity::class.java).setAction("it.posta.app.APRI").setData(Uri.fromParts("posta", tag, null)).putExtra("apri", Rete.percorso(d.optString("url", "/")) ?: "/")
         val p = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun base() = Notification.Builder(this, POSTA).setSmallIcon(R.drawable.segno).setColor(Vista.BLU)
-        n.notify(tag, N_POSTA, base().setContentTitle(d.optString("title", Testi.di(this, "Nuova posta"))).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EMAIL)
+        val b = base().setGroup(gruppo).setOnlyAlertOnce(true)
+        if (silenziosa) b.setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+        val apri = Uri.parse(d.optString("url")).getQueryParameter("open")?.split('.')
+        if (apri != null && apri.size == 3 && apri[2].toLongOrNull() != null && !Dati.blocco(this)) {
+            val rif = Rif(apri[0], "INBOX", apri[2].toLong(), apri[1])
+            fun azione(tipo: String, nome: String, icona: Int) {
+                val intento = Intent(this, Avvisi::class.java).setAction("it.posta.app.AZIONE")
+                    .setData(Uri.fromParts("posta", "$tipo:$tag", null)).putExtra("tipo", tipo)
+                    .putExtra("rif", rif.json().toString()).putExtra("tag", tag).putExtra("base", Dati.base(this))
+                val pending = PendingIntent.getForegroundService(this, 0, intento, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val a = Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, icona), nome, pending)
+                if (Build.VERSION.SDK_INT >= 31) a.setAuthenticationRequired(true)
+                b.addAction(a.build())
+            }
+            azione("seen", Testi.di(this, "Segna letto"), R.drawable.i_tutti_letti)
+            azione("archive", Testi.di(this, "Archivia"), R.drawable.i_archivia)
+            azione("delete", Testi.di(this, "Elimina"), R.drawable.i_elimina)
+        }
+        n.notify(tag, N_POSTA, b.setContentTitle(d.optString("title", Testi.di(this, "Nuova posta"))).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EMAIL)
             .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, d.optInt("badge"))).setPublicVersion(base().setContentTitle(Testi.di(this, "Posta nuova")).build()).build())
     }
     private fun dice(t: String) { if (t != detto && vivo) { detto = t; getSystemService(NotificationManager::class.java).notify(N_STATO, stato(t)) } }

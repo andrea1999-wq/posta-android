@@ -6,4 +6,6 @@ Contrassegnate, spam e cestino unificati, nuovi temi, controllo automatico in le
 
 Requires Posta Server 0.24.0 for the new features.
 
+Notifications grouped by mailbox / Notifiche raggruppate per casella.
+
 Credits: Vincenzo — WebUI and server changes (AGPL-3.0).
