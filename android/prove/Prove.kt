@@ -1,0 +1,95 @@
+package it.posta.app
+
+import java.io.File
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
+import kotlin.system.exitProcess
+
+/** Le prove che non hanno bisogno di un telefono. Argomenti: la cartella del codice e, se c'è, un server con la sua impronta. */
+private var n = 0
+private fun ok(b: Boolean, s: String) { n++; if (!b) { println("NO: $s"); exitProcess(1) } }
+
+private fun rete(a: List<String>) {
+    for ((x, y) in listOf("posta.example.com" to "https://posta.example.com", " https://10.0.0.1:8443/x?y#z " to "https://10.0.0.1:8443", "HTTPS://Posta.Example.com:443/" to "https://posta.example.com", "" to null, "http://x.it" to null, "file:///etc/passwd" to null, "javascript:alert(1)" to null, "https://a:b@x.it" to null, "https://" to null, "https://x.it:99999" to null))
+        ok(Rete.indirizzo(x) == y, "$x -> ${Rete.indirizzo(x)}")
+    val b = "https://10.0.0.1:8443"
+    ok(Rete.nostro("$b/api", b), "nostro")
+    for (s in listOf("https://10.0.0.1/", "https://10.0.0.1:8443@evil.it/", "https://10.0.0.1:8443.evil.it/", "http://10.0.0.1:8443/", "about:blank", "blob:$b/x", null)) ok(!Rete.nostro(s, b), "non nostro $s")
+    for (s in listOf("//evil.it", "/\\evil.it", "https://x", null, "javascript:1")) ok(Rete.percorso(s) == null, "percorso $s")
+    ok(Rete.percorso("/x?y") == "/x?y", "percorso buono")
+    val e = ArrayList<String>()
+    Rete.eventi(": vivo\n\nevent: pronto\ndata: 12\n\nid: 3\nevent:avviso\ndata: {\"id\":1,\ndata: \"x\":2}\n\nevent: tronco\n".byteInputStream(), object : Rete.Ascolto { override fun vivo() {}; override fun evento(nome: String, dati: String) { e += "$nome=$dati" } })
+    ok(e.toString() == "[pronto=12, avviso={\"id\":1,\"x\":2}]", e.toString())
+    if (a.size > 1) {
+        val r = Rete.prova(a[0], null); ok(!r.ok && r.errore == null && r.impronta == a[1], "impronta ${r.impronta} / ${r.errore}")
+        ok(Rete.prova(a[0], r.chiave).ok, "con chiave"); val c = Rete.prova(a[0], "AAAA"); ok(!c.ok && "cambiato" in c.errore!!, "chiave diversa ${c.errore}")
+        ok("non risponde" in Rete.prova("https://127.0.0.1:1", null).errore!!, "spento")
+    }
+}
+private fun pacchetto() {
+    val k = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair(); val pub = Base64.getEncoder().encodeToString(k.public.encoded)
+    val corpo = "{\"versione\":\"1.0.0\"}\n"
+    val firma = Signature.getInstance("SHA256withECDSA").run { initSign(k.private); update(corpo.toByteArray()); Base64.getEncoder().encodeToString(sign()) }
+    ok(Pacchetto.verificato("$firma\n$corpo".toByteArray(), pub) == corpo, "firma buona")
+    for (x in listOf("$firma\n$corpo ", "AAAA\n$corpo", corpo, "", "\n$corpo")) ok(Pacchetto.verificato(x.toByteArray(), pub) == null, "da rifiutare: $x")
+    val s = "a".repeat(64)
+    ok(Pacchetto("1.10.0", "Posta-1.10.0.apk", s, 9).buono("1.9.9"), "più nuova")
+    for (p in listOf(Pacchetto("1.9.9", "x.apk", s, 9), Pacchetto("1.9.8", "x.apk", s, 9), Pacchetto("2.0.0", "../x.apk", s, 9), Pacchetto("2.0.0", "x.apk", "zz", 9), Pacchetto("2.0.0", "x.apk", s, 0), Pacchetto("2.0", "x.apk", s, 9), Pacchetto("2.0.0", null, null, 9))) ok(!p.buono("1.9.9"), "da rifiutare ${p.versione} ${p.file}")
+    ok(!Pacchetto("2.0.0", "x.apk", s, 9).buono("boh"), "versione attuale strana")
+}
+private fun conversazioni() {
+    fun m(uid: Long, id: String?, oggetto: String, cartella: String = "INBOX", casella: String = "a", risponde: String? = null, citati: List<String> = emptyList(), da: String = "anna@example.com", nome: String = "", letto: Boolean = true) =
+        Messaggio(Rif(casella, cartella, uid, "1"), id, risponde, citati, oggetto, listOf(Persona(nome, da)), emptyList(), uid * 1000, "", letto, false, false, false, "notification")
+    ok(Conversazioni.oggettoBase("Re: [lista] AW:  Ciao   Mondo ") == "ciao mondo", "oggetto")
+    val l = listOf(m(9, "<9>", "Re: Cena", risponde = "<5>", letto = false), m(8, "<8>", "Altro"), m(5, "<5>", "Cena"))
+    val r = Conversazioni.raggruppa(l, listOf(m(7, "<7>", "Re: Cena", "Sent", citati = listOf("<5>"), da = "io@example.com"), m(3, "<3>", "Slegato", "Sent")))
+    ok(r.map { x -> x.filo.map { it.rif.uid } } == listOf(listOf(5L, 7L, 9L), listOf(8L)), "gruppi ${r.map { x -> x.filo.map { it.rif.uid } }}")
+    ok(r[0].membri.map { it.rif.uid }.toSet() == setOf(5L, 9L) && !r[0].letta && r[0].gruppo == "person" && r[1].gruppo == "notification", "membri e gruppo")
+    ok(Conversazioni.raggruppa(listOf(m(2, "<x>", "Cena"), m(1, "<x>", "Cena", casella = "b")), emptyList()).size == 2, "mai fra caselle diverse")
+    ok(Conversazioni.raggruppa(listOf(m(2, "<y>", "Altra cosa", risponde = "<x>"), m(1, "<x>", "Cena")), emptyList()).size == 2, "oggetto diverso")
+    ok(Conversazioni.raggruppa(l, emptyList(), false).size == 3, "bozze separate")
+    val mio = { s: String -> s == "io@example.com" }
+    ok(Conversazioni.chi(r[0].filo, mio, "io") == "anna, io", "chi: " + Conversazioni.chi(r[0].filo, mio, "io"))
+    ok(Conversazioni.chi(listOf(m(1, null, "", nome = "Anna Rossi")), mio, "io") == "Anna Rossi", "una sola")
+    ok(Persona("Rossi, \"Anna\"", "a@example.com").intero == "\"Rossi, Anna\" <a@example.com>", "destinatario")
+    ok(Dati.biscotto(listOf("altro=1; Path=/", "__Host-posta=abc; Path=/; HttpOnly")) == "__Host-posta=abc" && Dati.biscotto(listOf("__Host-posta=; Max-Age=0")) == null && Dati.biscotto(null) == null, "biscotto")
+}
+/** Ogni testo dell'app è tradotto, niente avanza e i segnaposto tornano. */
+private fun testi(cartella: String) {
+    fun posti(s: String) = Regex("\\{\\d\\}").findAll(s).map { it.value }.sorted().toList()
+    val tutti = HashSet<String>()
+    for (t in Testi.TUTTI) { ok(t.size == 3 && tutti.add(t[0]), "riga doppia o incompleta: ${t[0]}"); for (x in t) ok(x.isNotBlank() && posti(x) == posti(t[0]), "${t[0]} -> $x") }
+    val codice = File(cartella).walk().filter { it.name.endsWith(".kt") && it.name != "Testi.kt" }.associate { it.name to it.readText() }
+    val p = Regex("(?:\\btr\\(|\\bdi\\((?:c|a|this), |errore = |detto = )\"((?:[^\"\\\\]|\\\\.)*)\"")
+    for ((f, s) in codice) for (m in p.findAll(s)) { val k = m.groupValues[1].replace("\\\"", "\""); ok(k in tutti, "da tradurre in $f: $k") }
+    for (k in tutti) ok(codice.values.any { "\"" + k.replace("\"", "\\\"") + "\"" in it }, "non serve più: $k")
+    ok(Testi.nella("de", "Scarico {0}…", "{0}\$1.pdf") == "Lade {0}\$1.pdf herunter…", "i valori non si rileggono")
+    ok(Testi.nella("it", "Scarico {0}…", "x") == "Scarico x…" && Testi.nella("fr", "Chiudi") == "Chiudi", "italiano")
+}
+/** I servizi di posta sono gli stessi dell'interfaccia web. */
+private fun fornitori(ts: String) {
+    val l = Fornitori.tutti { it }; val righe = Regex("""id: '(\w+)', nome: (?:'([^']*)'|tr`([^`]*)`)""").findAll(ts).toList()
+    ok(l.map { it.id } == righe.map { it.groupValues[1] }, "servizi: ${l.map { it.id }} / ${righe.map { it.groupValues[1] }}")
+    l.forEachIndexed { i, f ->
+        val m = righe[i]; val t = ts.substring(m.range.first, righe.getOrNull(i + 1)?.range?.first ?: ts.indexOf("const M365")); ok(f.nome == m.groupValues[2] + m.groupValues[3], f.nome)
+        fun server(k: String) = Regex("""$k: (tls|starttls)\('([^']+)', (\d+)\)""").find(t)?.destructured?.let { (x, h, p) -> "$h:$p:$x" }
+        for ((k, x) in listOf("imap" to f.imap, "smtp" to f.smtp)) ok(server(k) == x?.run { "$host:$porta:$tls" }, "${f.id} $k ${server(k)}")
+        ok(Regex("""'([^']+)'""").findAll(t.substringAfter("domini: [").substringBefore("]")).map { it.groupValues[1] }.toList() == f.domini, "${f.id} domini")
+        for ((k, x) in listOf("principale: true" to f.primo, "appendSent: true" to f.copia, "perApp: true" to f.perApp, "senzaDominio: true" to f.senzaDominio, "chiuso: " to (f.chiuso != null), "nota: " to (f.nota != null))) ok((k in t) == x, "${f.id} $k")
+        ok(Regex("""oauth: '(\w+)'""").find(t)?.groupValues?.get(1) == f.sito && Regex("""link: '([^']+)'""").find(t)?.groupValues?.get(1) == f.link, "${f.id} sito o link")
+    }
+    ok(Fornitori.delServer(l, "smtp.office365.com")?.id == "m365" && Fornitori.delServer(l, "imap.gmail.com")?.id == "gmail" && Fornitori.delServer(l, "x.example.com") == null, "dal server")
+    ok(Fornitori.di(l, "a@Libero.it ")?.id == "libero" && Fornitori.di(l, "libero.it") == null, "dall'indirizzo")
+}
+private fun calendario() {
+    val m = Giorni.mese(java.time.LocalDate.of(2026, 12, 26)); ok(m.first().toString() == "2026-11-30" && m.last().toString() == "2027-01-03" && m.size == 35, "mese $m")
+    val g = java.time.LocalDate.of(2026, 12, 26); val x = Modulo.nuovo("c", g, g.atTime(23, 40)); ok(x.alleDa.hour == 23 && x.al == g.plusDays(1) && x.alleA.hour == 0, "ultima ora")
+    val y = x.copy(titolo = "x").conInizio(g.plusDays(2), java.time.LocalTime.of(8, 30)); ok(y.al == g.plusDays(2) && y.alleA.toString() == "09:30" && y.errore(null) == null, "durata")
+    ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
+}
+fun main(a: Array<String>) {
+    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); fornitori(File(a[0], "../../web/src/accountForm.ts").readText()); calendario()
+    println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")
+}

@@ -10,13 +10,13 @@ The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal
 - Notifications come straight from your server, with no Google in between.
 - A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
 - It updates itself from this page and installs only what is signed with this project's key.
-- Java without libraries and without Gradle.
+- Native, in Kotlin, without other libraries and without Gradle.
 
 ## Building your own
 
 On Linux, with Node, `python3`, Java 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`):
 
-    scripts/strumenti.sh           # finds or installs platform 36 and build-tools 36
+    scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
     android/prove/prova.sh         # tests that don't need a phone
     node scripts/android.mjs       # uscita/Posta-….apk
 
@@ -48,13 +48,13 @@ L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta p
 - Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
 - Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
 - Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
-- Java senza librerie e senza Gradle.
+- Nativa, in Kotlin, senza altre librerie e senza Gradle.
 
 ## Compilarla da sé
 
 Su Linux, con Node, `python3`, Java 21 (`JAVA_HOME`) e l'SDK di Android (`ANDROID_HOME`):
 
-    scripts/strumenti.sh           # trova o installa platform 36 e build-tools 36
+    scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
     android/prove/prova.sh         # prove che non vogliono un telefono
     node scripts/android.mjs       # uscita/Posta-….apk
 

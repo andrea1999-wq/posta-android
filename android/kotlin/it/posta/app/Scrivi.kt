@@ -1,0 +1,283 @@
+package it.posta.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.*
+import android.provider.OpenableColumns
+import android.text.*
+import android.view.*
+import android.widget.*
+import java.io.OutputStream
+import java.util.UUID
+import org.json.*
+
+/** Un messaggio da scrivere: nuovo, risposta, inoltro o bozza ripresa. */
+class Scrivi : Schermata() {
+    private lateinit var da: TextView; private lateinit var a: MultiAutoCompleteTextView; private lateinit var cc: MultiAutoCompleteTextView; private lateinit var ccn: MultiAutoCompleteTextView
+    private lateinit var oggetto: EditText; private lateinit var testo: Editore; private lateinit var allegati: LinearLayout; private lateinit var altri: LinearLayout; private lateinit var piu: TextView; private lateinit var citazione: Leva
+    private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView; private lateinit var occhio: ImageButton
+    private var scelta = 0
+    override val spazioAvvisi get() = 74
+    private var caselle: List<Casella> = emptyList()
+    /** L'originale sotto la risposta, così com'è. */
+    private var citato = ""
+    private var risponde: String? = null; private var catena = JSONArray()
+    private var rispostaA: JSONObject? = null; private var bozza: JSONObject? = null; private var inoltrato: JSONObject? = null
+    private val vecchi = ArrayList<JSONObject>()
+    private class Nuovo(val uri: Uri, val nome: String, val tipo: String, val misura: Long)
+    private val nuovi = ArrayList<Nuovo>()
+    private var firma = ""; private var traccia = false; private var pronto = false; private var inviando = false; private var prima = ""
+    private var salvataggio = UUID.randomUUID().toString()
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        fun riga(nome: String, x: View, vararg dopo: View) = v.fila(v.testo(nome, 15, colore = v.col.tenue).apply { minWidth = v.dp(66) }, x.apply { layoutParams = posto(0, peso = 1f) }, *dopo).apply { minimumHeight = v.dp(46) }
+        da = v.testo("", 16, righe = 1).apply { gravity = Gravity.CENTER_VERTICAL; minHeight = v.dp(46); contentDescription = tr("Da"); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { scegliCasella() }
+            setCompoundDrawablesRelative(null, null, getDrawable(R.drawable.i_giu)!!.mutate().apply { setTint(v.col.testo2); setBounds(0, 0, v.dp(17), v.dp(17)) }, null) }
+        a = indirizzi(); cc = indirizzi(); ccn = indirizzi()
+        oggetto = nudo(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        testo = Editore(v).apply { background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); setLinkTextColor(v.col.accento); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO; gravity = Gravity.TOP; minLines = 8; setLineSpacing(0f, 1.15f); setPadding(0, v.dp(10), 0, v.dp(14)); hint = tr("Scrivi qui…"); layoutParams = posto() }
+        altri = v.colonna(0, riga("Cc", cc), v.linea(), riga(tr("Ccn"), ccn), v.linea()).apply { visibility = View.GONE }
+        allegati = v.colonna(0)
+        citazione = v.scelta(tr("Aggiungi sotto il messaggio originale"), true) {}.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.testo2) }
+        piu = v.testo("Cc/Ccn", 13.5, true, v.col.accento).apply { setPadding(v.dp(12), v.dp(12), 0, v.dp(12)); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { altri.visibility = View.VISIBLE; visibility = View.GONE } }
+        val titolo = v.testo(tr("Nuovo messaggio"), 22, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
+        oggetto.quandoCambia { titolo.text = it.ifBlank { tr("Nuovo messaggio") } }
+        val testa = v.fila(titolo, v.icona(R.drawable.i_elimina, tr("Butta via"), dentro = 19) { butta() }, v.icona(R.drawable.i_chiudi, tr("Chiudi"), dentro = 19) { indietro() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
+        val dentro = v.colonna(0, riga(tr("Da"), da), v.linea(), riga(tr("A"), a, piu), v.linea(), altri, riga(tr("Oggetto"), oggetto), v.linea(), formato(), testo, citazione, allegati).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        manda = v.bottone(tr("Invia"), icona = R.drawable.i_invia, alto = 44) { invia(null) }.apply { background = v.tocco(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
+        orologio = v.icona(R.drawable.i_calendario_ora, tr("Programma l'invio"), android.graphics.Color.WHITE, misura = 44, dentro = 18) { nascondiTastiera(); Azioni.quando(this, tr("Invia")) { invia(it) } }.apply { background = v.tocco(meta(false)); layoutParams = posto(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
+        salva = v.bottone(tr("Salva bozza"), false, alto = 44) { salvaBozza(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(7) } }
+        occhio = v.icona(R.drawable.i_occhio_no, "", misura = 44, dentro = 19) { traccia = !traccia; disegnaOcchio(); avviso(if (traccia) tr("Ti dico se viene aperto.") else tr("Non chiedo se viene aperto.")) }
+        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }, occhio).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
+        mostra(v.colonna(0, testa, ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) })
+        accendi(false); disegnaOcchio()
+        aScrivere = true
+        b?.getString("salvataggio")?.let { intent.putExtra("ripresa", it) }
+        prepara()
+    }
+    /** Le due metà del pulsante per spedire: subito, o più tardi. */
+    private fun meta(sinistra: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.pieno); cornerRadii = if (sinistra) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
+    private fun accendi(si: Boolean) { for (x in listOf(manda, orologio, salva)) { x.isEnabled = si; x.alpha = if (si) 1f else .55f } }
+    private fun disegnaOcchio() { val n = if (traccia) tr("Saprai se viene aperto: tocca per spegnere") else tr("Fammi sapere se viene aperto"); occhio.setImageResource(if (traccia) R.drawable.i_occhio else R.drawable.i_occhio_no); occhio.imageTintList = android.content.res.ColorStateList.valueOf(if (traccia) v.col.accento else v.col.testo2); occhio.contentDescription = n; occhio.tooltipText = n }
+    private fun formato(): View {
+        val f = v.fila().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }; val segni = ArrayList<Pair<ImageButton, () -> Boolean>>()
+        fun tasto(i: Int, n: String, acceso: (() -> Boolean)?, fai: () -> Unit) { val b = v.icona(i, n, dentro = 17, fai = fai).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (acceso != null) segni += b to acceso }
+        fun riga() = f.addView(View(this).apply { setBackgroundColor(v.col.bordo) }, posto(v.dp(1), v.dp(22), lato = v.dp(3)))
+        for ((i, n, k) in listOf(Triple(R.drawable.i_grassetto, tr("Grassetto"), Editore.Segno.GRASSETTO), Triple(R.drawable.i_corsivo, tr("Corsivo"), Editore.Segno.CORSIVO), Triple(R.drawable.i_sottolineato, tr("Sottolineato"), Editore.Segno.SOTTOLINEATO), Triple(R.drawable.i_barrato, tr("Barrato"), Editore.Segno.BARRATO))) tasto(i, n, { testo.acceso(k) }) { testo.requestFocus(); testo.cambia(k) }
+        riga()
+        for ((i, n, k) in listOf(Triple(R.drawable.i_puntini, tr("Elenco puntato"), Editore.Riga.PUNTI), Triple(R.drawable.i_numeri, tr("Elenco numerato"), Editore.Riga.NUMERI), Triple(R.drawable.i_citazione, tr("Citazione"), Editore.Riga.CITAZIONE))) tasto(i, n, { testo.riga() == k }) { testo.requestFocus(); testo.cambia(k) }
+        tasto(R.drawable.i_collega, tr("Link"), null) { link() }
+        riga(); tasto(R.drawable.i_pulisci, tr("Togli formattazione"), null) { testo.pulisci() }
+        testo.mosso = { for ((b, acceso) in segni) { val si = acceso(); if (si != b.isSelected) { b.isSelected = si; b.imageTintList = android.content.res.ColorStateList.valueOf(if (si) v.col.accento else v.col.testo2); b.background = v.tocco(if (si) v.tondo(v.col.attivo, 12) else null, 12) } } }
+        return f
+    }
+    private fun link() {
+        val i = testo.selectionStart; val j = testo.selectionEnd
+        val f = Foglio(this, tr("Link")); val c = v.campo("https://…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { isSingleLine = true; contentDescription = tr("Indirizzo del link (https://…)") }
+        f.corpo.addView(c)
+        f.pulsanti(v.bottone(tr("Aggiungi")) {
+            val u = c.text.toString().trim()
+            if (!Regex("(https?://|mailto:).+", RegexOption.IGNORE_CASE).matches(u)) avviso(tr("I link devono iniziare con https://, http:// o mailto:"))
+            else { f.chiudi(); testo.requestFocus(); if (i >= 0 && j <= testo.length()) testo.setSelection(i, j); testo.collega(u) }
+        }); f.apri()
+    }
+    private fun nomeCasella(c: Casella) = c.dati.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
+    private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma() } }) }
+    private fun nudo(tipo: Int) = EditText(this).apply { inputType = tipo; background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
+    private fun indirizzi() = MultiAutoCompleteTextView(this).apply {
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.testo); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        setTokenizer(MultiAutoCompleteTextView.CommaTokenizer())
+        setAdapter(object : ArrayAdapter<String>(context, android.R.layout.simple_list_item_1) {
+            override fun getFilter() = object : Filter() {
+                override fun performFiltering(s: CharSequence?): FilterResults { val l = if (s.isNullOrBlank()) emptyList() else try { Api.lista(this@Scrivi, "/api/recipients?q=" + Api.q(s.trim())).map { Persona(it).intero } } catch (e: Exception) { emptyList() }; return FilterResults().apply { values = l; count = l.size } }
+                @Suppress("UNCHECKED_CAST") override fun publishResults(s: CharSequence?, r: FilterResults) { clear(); addAll(r.values as List<String>); if (r.count > 0) notifyDataSetChanged() else notifyDataSetInvalidated() }
+            }
+        })
+    }
+
+    /** Legge ciò che serve dal server, poi riempie i campi. */
+    private fun prepara() {
+        val modo = intent.getStringExtra("modo"); val verso = intent.getStringExtra("a")?.let { Rif(JSONObject(it)) }; val vecchia = intent.getStringExtra("bozza")?.let { Rif(JSONObject(it)) }; val ripresa = intent.getStringExtra("ripresa")
+        fai({
+            if (Posta.io == null) { val io = Api.ogg(this, "GET", "/api/me"); FILO.post { if (Posta.io == null) Posta.io = io } }
+            val c = Posta.caselle.ifEmpty { Api.lista(this, "/api/accounts").map(::Casella) }
+            // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
+            val d = when { ripresa != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(ripresa)); verso != null || vecchia != null -> Api.ogg(this, "GET", "/api/message?" + (verso ?: vecchia)!!.chiesta + "&remote=0", tempo = 75_000); else -> null }
+            c to d
+        }, { e -> dillo(Api.spiega(this, e)); aScrivere = false; finish() }) { (c, d) ->
+            if (c.isEmpty()) { dillo(tr("Aggiungi una casella di posta per cominciare.")); aScrivere = false; finish(); return@fai }
+            caselle = c
+            val quale = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Posta.dove.casella
+            scelta = maxOf(0, c.indexOfFirst { it.id == quale }); da.text = nomeCasella(casella())
+            traccia = Posta.preferenze.optBoolean("trackOpens")
+            when { ripresa != null -> { salvataggio = ripresa; riprendi(d!!) }; vecchia != null -> daBozza(d!!); verso != null -> rispondi(modo!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::daIndirizzo); metti(testo.text.toString()) } }
+            citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
+            if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { altri.visibility = View.VISIBLE; piu.visibility = View.GONE }
+            disegnaAllegati(); disegnaOcchio()
+            pronto = true; accendi(true); prima = impronta()
+            if (a.text.isEmpty()) a.requestFocus() else { testo.requestFocus(); testo.setSelection(0) }
+        }
+    }
+    private fun casella() = caselle[scelta]
+    private fun firmaDi(id: String) = (Posta.preferenze.optJSONObject("signatures")?.str(id) ?: Posta.preferenze.optString("signature")).trim()
+    /** Il testo con sotto la firma della casella. */
+    private fun metti(t: String) { firma = firmaDi(casella().id); testo.setText(t + if (firma.isEmpty()) "" else "\n\n-- \n$firma") }
+    private fun cambiaFirma() {
+        if (bozza != null) return
+        val dopo = firmaDi(casella().id); if (dopo == firma) return
+        val coda = if (firma.isEmpty()) "" else "\n\n-- \n$firma"
+        // Ritoccata a mano: si lascia com'è.
+        if (!testo.text.endsWith(coda)) return
+        val n = testo.text.length; testo.text.replace(n - coda.length, n, if (dopo.isEmpty()) "" else "\n\n-- \n$dopo"); firma = dopo
+    }
+    private fun List<Persona>.scritte() = joinToString("") { it.intero + ", " }
+    private fun daIndirizzo(s: String) {
+        val m = try { android.net.MailTo.parse(s) } catch (e: RuntimeException) { return }
+        a.setText(m.to?.let { if (it.isBlank()) "" else "$it, " }); oggetto.setText(m.subject?.replace(Regex("[\r\n]+"), " ")); testo.setText(m.body)
+        val h = m.headers.mapKeys { it.key.lowercase() }; cc.setText(h["cc"]); ccn.setText(h["bcc"])
+    }
+    private fun rispondi(modo: String, d: JSONObject) {
+        val mia = casella().email.lowercase(); val mittenti = d.persone("from"); val a0 = d.persone("to"); val mio = mittenti.any { it.indirizzo.lowercase() == mia }
+        val o = d.optString("subject"); val html = d.str("html") ?: Pagina.daTesto(d.str("text") ?: "")
+        catena = JSONArray(d.optJSONArray("references").stringhe() + listOfNotNull(d.str("messageId")))
+        val rif = Rif(d).json()
+        fun h(s: String) = TextUtils.htmlEncode(s)
+        if (modo == "forward") {
+            oggetto.setText(if (Regex("^\\s*(fwd?|wg|vs|i|inoltro)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(o)) o else "Fwd: $o")
+            val t = listOfNotNull("---------- " + tr("Messaggio inoltrato") + " ----------", tr("Da") + ": " + mittenti.joinToString(", ") { it.intero }, tr("Data") + ": " + Quando.intera(this, istante(d.str("date"))), tr("Oggetto") + ": $o", tr("A") + ": " + a0.joinToString(", ") { it.intero }, d.persone("cc").joinToString(", ") { it.intero }.ifEmpty { null }?.let { "Cc: $it" })
+            citato = "<p>" + t.joinToString("<br>", transform = ::h) + "</p><div>$html</div>"
+            inoltrato = rif; vecchi += d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }
+        } else {
+            oggetto.setText(if (Regex("^\\s*(re|aw|sv|antw|r|rif)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(o)) o else "Re: $o")
+            val primi = d.persone("replyTo").ifEmpty { mittenti }
+            val visti = hashSetOf(mia)
+            val dest = if (modo == "replyAll") (if (mio) a0 else primi + a0).filter { visti.add(it.indirizzo.lowercase()) } else if (mio) a0 else primi
+            a.setText(dest.ifEmpty { primi }.scritte())
+            if (modo == "replyAll") cc.setText(d.persone("cc").filter { visti.add(it.indirizzo.lowercase()) }.scritte())
+            citato = "<p>" + h(tr("{0}, {1} ha scritto:", Quando.intera(this, istante(d.str("date"))), mittenti.firstOrNull()?.intero ?: tr("qualcuno"))) + "</p><blockquote type=\"cite\">$html</blockquote>"
+            risponde = d.str("messageId"); rispostaA = rif
+        }
+        metti("")
+    }
+    private fun daBozza(d: JSONObject) {
+        a.setText(d.persone("to").scritte()); cc.setText(d.persone("cc").scritte()); ccn.setText(d.persone("bcc").scritte()); oggetto.setText(d.optString("subject"))
+        risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()
+        bozza = Rif(d).json(); inoltrato = bozza; vecchi += d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }
+        if (d.has("reads")) traccia = true
+        apriHtml(d.str("html") ?: Pagina.daTesto(d.str("text") ?: ""))
+    }
+    /** La parte scritta si può ritoccare; quella citata resta intera, com'è. */
+    private fun apriHtml(html: String) {
+        val n = Regex("<blockquote type=|(?<=</p>)<blockquote").find(html)?.range?.first ?: -1
+        citato = if (n >= 0) html.substring(n) else ""
+        testo.apri(if (n >= 0) html.substring(0, n) else html)
+    }
+    private fun riprendi(d: JSONObject) {
+        a.setText(d.optString("to")); cc.setText(d.optString("cc")); ccn.setText(d.optString("bcc")); oggetto.setText(d.optString("subject")); risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()
+        inoltrato = d.optJSONObject("forwardFrom"); bozza = d.optJSONObject("replaceDraft"); rispostaA = d.optJSONObject("answering"); vecchi += d.optJSONArray("forwardAttachments").oggetti(); traccia = d.optBoolean("track")
+        apriHtml(d.optString("html"))
+        val f = d.optJSONArray("files").stringhe(); if (f.isNotEmpty()) avviso(tr("Riallega questi file: {0}", f.joinToString(", ")))
+    }
+
+    // ---- allegati -----------------------------------------------------------------------------------
+
+    @Deprecated("") override fun onActivityResult(n: Int, esito: Int, i: Intent?) {
+        if (n != 1 || esito != RESULT_OK || i == null) return
+        val l = i.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(i.data)
+        // Solo documenti scelti dall'utente: mai file interni dell'app.
+        for (u in l) if (u.scheme == "content" && u.authority != packageName) {
+            var nome = "allegato"; var misura = -1L
+            try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) { nome = it.getString(0) ?: nome; misura = if (it.isNull(1)) -1 else it.getLong(1) } } } catch (e: RuntimeException) { }
+            nuovi += Nuovo(u, nome, contentResolver.getType(u) ?: "application/octet-stream", misura)
+        }
+        disegnaAllegati()
+    }
+    private fun disegnaAllegati() {
+        allegati.removeAllViews()
+        fun uno(nome: String, misura: Long, togli: () -> Unit) = allegati.addView(v.fila(v.figura(R.drawable.i_allegato, v.col.testo2, 18), v.testo(nome, 14, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(10) } }, v.testo(if (misura >= 0) android.text.format.Formatter.formatShortFileSize(this, misura) else "", 12, colore = v.col.tenue), v.icona(R.drawable.i_chiudi, tr("Togli {0}", nome)) { togli(); disegnaAllegati() })
+            .apply { background = v.tondo(v.col.superficie2, 16); setPadding(v.dp(14), 0, v.dp(4), 0); minimumHeight = v.dp(48); layoutParams = posto(sopra = v.dp(8)) })
+        for (x in vecchi.toList()) uno(x.optString("filename"), x.optLong("size", -1)) { vecchi -= x }
+        for (x in nuovi.toList()) uno(x.nome, x.misura) { nuovi -= x }
+    }
+
+    // ---- salvare e spedire --------------------------------------------------------------------------
+
+    private fun html(): String {
+        val scritto = testo.html()
+        return scritto + if (citato.isNotEmpty() && citazione.isChecked) "<br>$citato" else ""
+    }
+    private fun pulito(e: EditText) = e.text.toString().trim().trimEnd(',').trim()
+    private fun comune() = JSONObject().put("accountId", casella().id).put("to", pulito(a)).put("cc", pulito(cc)).put("bcc", pulito(ccn)).put("subject", oggetto.text.toString()).put("html", html()).put("inReplyTo", risponde ?: JSONObject.NULL).put("references", catena)
+        .put("replaceDraft", bozza ?: JSONObject.NULL).put("answering", rispostaA ?: JSONObject.NULL).put("track", traccia)
+    private fun carico(invio: Boolean, quando: Long? = null) = comune().put("forwardFrom", inoltrato?.takeIf { vecchi.isNotEmpty() }?.let { r -> JSONObject(r.toString()).put("indices", JSONArray(vecchi.filter { it.str("part") == null }.map { it.getInt("index") })).put("parts", JSONArray(vecchi.mapNotNull { it.str("part") })) } ?: JSONObject.NULL)
+        .put("autosave", salvataggio).apply { if (invio) put("undoSeconds", Posta.preferenze.optInt("undoSendSeconds", 10)).put("sendAt", quando?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL) }
+    private fun modulo(percorso: String, carico: JSONObject): JSONObject {
+        val sep = "posta" + UUID.randomUUID().toString().replace("-", "")
+        fun OutputStream.dice(s: String) = write(s.toByteArray())
+        return Api.apri(this, "POST", percorso, "multipart/form-data; boundary=$sep", 180_000) { o ->
+            o.dice("--$sep\r\nContent-Disposition: form-data; name=\"payload\"\r\n\r\n$carico\r\n")
+            for (f in nuovi) {
+                val nome = f.nome.replace(Regex("[\\p{Cntrl}]"), "_").replace("\"", "%22")
+                o.dice("--$sep\r\nContent-Disposition: form-data; name=\"files\"; filename=\"$nome\"\r\nContent-Type: ${f.tipo.replace(Regex("[\\r\\n]"), "")}\r\n\r\n")
+                (contentResolver.openInputStream(f.uri) ?: throw java.io.IOException(f.nome)).use { it.copyTo(o) }
+                o.dice("\r\n")
+            }
+            o.dice("--$sep--\r\n")
+        }.inputStream.use { JSONObject(Rete.leggi(it, 1 shl 20)) }
+    }
+    /** `quando` null: parte dopo l'attesa scelta nelle impostazioni. */
+    private fun invia(quando: Long?) {
+        if (!pronto || inviando) return
+        if (listOf(a, cc, ccn).all { pulito(it).isEmpty() }) { avviso(tr("Aggiungi almeno un destinatario")); return }
+        val via = {
+            inviando = true; accendi(false); nascondiTastiera(); avviso(tr("Invio…"))
+            val c = carico(true, quando)
+            fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
+                aScrivere = false; pronto = false
+                val coda = r.optJSONObject("queued")
+                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla")) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString())) } ?: s.avviso(s.tr("Invio annullato")) } }
+                else dillo(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"))
+                novita(); finish()
+            }
+        }
+        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso")) { via() } else via()
+    }
+    /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
+    private fun salvaBozza(esci: Boolean) {
+        if (!pronto || inviando) return
+        inviando = true; accendi(false); salva.text = tr("Salvo…"); val c = carico(false); val fatta = impronta()
+        fun fine() { inviando = false; accendi(true); salva.text = tr("Salva bozza") }
+        fai({ val r = modulo("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !esci && (nuovi.isNotEmpty() || vecchi.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + Rif(r).chiesta + "&remote=0", tempo = 75_000) else null }, { e -> fine(); sbaglio(e) }) { (r, d) ->
+            fine(); scartaSalvataggio(); novita()
+            if (esci) { pronto = false; aScrivere = false; dillo(tr("Bozza salvata")); finish(); return@fai }
+            // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.
+            salvataggio = UUID.randomUUID().toString()
+            val uguale = impronta() == fatta
+            if (r != null) bozza = r
+            if (d != null) { inoltrato = r; vecchi.clear(); vecchi += d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }; nuovi.clear(); disegnaAllegati() }
+            if (uguale) prima = impronta()
+            avviso(tr("Bozza salvata"))
+        }
+    }
+    private fun impronta() = listOf(a, cc, ccn, oggetto, testo).joinToString("\u0000") { if (it === testo) testo.html() else it.text.toString() } + vecchi.size + "," + nuovi.size
+    private fun scartaSalvataggio() { val c = applicationContext; val id = salvataggio; FILI.execute { try { Api.testo(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
+    private fun esci() { scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
+    private fun toccato() = pronto && (impronta() != prima || intent.getStringExtra("ripresa") != null)
+    private fun butta() { if (inviando) return; if (!toccato()) indietro() else chiedi(tr("Butta via"), tr("Buttare questo messaggio?"), tr("Butta via"), true, ::esci) }
+    override fun indietro() {
+        if (inviando) return
+        if (!toccato()) { if (pronto) esci() else { aScrivere = false; finish() }; return }
+        scegli(tr("Salvare la bozza?"), listOf(Voce(tr("Salva bozza"), R.drawable.i_bozze) { salvaBozza(true) }, Voce(tr("Continua a scrivere"), R.drawable.i_scrivi) {}, Voce(tr("Butta via"), R.drawable.i_elimina, rosso = true, fai = ::esci)))
+    }
+    /** Se Android chiude l'app mentre è dietro, ciò che si stava scrivendo è già sul server. */
+    override fun onStop() {
+        super.onStop()
+        if (!pronto || inviando || impronta() == prima) return
+        val c = applicationContext; val id = salvataggio
+        val s = comune().put("forwardFrom", inoltrato ?: JSONObject.NULL).put("forwardAttachments", JSONArray(vecchi)).put("files", JSONArray(nuovi.map { it.nome }))
+        FILI.execute { try { Api.testo(c, "PUT", "/api/autosaves/" + Api.q(id), s) } catch (e: Exception) { android.util.Log.i("Posta", "salvataggio: $e") } }
+    }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); if (pronto && impronta() != prima) b.putString("salvataggio", salvataggio) }
+    override fun onDestroy() { if (isFinishing) aScrivere = false; super.onDestroy() }
+}

@@ -1,0 +1,34 @@
+package it.posta.app
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+
+/** Ciò che l'app ricorda: il server, la chiave confermata, l'accesso, se avvisare. Mai i messaggi. */
+internal object Dati {
+    fun di(c: Context): SharedPreferences = c.getSharedPreferences("posta", Context.MODE_PRIVATE)
+    fun base(c: Context): String? = di(c).getString("indirizzo", null)
+    fun chiave(c: Context): String? = di(c).getString("chiave", null)
+    fun avvisi(c: Context) = di(c).getBoolean("avvisi", true)
+    fun blocco(c: Context) = di(c).getBoolean("blocco", false)
+    fun ultimo(c: Context) = di(c).getLong("ultimo", 0)
+    fun ultimo(c: Context, n: Long) = di(c).edit().putLong("ultimo", n).apply()
+
+    /** Il gettone dell'accesso, già pronto per l'intestazione Cookie; null se non si è entrati. */
+    @Synchronized fun accesso(c: Context): String? {
+        val d = di(c)
+        if (!d.contains("accesso")) {
+            // Fino alla 0.20 l'app mostrava le pagine del server e l'accesso stava nei loro cookie: chi era entrato resta dentro.
+            val vecchio = base(c)?.let { b -> try { CookieManager.getInstance().getCookie(b) } catch (e: RuntimeException) { null } }
+            d.edit().putString("accesso", biscotto(vecchio?.split(";")) ?: "").commit()
+            if (vecchio != null) { CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData() }
+        }
+        return d.getString("accesso", null)?.ifEmpty { null }
+    }
+    fun accesso(c: Context, gettone: String?) { di(c).edit().putString("accesso", gettone ?: "").commit() }
+    /** Il nostro cookie fra quelli dati, se c'è e non è vuoto. */
+    fun biscotto(l: List<String>?) = l?.map { it.substringBefore(';').trim() }?.firstOrNull { it.startsWith("__Host-posta=") && it.length > 13 }
+
+    fun versione(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
+}

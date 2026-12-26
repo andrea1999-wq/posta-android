@@ -1,5 +1,6 @@
 #!/bin/bash
-# Prepara in ../posta-strumenti/android gli strumenti di Android, presi dall'SDK in ANDROID_HOME e da Java in JAVA_HOME.
+# Prepara in ../posta-strumenti/android gli strumenti di Android, presi dall'SDK in ANDROID_HOME e da Java in JAVA_HOME, e il compilatore Kotlin.
+# Con "firma" solo ciò che serve a firmare.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 T=${POSTA_STRUMENTI:-../posta-strumenti}/android; mkdir -p "$T"
@@ -9,3 +10,9 @@ if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || [ ! -x "$ANDROID
 fi
 ln -sfn "$ANDROID_HOME/platforms/android-36/android.jar" "$T/android.jar"; ln -sfn "$ANDROID_HOME/build-tools/36.0.0" "$T/bt"; ln -sfn "$J" "$T/jdk"
 "$T/jdk/bin/java" -version 2>&1 | head -1; "$T/bt/aapt2" version
+if [ "${1:-}" != firma ] && [ ! -f "$T/kotlinc/build.txt" ]; then
+  Z=$(mktemp); trap 'rm -f "$Z"' EXIT
+  curl -sSfL --proto '=https' --retry 3 -o "$Z" https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip
+  echo "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27  $Z" | sha256sum -c --quiet
+  python3 -I -m zipfile -e "$Z" "$T"
+fi

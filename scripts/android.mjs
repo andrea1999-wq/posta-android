@@ -1,5 +1,5 @@
-// Compila l'APK senza Gradle: aapt2 → javac → d8 → zipalign → apksigner. In POSTA_ANDROID servono
-// android.jar (platforms/android-36 dell'SDK), bt/ (build-tools 36) e jdk/ (Java 17 o più nuovo).
+// Compila l'APK senza Gradle: aapt2 → kotlinc → R8 → zipalign → apksigner. In POSTA_ANDROID servono
+// android.jar (platforms/android-36 dell'SDK), bt/ (build-tools 36), kotlinc/ e jdk/ (Java 17 o più nuovo).
 // `compila` si ferma prima della firma, `firma` fa solo quella: su GitHub chi compila non vede le chiavi. Senza niente fa tutto.
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -16,12 +16,18 @@ try {
   if (solo !== 'firma') {
   for (const d of ['gen', 'classi', 'dex']) mkdirSync(join(O, d))
   run(join(bt, 'aapt2'), 'compile', '--dir', join(A, 'res'), '-o', join(O, 'res.zip'))
-  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '--java', join(O, 'gen'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
-  const src = join(A, 'java/it/posta/app'), k = canale(), q = s => JSON.stringify(s ?? '')
+  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '--java', join(O, 'gen'), '--proguard', join(O, 'manifesto.pro'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
+  const k = canale(), q = s => JSON.stringify(s ?? '')
   writeFileSync(join(O, 'gen/Canale.java'), `package it.posta.app;\nfinal class Canale { static final String BASE = ${q(k.POSTA_AGG_BASE)}, FIRMA = ${q(k.POSTA_AGG_SPKI)}; }\n`)
-  run(join(T, 'jdk/bin/javac'), '-Xlint:-options', '-source', '11', '-target', '11', '-encoding', 'UTF-8', '-classpath', jar, '-d', join(O, 'classi'), join(O, 'gen/it/posta/app/R.java'), join(O, 'gen/Canale.java'), ...readdirSync(src).map(f => join(src, f)))
-  const cls = join(O, 'classi/it/posta/app')
-  run(java, '-Xmx1g', '-cp', join(bt, 'lib/d8.jar'), 'com.android.tools.r8.D8', '--release', '--min-api', '29', '--lib', jar, '--output', join(O, 'dex'), ...readdirSync(cls).map(f => join(cls, f)))
+  const std = join(T, 'kotlinc/lib/kotlin-stdlib.jar')
+  // Prima le due classi generate (R e Canale), poi il codice Kotlin che le usa.
+  run(join(T, 'jdk/bin/javac'), '-Xlint:-options', '-source', '11', '-target', '11', '-encoding', 'UTF-8', '-classpath', jar, '-d', join(O, 'classi'), join(O, 'gen/it/posta/app/R.java'), join(O, 'gen/Canale.java'))
+  run(java, '-Xmx1500m', '-cp', join(T, 'kotlinc/lib') + '/*', 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-jdk', '-no-stdlib', '-no-reflect', '-jvm-target', '11', '-Xno-param-assertions', '-Xno-call-assertions', '-Xno-receiver-assertions',
+    '-classpath', [jar, std, join(O, 'classi')].join(':'), '-d', join(O, 'kt'), join(A, 'kotlin'))
+  // R8 toglie ciò che non si usa della libreria di Kotlin. I nomi restano, così un errore si capisce.
+  writeFileSync(join(O, 'r8.pro'), '-dontobfuscate\n-dontwarn kotlin.**\n-dontwarn org.jetbrains.annotations.**\n-assumenosideeffects class kotlin.jvm.internal.Intrinsics { static void check*(...); }\n')
+  run('python3', '-I', '-c', "import sys,os,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w')\nfor d in sys.argv[2:]:\n for r,_,f in os.walk(d):\n  for x in f:\n   if x.endswith('.class'): z.write(os.path.join(r,x),os.path.relpath(os.path.join(r,x),d))", join(O, 'app.jar'), join(O, 'classi'), join(O, 'kt'))
+  run(java, '-Xmx1500m', '-cp', join(bt, 'lib/d8.jar'), 'com.android.tools.r8.R8', '--release', '--min-api', '29', '--lib', jar, '--pg-conf', join(O, 'r8.pro'), '--pg-conf', join(O, 'manifesto.pro'), '--output', join(O, 'dex'), join(O, 'app.jar'), std)
   run('python3', '-I', '-c', "import sys,zipfile; zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED).write(sys.argv[2],'classes.dex')", join(O, 'base.apk'), join(O, 'dex/classes.dex'))
   run(join(bt, 'zipalign'), '-P', '16', '-f', '4', join(O, 'base.apk'), join(O, 'ok.apk'))
   copyFileSync(join(O, 'ok.apk'), grezzo)

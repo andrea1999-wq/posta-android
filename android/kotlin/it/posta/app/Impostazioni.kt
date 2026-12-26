@@ -1,0 +1,217 @@
+package it.posta.app
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.*
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
+import android.text.*
+import android.view.*
+import android.widget.*
+import org.json.JSONObject
+
+/** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse linguette del web. */
+class Impostazioni : Schermata() {
+    override val motivo get() = tr("Impostazioni di Posta")
+    private lateinit var corpo: LinearLayout; private lateinit var scorre: ScrollView; private lateinit var linguette: FrameLayout
+    private var scheda = 0
+    /** Certificato mostrato e in attesa di conferma, solo per quell'indirizzo. */
+    private var vistoPer: String? = null; private var vistaChiave: String? = null
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        scheda = b?.getInt("scheda") ?: intent.getIntExtra("scheda", 0)
+        val primo = Dati.base(this) == null
+        corpo = v.colonna(0); linguette = FrameLayout(this)
+        scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(corpo) }
+        sotto = { g -> scorre.setPadding(v.dp(16), v.dp(4), v.dp(16), g + v.dp(16)) }
+        val testa = v.fila(v.testo(if (primo) tr("Collega il tuo server") else tr("Impostazioni"), 21, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }).apply { setPadding(v.dp(22), v.dp(12), v.dp(16), v.dp(10)); minimumHeight = v.dp(64) }
+        if (!primo) testa.addView(v.icona(R.drawable.i_chiudi, tr("Chiudi"), fondo = v.col.velo) { indietro() })
+        mostra(v.colonna(0, testa, linguette, scorre.apply { layoutParams = posto(PIENO, 0, 1f) }))
+        disegna()
+        if (Posta.io == null && Dati.accesso(this) != null) fai({ Api.ogg(this, "GET", "/api/me") }) { Posta.io = it; disegna() }
+    }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", scheda) }
+    /** Permessi e batteria si cambiano fuori da qui: al ritorno si rilegge. */
+    override fun onResume() { super.onResume(); if (scheda == 2) disegna() }
+
+    private val conPassword get() = Posta.io?.optBoolean("hasPassword") == true
+    private fun disegna() {
+        corpo.removeAllViews()
+        // Senza essere entrati c'è solo il collegamento al server.
+        if (Dati.base(this) == null || Dati.accesso(this) == null) { linguette.visibility = View.GONE; server(); info(); return }
+        linguette.visibility = View.VISIBLE
+        if (linguette.childCount == 0 || linguette.tag != conPassword) {
+            linguette.tag = conPassword; linguette.removeAllViews()
+            val nomi = listOf(tr("Aspetto"), tr("Posta"), tr("Notifiche"), tr("Sicurezza")) + if (conPassword) listOf(tr("Assistenti")) else emptyList()
+            if (scheda >= nomi.size) scheda = 0
+            linguette.addView(v.linguette(nomi, scheda) { scheda = it; scorre.scrollTo(0, 0); disegna() }.apply { setPadding(v.dp(16), 0, v.dp(16), v.dp(10)); if (scheda > 2) post { fullScroll(View.FOCUS_RIGHT) } })
+        }
+        if (Posta.io == null) { corpo.addView(v.gira()); return }
+        when (scheda) { 0 -> aspetto(); 1 -> posta(); 2 -> notifiche(); 3 -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; else -> Assistenti(this, corpo) }
+    }
+    private fun riquadro(vararg x: View) = v.scheda(*x).also(corpo::addView)
+    /** Un campo con il valore di adesso; toccandolo si sceglie. */
+    private fun fra(nome: String, chiave: String, voci: List<Pair<Any, String>>, dopo: () -> Unit = {}): Array<View> {
+        fun ora() = Posta.preferenze.opt(chiave) ?: JSONObject.NULL
+        fun detto() = voci.find { it.first == ora() }?.second ?: ora().toString()
+        return arrayOf(v.etichetta(nome), v.tendina(detto(), nome) { t -> scegli(nome, voci.map { (k, n) -> Voce(n, scelta = k == ora()) { Preferenze.cambia(this, chiave, k) { t.text = detto(); dopo() } } }) })
+    }
+    private fun si(nome: String, chiave: String, aiuto: String? = null, dopo: () -> Unit = {}): Array<View> {
+        lateinit var s: Leva
+        s = v.scelta(nome, Posta.preferenze.optBoolean(chiave)) { nuovo -> if (nuovo != Posta.preferenze.optBoolean(chiave)) { s.isEnabled = false; salva(chiave, nuovo, { s.isEnabled = true; dopo() }) { s.isEnabled = true; s.isChecked = !nuovo } } }
+        return listOfNotNull(s, aiuto?.let(v::spiega)).toTypedArray()
+    }
+    private fun salva(chiave: String, valore: Any, fatto: () -> Unit, no: () -> Unit) {
+        val nuove = JSONObject(Posta.preferenze.toString()).put(chiave, valore)
+        fai({ Api.ogg(this, "PUT", "/api/preferences", nuove) }, { e -> no(); sbaglio(e) }) { Posta.io?.put("preferences", nuove); fatto() }
+    }
+
+    // ---- aspetto --------------------------------------------------------------------------------------
+
+    private fun aspetto() {
+        val rifai = { if (MainActivity.segui(this)) recreate() }
+        val temi = listOf("system", "light", "dark")
+        riquadro(v.etichetta(tr("Tema")), v.segmenti(listOf(tr("Automatico"), tr("Chiaro"), tr("Scuro")), maxOf(0, temi.indexOf(Posta.preferenze.optString("theme")))) { i -> Preferenze.cambia(this, "theme", temi[i], rifai) })
+        riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
+        riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
+        riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
+        riquadro(*si(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))
+        val gesti = listOf("none" to tr("Niente"), "archive" to tr("Archivia"), "delete" to tr("Elimina"), "toggleRead" to tr("Letto / da leggere"), "toggleFlag" to tr("Importante"), "snooze" to tr("Posticipa a domani"))
+        riquadro(*fra(tr("Scorri a destra"), "swipeRight", gesti), v.colonna(0).apply { layoutParams = posto(1, v.dp(14)) }, *fra(tr("Scorri a sinistra"), "swipeLeft", gesti))
+        riquadro(*fra(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
+        info()
+    }
+    private fun info() {
+        val novita = v.spiega("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
+        riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO) }, novita,
+            v.spiega(tr("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr")).apply { layoutParams = posto(sopra = v.dp(10)) })
+    }
+
+    // ---- posta ----------------------------------------------------------------------------------------
+
+    private fun posta() {
+        val p = Posta.preferenze; val rileggi = { Posta.letti.clear() }
+        riquadro(*si(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
+        val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
+        riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
+        riquadro(*si(tr("Fammi sapere se i messaggi che invio vengono aperti"), "trackOpens", tr("Aggiunge un'immagine invisibile, che il destinatario non vede ma può scoprire. Si accende e si spegne anche per un solo messaggio, con l'occhio accanto a \"Allega file\". Non è una prova: chi blocca le immagini non risulta, e Apple Mail le scarica anche senza aprire.")),
+            v.spiega(tr("Chiedi prima il permesso al destinatario: in Italia, in Germania e nel resto dell'Unione Europea di regola serve il suo consenso.")).apply { typeface = Typeface.DEFAULT_BOLD })
+        // Un server non ancora aggiornato può non averle.
+        if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
+        if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno."), rileggi))
+        corpo.addView(firme())
+        if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
+    }
+    private fun nomeAttesa(n: Int) = when { n == 0 -> tr("Non aspettare: parte subito"); n < 60 -> tr("{0} secondi", n); n == 60 -> tr("1 minuto"); else -> tr("{0} minuti", n / 60) }
+
+    /** La firma di tutte le caselle e, per chi ne ha più di una, quelle diverse. */
+    private fun firme(): View {
+        val c = v.scheda(v.etichetta(tr("Firma"))); val dentro = v.colonna(0); var casella: String? = null
+        fun sue() = Posta.preferenze.optJSONObject("signatures") ?: JSONObject()
+        fun nome(id: String?) = if (id == null) tr("Tutte le caselle") else (Posta.caselle.find { it.id == id }?.nome ?: "") + if (sue().has(id)) " " + tr("(diversa)") else ""
+        fun metti(s: String?, poi: () -> Unit = {}) { val id = casella; if (id == null) Preferenze.cambia(this, "signature", s ?: "", poi) else Preferenze.cambia(this, "signatures", JSONObject(sue().toString()).apply { if (s == null) remove(id) else put(id, s) }, poi) }
+        lateinit var quale: TextView
+        fun mostra() {
+            dentro.removeAllViews(); quale.text = nome(casella); val id = casella; val sua = id != null && sue().has(id)
+            if (id != null) dentro.addView(v.scelta(tr("Firma diversa per questa casella"), sua) { si -> metti(if (si) Posta.preferenze.optString("signature") else null) { mostra() } })
+            if (id != null && !sua) return
+            val salvata = if (id == null) Posta.preferenze.optString("signature") else sue().optString(id)
+            val ok = v.bottone(tr("Salva"), alto = 42) {}.apply { visibility = View.GONE; layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
+            val t = v.campo(tr("Nessuna firma"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES).apply { setText(salvata); minLines = 3; gravity = Gravity.TOP; filters = arrayOf(InputFilter.LengthFilter(2000)); quandoCambia { ok.visibility = if (it == salvata) View.GONE else View.VISIBLE } }
+            ok.setOnClickListener { nascondiTastiera(); metti(t.text.toString()) { avviso(tr("Firma salvata")); mostra() } }
+            dentro.addView(t); dentro.addView(ok)
+        }
+        quale = v.tendina("", tr("Casella della firma")) { scegli(tr("Casella della firma"), (listOf<String?>(null) + Posta.caselle.map { it.id }).map { id -> Voce(nome(id), scelta = id == casella) { casella = id; mostra() } }) }
+        if (Posta.caselle.size > 1) c.addView(quale, posto(sotto = v.dp(9)))
+        c.addView(dentro); mostra(); return c
+    }
+    /** I domini le cui immagini si vedono senza chiedere. */
+    private fun domini(): View {
+        val c = v.scheda(v.etichetta(tr("Mostra sempre le immagini di"))); val elenco = v.colonna(0).apply { addView(v.spiega(tr("Carico…"))) }
+        val campo = v.campo("example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { contentDescription = tr("Dominio da ammettere"); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(300)) }
+        fun mostra(l: List<JSONObject>) {
+            elenco.removeAllViews()
+            if (l.isEmpty()) elenco.addView(v.spiega(tr("Nessuno: le immagini restano bloccate finché non le chiedi tu.")).apply { layoutParams = posto(sotto = v.dp(10)) })
+            else elenco.addView(v.lista(l.map { d -> val n = d.optString("display"); v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).oggetti() }) { Posta.letti.clear(); mostra(it) } }) }))
+        }
+        c.addView(elenco)
+        c.addView(v.fila(campo.apply { layoutParams = posto(0, peso = 1f) }, v.bottone(tr("Aggiungi"), false) { val d = campo.text.toString().trim(); if (d.isNotEmpty()) { nascondiTastiera(); fai({ org.json.JSONArray(Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).oggetti() }) { Posta.letti.clear(); campo.setText(""); mostra(it) } } }.apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }))
+        c.addView(v.spiega(tr("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC).")))
+        fai({ Api.lista(this, "/api/image-domains") }, { elenco.removeAllViews(); elenco.addView(v.testo(Api.spiega(this, it), 14, colore = v.col.pericolo)) }) { mostra(it) }
+        return c
+    }
+
+    // ---- notifiche ------------------------------------------------------------------------------------
+
+    private fun notifiche() {
+        val a = riquadro(v.etichetta(tr("Su questo dispositivo")), v.scelta(tr("Avvisami della posta nuova"), Dati.avvisi(this)) { si -> Dati.di(this).edit().putBoolean("avvisi", si).commit(); Avvisi.sveglia(this); disegna() })
+        if (!Dati.avvisi(this)) return
+        si(tr("Solo per i messaggi di persone"), "notifyPeopleOnly").forEach(a::addView)
+        a.addView(v.spiega(tr("L'app resta collegata al tuo server: gli avvisi non passano da Google.")))
+        riquadro(*fra(tr("Cosa mostrano"), "notificationContent", listOf("preview" to tr("Mittente, oggetto e inizio del messaggio"), "full" to tr("Mittente e oggetto"), "minimal" to tr("Solo “Nuovo messaggio” e la casella"))))
+        fun tasto(n: String, fai: () -> Unit) = v.bottone(n, false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            riquadro(v.testo(tr("Android non lascia mostrare gli avvisi di Posta."), 15.5), tasto(tr("Permetti le notifiche")) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) })
+        if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+            riquadro(v.spiega(tr("A telefono fermo Android può sospendere il collegamento e gli avvisi arriverebbero in ritardo.")).apply { layoutParams = posto() }, tasto(tr("Lascia attivi gli avvisi a telefono fermo")) { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) })
+        Avvisi.canali(this)
+        if (getSystemService(NotificationManager::class.java).getNotificationChannel(Avvisi.CANALE_STATO).importance != NotificationManager.IMPORTANCE_NONE)
+            riquadro(v.spiega(tr("Per questo Android mostra sempre la notifica “Avvisi attivi”. Puoi spegnere solo quella: la posta nuova continua ad arrivare.")).apply { layoutParams = posto() }, tasto(tr("Nascondi la notifica fissa")) { startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Avvisi.CANALE_STATO)) })
+    }
+
+    // ---- questo telefono ------------------------------------------------------------------------------
+
+    private fun protezione() {
+        val b = riquadro(v.etichetta(tr("Blocco dell'app")))
+        if (!Blocco.possibile(this)) {
+            b.addView(v.spiega(tr("Per chiedere l'impronta o il volto quando si apre Posta, il telefono deve avere un blocco schermo.")))
+            b.addView(v.bottone(tr("Imposta il blocco schermo"), false, alto = 42) { try { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } catch (e: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_SETTINGS)) } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) })
+        } else {
+            // Si cambia solo dopo la verifica, sia per accenderlo sia per spegnerlo.
+            b.addView(v.scelta(tr("Chiedi impronta o volto per aprire Posta"), Dati.blocco(this)) { si -> Blocco.chiedi(this, if (si) tr("Attiva il blocco di Posta") else tr("Togli il blocco di Posta"), { Dati.di(this).edit().putBoolean("blocco", si).commit(); Blocco.nascondi(this); disegna() }, ::disegna) })
+            b.addView(v.spiega(tr("All'apertura e dopo un minuto che non la usi. Va bene anche il PIN del telefono. Le notifiche mostrano comunque chi scrive: cosa si vede lo scegli nelle impostazioni di Posta.")))
+        }
+    }
+    private fun uscita() { corpo.addView(v.bottone(tr("Esci da questo telefono"), false, R.drawable.i_esci, rosso = true) { esci(this) }.apply { layoutParams = posto(sotto = v.dp(12)) }) }
+
+    // ---- server ---------------------------------------------------------------------------------------
+
+    private fun server() {
+        val indirizzo = v.campo("https://posta.example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { setText(Dati.base(this@Impostazioni)); isSingleLine = true; contentDescription = tr("Indirizzo di Posta") }
+        val esito = v.testo("", 14.5, colore = v.col.pericolo).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE; layoutParams = posto(sopra = v.dp(8)) }
+        val impronta = v.testo("", 13).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true); setPadding(0, v.dp(8), 0, v.dp(8)) }
+        val certificato = v.colonna(0, v.testo(tr("Riconosci questo server?"), 16, true), v.spiega(tr("Il suo certificato è fatto in casa, quindi non lo garantisce nessuno. Confronta l'impronta con quella del server: se è diversa, qualcuno potrebbe essere in mezzo.")), impronta, v.spiega(tr("Se lo accetti, Posta si collegherà solo a chi ha questo certificato."))).apply { background = v.tondo(v.col.superficie2, 18); v.dp(14).let { setPadding(it, it, it, it) }; layoutParams = posto(sopra = v.dp(10)) }
+        lateinit var collega: TextView
+        fun dice(s: String) { esito.text = s; esito.visibility = if (s.isEmpty()) View.GONE else View.VISIBLE }
+        fun pulisci() { vistoPer = null; vistaChiave = null; certificato.visibility = View.GONE; dice(""); collega.text = tr("Collega") }
+        fun finito(base: String, chiave: String?, e: Rete.Esito) {
+            collega.isEnabled = true
+            if (e.errore != null) { pulisci(); dice(tr(e.errore)); return }
+            if (!e.ok) { vistoPer = base; vistaChiave = e.chiave; impronta.text = e.impronta; certificato.visibility = View.VISIBLE; collega.text = tr("È il mio server, collega"); return }
+            val m = Dati.di(this).edit().putString("indirizzo", base).putString("chiave", chiave)
+            // Su un altro server l'accesso e i dati di prima non devono restare.
+            if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Posta.dimentica() }
+            m.commit()
+            startActivity(Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)); finish()
+        }
+        collega = v.bottone(tr("Collega")) {
+            val base = Rete.indirizzo(indirizzo.text.toString())
+            if (base == null) { pulisci(); dice(tr("Indirizzo non valido: deve iniziare con https://")) }
+            else { val chiave = if (base == vistoPer) vistaChiave else null; collega.isEnabled = false; dice(""); nascondiTastiera(); fai({ Rete.prova(base, chiave) }) { finito(base, chiave, it) } }
+        }
+        indirizzo.quandoCambia { pulisci() }
+        riquadro(v.etichetta(tr("Indirizzo di Posta")), indirizzo, v.spiega(tr("È lo stesso indirizzo che apriresti nel browser.")), esito, certificato, collega.apply { layoutParams = posto(sopra = v.dp(12)) })
+        pulisci()
+    }
+
+    internal companion object {
+        fun esci(s: Schermata) = s.chiedi(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
+            s.fai({ try { Api.testo(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Dati.accesso(s, null); Avvisi.sveglia(s); s.uscito() }
+        }
+    }
+}

@@ -1,0 +1,241 @@
+package it.posta.app
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.*
+import android.graphics.drawable.*
+import android.text.*
+import android.text.style.ImageSpan
+import android.view.*
+import android.widget.*
+import kotlin.math.roundToInt
+
+/** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
+internal class Colori(c: Context) {
+    val scuro = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private fun due(chiaro: Long, buio: Long) = (if (scuro) buio else chiaro).toInt()
+    val fondo = due(0xFFF2F3F7, 0xFF000000)
+    val superficie = due(0xFFFFFFFF, 0xFF1A1B1F)
+    val superficie2 = due(0xFFF4F5F9, 0xFF26272C)
+    /** Lo sfondo di un foglio con dentro dei riquadri, e quello di un foglio semplice. */
+    val foglioGrigio = due(0xFFF2F3F7, 0xFF0C0C0E)
+    val foglio = due(0xFFFFFFFF, 0xFF222328)
+    /** La barra sospesa: piena, perché dietro non si può sfocare. */
+    val vetro = due(0xFFFFFFFF, 0xFF26282E)
+    val bordoVetro = due(0xE6FFFFFF, 0x1AFFFFFF)
+    val testo = due(0xFF10131A, 0xFFF3F4F8)
+    val testo2 = due(0xFF454B59, 0xFFBCBFCA)
+    val tenue = due(0xFF686D7C, 0xFF9195A2)
+    val bordo = due(0xFFE7E8EE, 0xFF2B2C32)
+    val bordoForte = due(0xFFCFD2DC, 0xFF40424B)
+    /** Fondo di campi e pulsanti secondari. */
+    val velo = due(0x21747888, 0x388C91A5)
+    val leva = due(0xFFC9CCD6, 0xFF474A54)
+    val pericolo = due(0xFFD0232E, 0xFFFF7B7B)
+    val successo = due(0xFF15803D, 0xFF4ADE80)
+    val stella = due(0xFFE09600, 0xFFFFC83D)
+    val notifica = due(0xFFC2570C, 0xFFFF9F5F)
+    val giornale = due(0xFF7C4BD0, 0xFFC0A2FA)
+    val persona = due(0xFF0A64F0, 0xFF6AA8FF)
+    private val tinta = TINTE[Dati.di(c).getString("accento", null)] ?: TINTE.getValue("blue")
+    /** Per testo e icone. */
+    val accento = due(tinta.first, tinta.second)
+    /** Fondo dei pulsanti principali, sempre con testo bianco. */
+    val pieno = tinta.first.toInt()
+    /** La voce scelta: tinta leggera. */
+    val attivo = velata(accento, if (scuro) .18f else .11f)
+    fun velata(colore: Int, quanto: Float) = Color.argb((quanto * 255).roundToInt(), Color.red(colore), Color.green(colore), Color.blue(colore))
+
+    companion object {
+        val TINTE = linkedMapOf("blue" to (0xFF0A64F0 to 0xFF6AA8FF), "teal" to (0xFF0F7480 to 0xFF5CC8D6), "green" to (0xFF157A3C to 0xFF5FD38A), "orange" to (0xFFBD4D08 to 0xFFFFA05C),
+            "red" to (0xFFD0232E to 0xFFFF8585), "pink" to (0xFFC4257E to 0xFFFF8CC6), "purple" to (0xFF7442D0 to 0xFFBB9DFB), "graphite" to (0xFF525866 to 0xFFB4BAC8))
+        const val ROSSO = 0xFFE0323C.toInt()
+    }
+}
+
+/** Piccoli aiuti per costruire le schermate senza librerie. */
+internal class Vista(val c: Context) {
+    val col = Colori(c)
+    fun dp(n: Number) = (n.toFloat() * c.resources.displayMetrics.density).roundToInt()
+    fun tondo(colore: Int, raggio: Number, bordo: Int = 0) = GradientDrawable().apply { setColor(colore); cornerRadius = dp(raggio).toFloat(); if (bordo != 0) setStroke(dp(1), bordo) }
+    /** Uno sfondo che risponde al tocco. */
+    fun tocco(sotto: Drawable?, raggio: Number = 0) = RippleDrawable(ColorStateList.valueOf(col.velo), sotto, sotto ?: tondo(Color.WHITE, raggio))
+
+    fun colonna(spazio: Number = 0, vararg figli: View) = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; dp(spazio).let { setPadding(it, it, it, it) }; figli.forEach { addView(it) } }
+    fun fila(vararg figli: View) = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; figli.forEach { addView(it) } }
+    fun testo(s: CharSequence, sp: Number = 15, forte: Boolean = false, colore: Int = col.testo, righe: Int = 0) = TextView(c).apply {
+        text = s; textSize = sp.toFloat(); setTextColor(colore)
+        if (forte) { typeface = Typeface.DEFAULT_BOLD; if (sp.toFloat() >= 20) letterSpacing = -.02f }
+        if (righe > 0) { maxLines = righe; ellipsize = TextUtils.TruncateAt.END }
+    }
+    /** Un pulsante a capsula: pieno, grigio (`principale` falso) o senza fondo (`nudo`). */
+    fun bottone(s: String, principale: Boolean = true, icona: Int = 0, nudo: Boolean = false, rosso: Boolean = false, alto: Number = 46, fai: () -> Unit) = TextView(c).apply {
+        val tinta = if (rosso && !principale) col.pericolo else if (nudo) col.accento else if (principale) Color.WHITE else col.testo
+        textSize = 15.5f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD; setTextColor(tinta)
+        text = conIcona(s, icona, tinta); if (icona != 0) contentDescription = s
+        background = tocco(if (nudo) null else tondo(if (principale) (if (rosso) Colori.ROSSO else col.pieno) else col.velo, 99), 99)
+        setPadding(dp(18), dp(8), dp(18), dp(8)); minHeight = dp(alto)
+        isFocusable = true; accessibilityDelegate = PULSANTE
+        setOnClickListener { fai() }
+    }
+    fun conIcona(s: String, icona: Int, tinta: Int, misura: Number = 18): CharSequence {
+        if (icona == 0) return s
+        val d = c.getDrawable(icona)!!.mutate().apply { setTint(tinta); setBounds(0, 0, dp(misura), dp(misura)) }
+        return SpannableString("  $s").apply { setSpan(ImageSpan(d, ImageSpan.ALIGN_CENTER), 0, 1, 0) }
+    }
+    fun icona(quale: Int, nome: String, colore: Int = col.testo2, fondo: Int = 0, misura: Number = 42, dentro: Number = 20, fai: () -> Unit) = ImageButton(c).apply {
+        setImageResource(quale); imageTintList = ColorStateList.valueOf(colore); contentDescription = nome; tooltipText = nome
+        background = tocco(if (fondo == 0) null else tondo(fondo, 99), 99)
+        scaleType = ImageView.ScaleType.FIT_CENTER; ((dp(misura) - dp(dentro)) / 2).let { setPadding(it, it, it, it) }
+        layoutParams = LinearLayout.LayoutParams(dp(misura), dp(misura))
+        setOnClickListener { fai() }
+    }
+    /** Più icone dentro la stessa capsula. */
+    fun gruppo(vararg icone: View) = fila(*icone).apply { background = tondo(col.superficie, 99); setPadding(dp(2), 0, dp(2), 0) }
+    fun figura(quale: Int, colore: Int, misura: Number = 20) = ImageView(c).apply { setImageResource(quale); imageTintList = ColorStateList.valueOf(colore); layoutParams = LinearLayout.LayoutParams(dp(misura), dp(misura)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+    fun campo(aiuto: String, tipo: Int, riempi: String? = null) = EditText(c).apply {
+        hint = aiuto; inputType = tipo; typeface = Typeface.DEFAULT; textSize = 16f; setTextColor(col.testo); setHintTextColor(col.tenue)
+        background = tondo(col.velo, 16); setPadding(dp(15), dp(11), dp(15), dp(11)); minHeight = dp(48)
+        if (riempi != null) setAutofillHints(riempi) else importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+    }
+    /** La ricerca: capsula con la lente. */
+    fun cerca(aiuto: String, fondo: Int) = campo(aiuto, InputType.TYPE_CLASS_TEXT).apply {
+        background = tondo(fondo, 99); isSingleLine = true; imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        setCompoundDrawablesRelative(c.getDrawable(R.drawable.i_cerca)!!.mutate().apply { setTint(col.tenue); setBounds(0, 0, dp(18), dp(18)) }, null, null, null); compoundDrawablePadding = dp(11)
+    }
+    fun scelta(s: String, acceso: Boolean, cambia: (Boolean) -> Unit) = Leva(this).apply { text = s; isChecked = acceso; setOnCheckedChangeListener { _, si -> cambia(si) } }
+    fun aspetta() = ProgressBar(c).apply { indeterminateTintList = ColorStateList.valueOf(col.accento) }
+    fun gira() = aspetta().apply { layoutParams = posto(dp(30), dp(30), sopra = dp(24), sotto = dp(24)).apply { gravity = Gravity.CENTER_HORIZONTAL } }
+    fun linea(da: Number = 0) = View(c).apply { setBackgroundColor(col.bordo); layoutParams = posto(PIENO, 1).apply { marginStart = dp(da) } }
+
+    /** Un riquadro bianco dagli angoli tondi: uno per argomento. */
+    fun scheda(vararg figli: View) = colonna(17, *figli).apply { background = tondo(col.superficie, 24); layoutParams = posto(sotto = dp(12)) }
+    fun etichetta(s: String) = testo(s, 13.5, true, col.testo2).apply { layoutParams = posto(sotto = dp(8)) }
+    fun spiega(s: CharSequence) = testo(s, 13.5, colore = col.tenue).apply { setLineSpacing(0f, 1.12f); layoutParams = posto(sopra = dp(6)) }
+
+    /** Fra due o tre cose, una: capsula grigia con il cursore bianco. */
+    fun segmenti(voci: List<String>, ora: Int, scegli: (Int) -> Unit): LinearLayout {
+        val f = fila().apply { background = tondo(col.velo, 99); dp(3).let { setPadding(it, it, it, it) } }
+        fun segna(n: Int) { for (i in 0 until f.childCount) (f.getChildAt(i) as TextView).run { val si = i == n; isSelected = si; background = if (si) tondo(if (col.scuro) 0xFF5A5D68.toInt() else Color.WHITE, 99) else tocco(null, 99); elevation = if (si && !col.scuro) dp(1).toFloat() else 0f; setTextColor(if (si) col.testo else col.testo2); typeface = if (si) Typeface.DEFAULT_BOLD else Typeface.DEFAULT } }
+        voci.forEachIndexed { i, s -> f.addView(testo(s, 14, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(36); accessibilityDelegate = PULSANTE; setOnClickListener { if (!isSelected) { segna(i); scegli(i) } } }, posto(0, peso = 1f)) }
+        segna(ora); return f
+    }
+    /** Le linguette in alto, che scorrono di lato. */
+    fun linguette(voci: List<String>, ora: Int, fondo: Int = col.superficie, scegli: (Int) -> Unit): HorizontalScrollView {
+        val f = fila(); val h = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false; addView(f) }
+        fun segna(n: Int) { for (i in 0 until f.childCount) (f.getChildAt(i) as TextView).run { val si = i == n; isSelected = si; background = tocco(tondo(if (si) col.pieno else fondo, 99)); setTextColor(if (si) Color.WHITE else col.testo2); if (si) h.post { h.smoothScrollTo(maxOf(0, left - dp(60)), 0) } } }
+        voci.forEachIndexed { i, s -> f.addView(testo(s, 14.5, true, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(38); setPadding(dp(15), 0, dp(15), 0); accessibilityDelegate = PULSANTE; setOnClickListener { segna(i); scegli(i) } }, posto(GIUSTO).apply { marginEnd = dp(7) }) }
+        segna(ora); return h
+    }
+    /** Un campo che apre un elenco di scelte. */
+    fun tendina(ora: String, nome: String, apri: (TextView) -> Unit) = testo(ora, 16, righe = 1).apply {
+        background = tocco(tondo(col.velo, 14)); gravity = Gravity.CENTER_VERTICAL; minHeight = dp(46); setPadding(dp(15), 0, dp(13), 0)
+        setCompoundDrawablesRelative(null, null, c.getDrawable(R.drawable.i_giu)!!.mutate().apply { setTint(col.testo2); setBounds(0, 0, dp(18), dp(18)) }, null)
+        accessibilityDelegate = PULSANTE; tooltipText = nome; setOnClickListener { apri(this) }
+    }
+    /** Un avviso dentro una pagina, con eventuali pulsanti sotto. */
+    fun nota(icona: Int, s: CharSequence, vararg pulsanti: View, colore: Int = col.testo2, fondo: Int = col.superficie2) = colonna(0, fila(figura(icona, colore, 17), testo(s, 14, colore = if (colore == col.testo2) col.testo2 else col.testo).apply { setLineSpacing(0f, 1.08f); layoutParams = posto(0, peso = 1f).apply { marginStart = dp(10) } })).apply {
+        pulsanti.forEachIndexed { i, b -> addView(b, posto(GIUSTO, sopra = dp(if (i == 0) 10 else 4))) }
+        background = tondo(fondo, 18); setPadding(dp(14), dp(11), dp(14), dp(11)); layoutParams = posto(sotto = dp(12))
+    }
+    /** Righe una sotto l'altra dentro lo stesso fondo grigio. */
+    fun lista(righe: List<View>) = colonna(0).apply { background = tondo(col.superficie2, 18); layoutParams = posto(sotto = dp(10)); righe.forEachIndexed { i, x -> if (i > 0) addView(linea()); x.setPadding(dp(14), dp(9), dp(10), dp(9)); x.minimumHeight = dp(54); addView(x, posto()) } }
+    /** I servizi fra cui scegliere, due per riga. */
+    fun griglia(voci: List<Pair<String, () -> Unit>>) = colonna(0).apply { voci.chunked(2).forEach { r -> addView(fila().apply {
+        r.forEachIndexed { i, (n, f) -> addView(testo(n, 15, true, righe = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); background = tocco(tondo(col.superficie, 18)); accessibilityDelegate = PULSANTE; setOnClickListener { f() } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 }) }
+        if (r.size == 1) addView(View(c), posto(0, 1, 1f).apply { marginStart = dp(8) }) }) } }
+    /** Una fila di pallini di colore, che va a capo. */
+    fun pallini(tinte: List<Pair<String, Int>>, ora: String?, scegli: (String) -> Unit): LinearLayout {
+        val c1 = colonna(0); val tutti = ArrayList<Pair<String, View>>()
+        fun segna(k: String?) { for ((n, x) in tutti) { x.isSelected = n == k; (x as FrameLayout).getChildAt(0).visibility = if (n == k) View.VISIBLE else View.INVISIBLE } }
+        tinte.chunked(8).forEach { r -> c1.addView(fila().apply { for ((n, t) in r) addView(FrameLayout(c).apply {
+            addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), t) } }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)); addView(View(c).apply { background = tondo(t, 99) }, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.CENTER))
+            contentDescription = n; accessibilityDelegate = PULSANTE; tutti += n to this; setOnClickListener { segna(n); scegli(n) } }, posto(0, dp(42), 1f)) }) }
+        segna(ora); return c1
+    }
+    /** Pagina vuota: una figura, una riga e, se serve, cosa fare. */
+    fun vuota(icona: Int, s: String, vararg sotto: View) = colonna(28, figura(icona, col.velata(col.tenue, .55f), 40), testo(s, 15, colore = col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = dp(14), sotto = dp(16)) }, *sotto).apply { gravity = Gravity.CENTER; layoutParams = posto() }
+
+    companion object {
+        const val BLU = 0xFF0A64F0.toInt()
+        /** I colori proposti per caselle e calendari. */
+        val COLORI = listOf("#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316")
+        fun conTinte() = COLORI.map { it to Color.parseColor(it) }
+        val PULSANTE = object : View.AccessibilityDelegate() { override fun onInitializeAccessibilityNodeInfo(v: View, i: android.view.accessibility.AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, i); i.className = Button::class.java.name } }
+    }
+}
+
+/** L'interruttore tondo: testo a sinistra, leva a destra. */
+@SuppressLint("ViewConstructor")
+internal class Leva(private val v: Vista) : CompoundButton(v.c) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var dove = 0f; private var anima: android.animation.ValueAnimator? = null
+    init { background = null; textSize = 16f; isAllCaps = false; typeface = Typeface.DEFAULT; stateListAnimator = null; setTextColor(v.col.testo); gravity = Gravity.START or Gravity.CENTER_VERTICAL; minHeight = v.dp(44); minimumHeight = v.dp(44); setPadding(0, 0, v.dp(64), 0); isClickable = true; isFocusable = true }
+    override fun getAccessibilityClassName(): CharSequence = Switch::class.java.name
+    override fun setChecked(si: Boolean) {
+        val prima = isChecked; super.setChecked(si); val a = if (si) 1f else 0f
+        anima?.cancel()
+        if (prima != si && isLaidOut) anima = android.animation.ValueAnimator.ofFloat(dove, a).apply { duration = 160; addUpdateListener { dove = it.animatedValue as Float; invalidate() }; start() } else { dove = a; invalidate() }
+    }
+    override fun onDraw(k: Canvas) {
+        super.onDraw(k)
+        val w = v.dp(50).toFloat(); val h = v.dp(30).toFloat(); val x = width - w; val y = (height - h) / 2
+        fun mescola(da: Int, a: Int) = android.animation.ArgbEvaluator().evaluate(dove, da, a) as Int
+        p.alpha = 255; p.color = mescola(v.col.leva, v.col.pieno); if (!isEnabled) p.alpha = 120
+        k.drawRoundRect(x, y, x + w, y + h, h / 2, h / 2, p)
+        p.color = Color.WHITE; val r = v.dp(13).toFloat()
+        k.drawCircle(x + v.dp(15) + (w - v.dp(30)) * dove, y + h / 2, r, p)
+    }
+}
+
+/** Il cerchio di chi scrive: iniziali su un colore suo, o la foto se le foto sono accese. */
+@SuppressLint("ViewConstructor")
+internal class Avatar(private val v: Vista, private val misura: Number = 44) : View(v.c) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER; textSize = v.dp(misura.toFloat() * .36f).toFloat() }
+    private var lettere = "?"; private var colore = 0; private var foto: Bitmap? = null; private var di = ""
+    var scelto = false; set(x) { field = x; invalidate() }
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; layoutParams = LinearLayout.LayoutParams(v.dp(misura), v.dp(misura)) }
+    override fun onMeasure(w: Int, h: Int) = v.dp(misura).let { setMeasuredDimension(it, it) }
+    fun metti(x: Persona?) {
+        di = x?.indirizzo?.trim()?.lowercase() ?: ""; lettere = iniziali(x); colore = colore(di); foto = null
+        if (di.isNotEmpty() && Posta.preferenze.optBoolean("contactPhotos")) { val per = di; Foto.chiedi(v.c, per) { if (di == per) { foto = it; invalidate() } } }
+        invalidate()
+    }
+    override fun onDraw(k: Canvas) {
+        val r = width / 2f; val b = foto
+        p.shader = null
+        if (scelto) { p.color = v.col.pieno; k.drawCircle(r, r, r, p); val d = v.c.getDrawable(R.drawable.i_fatto)!!.mutate(); d.setTint(Color.WHITE); val m = (width * .28f).toInt(); d.setBounds(m, m, width - m, width - m); d.draw(k); return }
+        if (b != null) { p.color = Color.WHITE; p.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { val z = width.toFloat() / minOf(b.width, b.height); setScale(z, z); postTranslate((width - b.width * z) / 2, (width - b.height * z) / 2) }) }; k.drawCircle(r, r, r, p); return }
+        p.color = colore; k.drawCircle(r, r, r, p)
+        p.color = Color.WHITE; p.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0x47FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP); k.drawCircle(r, r, r, p)
+        k.drawText(lettere, r, r - (t.ascent() + t.descent()) / 2, t)
+    }
+    companion object {
+        /** Come avatarColor e initials in web/src/util.ts: la stessa persona ha lo stesso cerchio ovunque. */
+        fun colore(seme: String): Int { var h = 0; for (x in seme) h = (h * 31 + x.code) % 360; return Color.HSVToColor(floatArrayOf(h.toFloat(), .7097f, .744f)) }
+        fun iniziali(x: Persona?): String { val l = (x?.vista ?: "?").replace(Regex("[\"']"), "").trim().split(Regex("[\\s.@_-]+")).filter { it.isNotEmpty() }; return ((l.getOrNull(0)?.take(1) ?: "?") + (l.getOrNull(1)?.take(1) ?: "")).uppercase() }
+    }
+}
+/** Le foto dei mittenti: le dà il proprio server, e restano solo in memoria. */
+internal object Foto {
+    private val tante = object : LinkedHashMap<String, Bitmap?>(32, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap?>) = size > 120 }
+    private val attese = HashMap<String, ArrayList<(Bitmap?) -> Unit>>()
+    fun chiedi(c: Context, di: String, fatto: (Bitmap?) -> Unit) {
+        if (di in tante) { fatto(tante[di]); return }
+        if (!Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(di)) return
+        attese[di]?.let { it += fatto; return }
+        attese[di] = arrayListOf(fatto); val app = c.applicationContext
+        Schermata.FILI.execute {
+            var sbagliata = false
+            val b = try { val d = Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di)).inputStream.use { it.readBytes() }; BitmapFactory.decodeByteArray(d, 0, d.size) } catch (e: Api.Errore) { null } catch (e: Exception) { sbagliata = true; null }
+            Schermata.FILO.post { if (!sbagliata) tante[di] = b; attese.remove(di)?.forEach { it(b) } }
+        }
+    }
+    fun dimentica() = tante.clear()
+}
+
+internal const val PIENO = ViewGroup.LayoutParams.MATCH_PARENT
+internal const val GIUSTO = ViewGroup.LayoutParams.WRAP_CONTENT
+/** Posizione dentro una colonna o una fila; i margini sono già in pixel. */
+internal fun posto(w: Int = PIENO, h: Int = GIUSTO, peso: Float = 0f, sopra: Int = 0, lato: Int = 0, sotto: Int = 0) = LinearLayout.LayoutParams(w, h, peso).apply { setMargins(lato, sopra, lato, sotto) }
