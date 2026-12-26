@@ -15,6 +15,8 @@ internal object Dati {
     /** Text size on this phone, on top of the system's: as web/src/textSize.ts. */
     val DIMENSIONI = listOf(.9f, 1f, 1.15f, 1.3f)
     fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
+    /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
+    fun menuSotto(c: Context) = di(c).getBoolean("menuSotto", false)
     fun ultimo(c: Context) = di(c).getLong("ultimo", 0)
     fun ultimo(c: Context, n: Long) = di(c).edit().putLong("ultimo", n).apply()
 

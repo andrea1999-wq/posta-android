@@ -24,6 +24,8 @@ class Lettura : Schermata() {
     /** The virus and fraud check of each message: its shield, where the outcome goes, and the outcome. */
     private class Controllo(val scudo: ImageButton, val dove: LinearLayout) { var esito: JSONObject? = null; var inCorso = false; var mostrato = false }
     private val controlli = HashMap<Rif, Controllo>()
+    /** The two icons next to the shield: white or dark background, and the version of the message. */
+    private val aspetti = HashMap<Rif, Pair<ImageButton, ImageButton>>()
     override val spazioAvvisi get() = 84
 
     override fun onCreate(b: Bundle?) {
@@ -82,7 +84,7 @@ class Lettura : Schermata() {
         val r = riga ?: return
         val t = r.testa.oggetto.ifBlank { tr("(senza oggetto)") }
         oggetto.text = if (r.filo.size == 1) t else android.text.SpannableStringBuilder("$t  ${r.filo.size}").apply { val da = t.length + 2; setSpan(android.text.style.RelativeSizeSpan(.58f), da, length, 0); setSpan(android.text.style.ForegroundColorSpan(v.col.tenue), da, length, 0) }
-        corpo.removeAllViews(); controlli.clear()
+        corpo.removeAllViews(); controlli.clear(); aspetti.clear()
         for (m in r.filo) corpo.addView(scheda(m), posto(lato = v.dp(12), sotto = v.dp(10)))
         piede.visibility = View.VISIBLE; tasti()
     }
@@ -97,13 +99,16 @@ class Lettura : Schermata() {
         controlli[m.rif] = Controllo(scudo, esito)
         val occhio = v.icona(R.drawable.i_pixel, tr("Pixel di tracciamento"), v.col.testo2, v.col.velo, 40, 19) {}.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
         occhi[m.rif] = occhio
+        fun muta(i: Int) = v.icona(i, "", v.col.testo2, v.col.velo, 40, 19) {}.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
+        val sfondo = muta(R.drawable.i_sole); val altro = muta(R.drawable.i_puntini).apply { contentDescription = tr("Altro"); tooltipText = tr("Altro") }; aspetti[m.rif] = sfondo to altro
         val data = v.testo(Quando.elenco(this, m.data), 13, colore = v.col.tenue).apply { setPadding(v.dp(8), 0, v.dp(9), 0) }
         val meta = v.colonna(0, chiaro, breve, sotto).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }
-        val testa = v.fila(Avatar(v).apply { metti(chi) }, meta, data, scudo, occhio).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
+        val testa = v.fila(Avatar(v).apply { metti(chi) }, meta, data, scudo, sfondo, occhio, altro).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun apri(si: Boolean) {
             breve.visibility = if (si) View.GONE else View.VISIBLE; val q = if (si) View.VISIBLE else View.GONE
             dentro.visibility = q; sotto.visibility = q; scudo.visibility = q; esito.visibility = q; if (!si) dettagli.visibility = View.GONE
             occhio.visibility = if (si && Posta.letti[m.rif]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
+            for (x in listOf(sfondo, altro)) x.visibility = if (si && x.tag == true) View.VISIBLE else View.GONE
             if (si) aperti += m.rif else aperti -= m.rif
             if (si && dentro.childCount == 0) carica(m.rif, dentro, null)
         }
@@ -224,11 +229,17 @@ class Lettura : Schermata() {
             val p = pagina ?: try { Pagina(this, ::collegamento).also { pagina = it } } catch (e: RuntimeException) { posto.addView(v.testo(testo ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
             p.mostra(intero, css, grafico, v.col, chiara); posto.addView(p, posto())
         }
-        val scelte = v.fila().apply { layoutParams = posto(sotto = v.dp(10)) }
-        if (v.col.scuro) scelte.addView(v.segmenti(listOf(tr("Scuro"), tr("Foglio")), 0) { chiara = it == 1; mostra() }, posto(0, peso = 1f).apply { marginEnd = v.dp(8) })
-        if (testo != null) scelte.addView(v.segmenti(listOf("HTML", tr("Testo")), 0) { soloTesto = it == 1; mostra() }, posto(0, peso = 1f))
-        if (scelte.childCount == 1) scelte.addView(View(this), posto(0, 1, 1f))
-        if (scelte.childCount > 0) dove.addView(scelte)
+        aspetti[q]?.let { (sfondo, altro) ->
+            fun segna() {
+                sfondo.tag = v.col.scuro && !soloTesto; sfondo.visibility = if (sfondo.tag == true) View.VISIBLE else View.GONE
+                sfondo.setImageResource(if (chiara) R.drawable.i_luna else R.drawable.i_sole); (if (chiara) tr("Messaggio su sfondo scuro") else tr("Messaggio su sfondo bianco")).let { sfondo.contentDescription = it; sfondo.tooltipText = it }
+            }
+            sfondo.setOnClickListener { chiara = !chiara; segna(); mostra() }
+            altro.tag = testo != null; altro.visibility = if (testo != null) View.VISIBLE else View.GONE
+            fun voce(nome: String, solo: Boolean) = Voce(nome, if (soloTesto == solo) R.drawable.i_fatto else 0) { soloTesto = solo; segna(); mostra() }
+            altro.setOnClickListener { scegli(null, listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true))) }
+            segna()
+        }
         dove.addView(posto); mostra()
         if (d.optBoolean("partial")) immagini(q, d, html) { intero = it; mostra() }
     }

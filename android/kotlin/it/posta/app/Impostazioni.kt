@@ -65,6 +65,19 @@ class Impostazioni : Schermata() {
     }
     private val quale get() = SCHEDE.getOrElse(scheda) { SCHEDE[0] }
     private fun vai(q: String) { scheda = SCHEDE.indexOf(q); linguette.tag = null; scorre.scrollTo(0, 0); disegna() }
+    /** A small picture of the menu with the shared entries above or below the mailboxes: touching it chooses it. */
+    private fun anteprimaMenu(sotto: Boolean): View {
+        val scelto = Dati.menuSotto(this) == sotto; val nome = if (sotto) tr("Sotto le caselle") else tr("Sopra le caselle")
+        fun una(i: Int, t: String, tinta: Int) = v.fila(v.figura(i, tinta, 12), v.testo(t, 10.5, colore = tinta, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(6) } }).apply { minimumHeight = v.dp(19) }
+        val comuni = v.colonna(0, una(R.drawable.i_tutte, tr("Tutte le caselle"), v.col.accento), una(R.drawable.i_stella, tr("Contrassegnate"), v.col.accento), una(R.drawable.i_calendario, tr("Calendario"), v.col.accento)).apply { background = v.tondo(v.col.attivo, 8); setPadding(v.dp(6), v.dp(3), v.dp(4), v.dp(3)) }
+        val caselle = v.colonna(0).apply { setPadding(v.dp(6), v.dp(4), v.dp(4), v.dp(4)) }
+        for (n in Posta.caselle.take(2).map { it.nome.ifBlank { it.email } }.ifEmpty { listOf(tr("Casella")) }) caselle.addView(una(R.drawable.i_non_letto, n, v.col.testo2))
+        val mini = (if (sotto) v.colonna(0, caselle, comuni) else v.colonna(0, comuni, caselle)).apply { background = v.tondo(v.col.superficie, 10, v.col.bordo); v.dp(7).let { setPadding(it, it, it, it) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+        return v.colonna(0, mini, v.testo(nome, 13, scelto, if (scelto) v.col.accento else v.col.testo, 1).apply { gravity = android.view.Gravity.CENTER; layoutParams = posto(sopra = v.dp(8)) }).apply {
+            background = v.tocco(v.tondo(if (scelto) v.col.attivo else v.col.superficie2, 16), 16); v.dp(9).let { setPadding(it, it, it, it) }; layoutParams = posto(0, peso = 1f); isSelected = scelto; contentDescription = nome; accessibilityDelegate = Vista.PULSANTE
+            setOnClickListener { Dati.di(context).edit().putBoolean("menuSotto", sotto).commit(); disegna() }
+        }
+    }
     private fun disegna() {
         corpo.removeAllViews()
         // Senza essere entrati c'è solo il collegamento al server.
@@ -100,6 +113,7 @@ class Impostazioni : Schermata() {
         riquadro(v.etichetta(tr("Tema")), v.temi(listOf(Triple("system", tr("Automatico"), null)) + Temi.TUTTI.map { (k, t) -> Triple(k, tr(t.nome), t) }, Posta.preferenze.optString("theme").ifEmpty { "system" }) { k -> Preferenze.cambia(this, "theme", k, rifai) })
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(v.etichetta(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Dati.DIMENSIONI.indexOf(Dati.dimensione(this)))) { Dati.di(this).edit().putFloat("dimensione", Dati.DIMENSIONI[it]).commit(); recreate() }, v.spiega(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
+        riquadro(v.etichetta(tr("Menu")), v.fila(anteprimaMenu(false), anteprimaMenu(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.spiega(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
         riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
         riquadro(*si(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))

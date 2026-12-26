@@ -416,7 +416,6 @@ internal object Testi {
         listOf("È una newsletter o una lista.", "This is a newsletter or mailing list.", "Das ist ein Newsletter oder eine Mailingliste."),
         listOf("Disiscriviti sul sito", "Unsubscribe on the website", "Auf der Website abmelden"),
         listOf("Su questo telefono manca Android System WebView: non posso mostrare il messaggio.", "This phone has no Android System WebView: I can’t show the message.", "Auf diesem Handy fehlt Android System WebView: Ich kann die Nachricht nicht anzeigen."),
-        listOf("Foglio", "Paper", "Papier"),
         listOf("Testo", "Text", "Text"),
         listOf("Aperto da almeno un destinatario: {0}", "Opened by at least one recipient: {0}", "Von mindestens einem Empfänger geöffnet: {0}"),
         listOf("Aperto: {0}", "Opened: {0}", "Geöffnet: {0}"),
@@ -836,5 +835,15 @@ internal object Testi {
         listOf("Scegli", "Choose", "Auswählen"),
         listOf("Non è il file giusto: serve il JSON di un client «Applicazione web», con il segreto.", "Not the right file: it must be the JSON of a “Web application” client, with the secret.", "Falsche Datei: Nötig ist die JSON-Datei eines Clients vom Typ „Webanwendung“ mit Secret."),
         listOf("In questo client manca l'URI di reindirizzamento {0}: aggiungilo su Google e scarica di nuovo il file.", "This client is missing the redirect URI {0}: add it on Google and download the file again.", "Diesem Client fehlt die Weiterleitungs-URI {0}: Füge sie bei Google hinzu und lade die Datei erneut herunter."),
+        // Portati dalla pagina web il 26/12/2026: regole, pixel, accessi, colori, elenco.
+        listOf("Sotto le caselle", "Below the mailboxes", "Unter den Postfächern"),
+        listOf("Sopra le caselle", "Above the mailboxes", "Über den Postfächern"),
+        listOf("Menu", "Menu", "Menü"),
+        listOf("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.", "Where All mailboxes, Starred and the other shared entries go, on this device only.", "Wo Alle Postfächer, Markiert und die anderen gemeinsamen Einträge stehen, nur auf diesem Gerät."),
+        listOf("Altro", "More", "Mehr"),
+        listOf("Messaggio su sfondo scuro", "Message on dark background", "Nachricht auf dunklem Hintergrund"),
+        listOf("Messaggio su sfondo bianco", "Message on white background", "Nachricht auf weißem Hintergrund"),
+        listOf("Versione HTML", "HTML version", "HTML-Version"),
+        listOf("Solo testo", "Plain text", "Nur Text"),
     )
 }

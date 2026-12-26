@@ -312,6 +312,12 @@ class SchermateTest {
         // Il titolo apre i modi di vedere l'elenco.
         tocca(x, "Posta in arrivo"); aspetta("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
     }
+    /** The shared entries go below the mailboxes when chosen in the settings. */
+    @Test fun zf_postoDelMenu() {
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("menu") { c(i, "Sotto le caselle") }; tocca(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Dati.menuSotto(c))
+        val x = elenco().get(); tocca(x, "Cartelle"); filo.idle(); val t = viste(x.window.decorView).filter { it is TextView && it.siVede() }.map { (it as TextView).text.toString() }.toList(); foto(x, "102-menu-sotto")
+        Dati.di(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
+    }
     @Test fun zc_pixelInviati() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); scritta(x, "Pixel di lettura"); aspetta("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && fermo(x) }; foto(x, "99-pixel")
     }
