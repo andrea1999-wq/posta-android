@@ -1,0 +1,42 @@
+# Posta per Android (repo privata)
+
+App nativa in Kotlin per il server Posta. **Non è una WebView**: le schermate sono scritte a mano e parlano con le API del server.
+
+## Le repo e come sono legate
+
+| Nostra (privata) | Repo madre (pubblica) | Che cos'è |
+|---|---|---|
+| `vinciraia99/posta-android`, questa | `andrea1999-wq/posta-android` | L'app |
+| `vinciraia99/posta-api` | `andrea1999-wq/posta-api` | Il server Rust: tutte le API usate qui |
+| `vinciraia99/posta-api`, cartella `webui/` | `andrea1999-wq/posta-webui` | La pagina web, modello per aspetto e comportamento |
+
+L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `posta-api` ha lo schema completo.
+
+| Nell'app (`android/kotlin/it/posta/app/`) | Copia da `posta-api` |
+|---|---|
+| `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/temi.ts`, `[data-tema]` in `styles.css` |
+| `Fornitori.kt` | `webui/web/src/accountForm.ts` |
+| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/loghiMono.ts`, `loghi/` |
+| `Testi.kt` | `webui/web/src/testi/en.json`, `de.json` |
+| `Api.kt`, `Modelli.kt` | `motore/src/api.rs`, `webui/shared/types.ts` |
+
+Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
+
+## Prendere le novità dalla madre
+
+`git fetch madre && git merge madre/main`. Nei conflitti restano le nostre scelte: menu a sinistra senza barra in basso, elenco piatto, temi, domanda sul pixel a ogni invio, icona dei pixel in arrivo. `.github/workflows/versione.yml` della madre qui non serve: c'è `app.yml`.
+
+## Compilare e provare
+
+Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
+
+- Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `programma` di `posta-api` quando cambiano le API.
+- Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
+
+## Regole
+
+- Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.
+- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Gli aggiornamenti si installano a mano dall'APK.
+- L'indirizzo del server si scrive a mano: non mostrare né suggerire quello in uso.
+- Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.
