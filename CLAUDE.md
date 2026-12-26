@@ -34,6 +34,10 @@ Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto Git
 - A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `vinciraia99/posta-webui` quando cambiano le API.
 - Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
 
+## Che cosa segue la pagina web dal 26/12/2026
+
+Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, spam, cestino, contrassegnate); regole che contrassegnano (`Contrassegni.kt`); pixel inviati (`Tracciate.kt`); accessi di Google e Microsoft (`Accessi.kt`); 24 colori con suggerimento (`Tinte.kt`); controllo automatico dei messaggi con lo scudo colorato (`Lettura.kt`); dimensione del testo (`Dati.dimensione`). Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Prove.kt` servizi e colori con il sito.
+
 ## Regole
 
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.

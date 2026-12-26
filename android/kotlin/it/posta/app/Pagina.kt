@@ -17,6 +17,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; cacheMode = WebSettings.LOAD_NO_CACHE
+            textZoom = (textZoom * Dati.dimensione(c)).toInt()
             useWideViewPort = true; loadWithOverviewMode = true; builtInZoomControls = true; displayZoomControls = false
             if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = true
         }

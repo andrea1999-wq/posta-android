@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.*
 import android.graphics.drawable.*
+import android.os.Build
 import android.text.*
 import android.text.style.ImageSpan
 import android.view.*
@@ -141,6 +142,17 @@ internal class Vista(val c: Context) {
         voci.forEachIndexed { i, s -> f.addView(testo(s, 14.5, true, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(38); setPadding(dp(15), 0, dp(15), 0); accessibilityDelegate = PULSANTE; setOnClickListener { segna(i); scegli(i) } }, posto(GIUSTO).apply { marginEnd = dp(7) }) }
         segna(ora); return h
     }
+    /** The settings' tabs: icon above, name below, all in sight. `da fare`: a dot on what is still to set up. */
+    fun schede(voci: List<Triple<String, Int, Boolean>>, ora: Int, daFare: String, scegli: (Int) -> Unit) = fila().apply {
+        setPadding(dp(12), 0, dp(12), dp(12))
+        voci.forEachIndexed { i, (nome, icona, manca) -> val si = i == ora; val tinta = if (si) Color.WHITE else col.testo2
+            addView(FrameLayout(c).apply {
+                addView(colonna(0, figura(icona, tinta, 18), testo(nome, 11, true, tinta, 1).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = dp(3)); if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(8, maxOf(9, (11 * c.resources.configuration.fontScale).roundToInt()), 1, android.util.TypedValue.COMPLEX_UNIT_DIP) }).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(PIENO, PIENO))
+                if (manca) addView(View(c).apply { background = tondo(col.notifica, 99) }, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.TOP or Gravity.END).apply { topMargin = dp(5); rightMargin = dp(7) })
+                background = tocco(if (si) tondo(col.pieno, 18) else null, 18); isSelected = si; contentDescription = if (manca) "$nome. $daFare" else nome; accessibilityDelegate = PULSANTE; setPadding(dp(2), 0, dp(2), 0); setOnClickListener { scegli(i) }
+            }, posto(0, dp(56), 1f).apply { if (i > 0) marginStart = dp(4) })
+        }
+    }
     /** Un campo che apre un elenco di scelte. */
     fun tendina(ora: String, nome: String, apri: (TextView) -> Unit) = testo(ora, 16, righe = 1).apply {
         background = tocco(tondo(col.velo, 14)); gravity = Gravity.CENTER_VERTICAL; minHeight = dp(46); setPadding(dp(15), 0, dp(13), 0)
@@ -182,14 +194,56 @@ internal class Vista(val c: Context) {
             contentDescription = n; accessibilityDelegate = PULSANTE; tutti += n to this; setOnClickListener { segna(n); scegli(n) } }, posto(0, dp(42), 1f)) }) }
         segna(ora); return c1
     }
+    /** The colour of a mailbox or a calendar: 24 shades and a free one. `usati`: who already has which; taken ones have a dot, but stay available. As web/src/components/AccountColor.tsx. */
+    fun colori(s: Schermata, ora: String, usati: List<Pair<String, String>>, scegli: (String) -> Unit): LinearLayout {
+        val c1 = colonna(0); var scelto = ora.lowercase()
+        fun chi(t: String) = usati.filter { Tinte.valido(it.first) && Tinte.valido(t) && Tinte.distanza(it.first, t) < Tinte.SIMILI }.joinToString(", ") { it.second }
+        fun disegna() {
+            c1.removeAllViews()
+            val libero = scelto !in COLORI && Tinte.valido(scelto)
+            val voci: List<String?> = COLORI + null
+            voci.chunked(7).forEach { r -> c1.addView(fila().apply {
+                for (t in r) {
+                    val di = if (t == null) "" else chi(t); val suo = if (t == null) libero else t == scelto
+                    addView(FrameLayout(c).apply {
+                        if (suo) addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), Color.parseColor(scelto)) } }, FrameLayout.LayoutParams(dp(37), dp(37), Gravity.CENTER))
+                        if (t == null && !libero) addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), col.tenue, dp(4).toFloat(), dp(3).toFloat()) } }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+                        else addView(View(c).apply { background = tondo(Color.parseColor(t ?: scelto), 99) }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+                        if (t == null) addView(figura(R.drawable.i_piu, if (libero) Color.WHITE else col.tenue, 15), FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER))
+                        if (di.isNotEmpty() && !suo) addView(View(c).apply { background = tondo(Color.WHITE, 99, 0x40000000) }, FrameLayout.LayoutParams(dp(9), dp(9), Gravity.CENTER))
+                        contentDescription = if (t == null) s.tr("Un altro colore") else if (di.isNotEmpty()) t + ". " + s.tr("Già di {0}", di) else t
+                        isSelected = suo; accessibilityDelegate = PULSANTE
+                        setOnClickListener { if (t != null) { scelto = t; scegli(t); disegna() } else altro(s, scelto) { scelto = it; scegli(it); disegna() } }
+                    }, posto(0, dp(42), 1f))
+                }
+                repeat(7 - r.size) { addView(View(c), posto(0, 1, 1f)) }
+            }) }
+            val simili = chi(scelto)
+            if (simili.isNotEmpty()) c1.addView(spiega(s.tr("Somiglia al colore di {0}. Puoi tenerlo lo stesso.", simili)))
+            else if (usati.isNotEmpty()) c1.addView(spiega(s.tr("I colori col puntino sono già di un’altra casella.")))
+        }
+        disegna(); return c1
+    }
+    /** A free colour: hue, saturation and brightness. */
+    private fun altro(s: Schermata, ora: String, fatto: (String) -> Unit) {
+        val f = Foglio(s, s.tr("Un altro colore")); val hsv = FloatArray(3); Color.colorToHSV(if (Tinte.valido(ora)) Color.parseColor(ora) else BLU, hsv)
+        val prova = View(c).apply { layoutParams = posto(PIENO, dp(56), sotto = dp(14)) }
+        fun mostra() { prova.background = tondo(Color.HSVToColor(hsv), 18) }
+        f.corpo.addView(prova); mostra()
+        for ((i, n, fine) in listOf(Triple(0, s.tr("Tonalità"), 360), Triple(1, s.tr("Intensità"), 100), Triple(2, s.tr("Luminosità"), 100))) {
+            f.corpo.addView(etichetta(n))
+            f.corpo.addView(SeekBar(c).apply { max = fine; progress = (hsv[i] * if (i == 0) 1 else 100).roundToInt(); contentDescription = n; progressTintList = ColorStateList.valueOf(col.accento); thumbTintList = ColorStateList.valueOf(col.accento)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(x: SeekBar?, p: Int, da: Boolean) { hsv[i] = if (i == 0) p.toFloat() else p / 100f; mostra() }; override fun onStartTrackingTouch(x: SeekBar?) {}; override fun onStopTrackingTouch(x: SeekBar?) {} }) }, posto(PIENO, dp(44), sotto = dp(6)))
+        }
+        f.pulsanti(bottone(s.tr("Annulla"), false) { f.chiudi() }, bottone(s.tr("Scegli")) { f.chiudi(); fatto("#%06x".format(Color.HSVToColor(hsv) and 0xFFFFFF)) }); f.apri()
+    }
     /** Pagina vuota: una figura, una riga e, se serve, cosa fare. */
     fun vuota(icona: Int, s: String, vararg sotto: View) = colonna(28, figura(icona, col.velata(col.tenue, .55f), 40), testo(s, 15, colore = col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = dp(14), sotto = dp(16)) }, *sotto).apply { gravity = Gravity.CENTER; layoutParams = posto() }
 
     companion object {
         const val BLU = 0xFF0A64F0.toInt()
         /** I colori proposti per caselle e calendari. */
-        val COLORI = listOf("#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316")
-        fun conTinte() = COLORI.map { it to Color.parseColor(it) }
+        val COLORI get() = Tinte.COLORI
         val PULSANTE = object : View.AccessibilityDelegate() { override fun onInitializeAccessibilityNodeInfo(v: View, i: android.view.accessibility.AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, i); i.className = Button::class.java.name } }
     }
 }

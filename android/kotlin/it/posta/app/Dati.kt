@@ -12,6 +12,9 @@ internal object Dati {
     fun chiave(c: Context): String? = di(c).getString("chiave", null)
     fun avvisi(c: Context) = di(c).getBoolean("avvisi", true)
     fun blocco(c: Context) = di(c).getBoolean("blocco", false)
+    /** Text size on this phone, on top of the system's: as web/src/textSize.ts. */
+    val DIMENSIONI = listOf(.9f, 1f, 1.15f, 1.3f)
+    fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
     fun ultimo(c: Context) = di(c).getLong("ultimo", 0)
     fun ultimo(c: Context, n: Long) = di(c).edit().putLong("ultimo", n).apply()
 

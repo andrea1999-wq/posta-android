@@ -31,18 +31,19 @@ internal class Calendari(private val s: Schermata, private var fonti: List<JSONO
     private fun salva(a: Agenda, nome: String, colore: String, si: Boolean) = fai("PUT", "/api/calendars/" + Api.q(a.id), JSONObject().put("name", nome).put("color", colore).put("visible", si))
     private fun modifica(a: Agenda) {
         val g = Foglio(s, a.nome); var tinta = a.dati.optString("color"); val nome = v.campo(s.tr("Nome"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES).apply { setText(a.nome); isSingleLine = true }
-        g.corpo.addView(v.etichetta(s.tr("Nome"))); g.corpo.addView(nome); g.corpo.addView(v.etichetta(s.tr("Colore")).apply { layoutParams = posto(sopra = v.dp(16), sotto = v.dp(4)) }); g.corpo.addView(v.pallini(Vista.conTinte(), tinta.lowercase()) { tinta = it })
+        g.corpo.addView(v.etichetta(s.tr("Nome"))); g.corpo.addView(nome); g.corpo.addView(v.etichetta(s.tr("Colore")).apply { layoutParams = posto(sopra = v.dp(16), sotto = v.dp(4)) }); g.corpo.addView(v.colori(s, tinta, emptyList()) { tinta = it })
         g.pulsanti(v.bottone(s.tr("Salva")) { val n = nome.text.toString().trim(); if (n.isNotEmpty()) { g.chiudi(); salva(a, n, tinta, a.siVede) } }); g.apri()
     }
 
     // ---- collegare ------------------------------------------------------------------------------------
 
     private class Servizio(val nome: String, val tipo: String, val url: String? = null, val domini: List<String> = emptyList(), val nota: String? = null, val sito: String? = null)
-    /** Gli stessi di SERVIZI in web/src/calendario.ts. */
+    /** Gli stessi di SERVIZI in web/src/calendar.ts. */
     private val servizi = listOf(
         Servizio("iCloud", "caldav", "https://caldav.icloud.com/", listOf("icloud.com", "me.com", "mac.com"), s.tr("Serve una password specifica per le app, da creare su account.apple.com.")),
         Servizio("Google", "ics", null, listOf("gmail.com", "googlemail.com"), s.tr("Sola lettura. In Google Calendar, dal computer: Impostazioni del calendario, «Integra calendario», copia l’«Indirizzo segreto in formato iCal»."), "google"),
         Servizio(s.tr("Outlook e Microsoft 365"), "ics", null, listOf("outlook.com", "outlook.it", "hotmail.com", "hotmail.it", "live.com", "live.it", "msn.com"), s.tr("Sola lettura. In Outlook sul web: Impostazioni, Calendario, «Calendari condivisi», «Pubblica un calendario», copia il collegamento ICS. L’azienda può averlo disattivato.")),
+        Servizio("Yahoo", "caldav", "https://caldav.calendar.yahoo.com/", Fornitori.YAHOO, s.tr("Serve una password per le app.")),
         Servizio("Infomaniak", "caldav", "https://sync.infomaniak.com/", listOf("ik.me", "ikmail.com", "etik.com"), s.tr("Il nome utente e la password per le app sono nella pagina «Sincronizza» del calendario Infomaniak.")),
         Servizio("Nextcloud", "caldav", nota = s.tr("Scrivi l’indirizzo del tuo Nextcloud; serve una password per le app, da Impostazioni, Sicurezza.")),
         Servizio("Fastmail", "caldav", "https://caldav.fastmail.com/dav/calendars", listOf("fastmail.com", "fastmail.fm"), s.tr("Serve una password per le app.")),
@@ -66,6 +67,7 @@ internal class Calendari(private val s: Schermata, private var fonti: List<JSONO
             c.addView(v.bottone(s.tr("Usa l’indirizzo segreto iCal, in sola lettura"), false, nudo = true) { modulo(x, true) }.apply { layoutParams = posto(sopra = v.dp(8)) }); return
         }
         x.nota?.let { c.addView(v.spiega(it).apply { layoutParams = posto(sotto = v.dp(12)) }) }
+        if (x.sito != null && x.sito !in Posta.accessi) c.addView(v.spiega(s.tr("Così vedi soltanto gli appuntamenti. Per modificarli serve l’accesso con Google: lo accende chi gestisce questo server, da Impostazioni, Accessi.")).apply { layoutParams = posto(sotto = v.dp(12)) })
         val testo = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         val url = v.campo(if (x.tipo == "ics") "https://…/basic.ics" else "https://cloud.example.com", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); val utente = v.campo(s.tr("Nome utente"), testo).apply { if (x.tipo == "caldav") setText(Posta.caselle.find(::suo)?.email) }
         val parola = v.campo("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD); val nome = v.campo(x.nome, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)

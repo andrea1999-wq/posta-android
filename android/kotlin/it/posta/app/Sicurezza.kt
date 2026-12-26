@@ -183,7 +183,7 @@ internal class Assistenti(private val s: Schermata, private val corpo: LinearLay
     }
     private fun riordino(azione: String, n: String) = when (azione) {
         "mark_read" -> if (n == "1") s.tr("Ha segnato letto un messaggio") else s.tr("Ha segnato letti {0} messaggi", n); "mark_unread" -> if (n == "1") s.tr("Ha segnato da leggere un messaggio") else s.tr("Ha segnato da leggere {0} messaggi", n)
-        "star" -> if (n == "1") s.tr("Ha segnato importante un messaggio") else s.tr("Ha segnato importanti {0} messaggi", n); "unstar" -> if (n == "1") s.tr("Ha tolto un messaggio dagli importanti") else s.tr("Ha tolto {0} messaggi dagli importanti", n)
+        "star" -> if (n == "1") s.tr("Ha contrassegnato un messaggio") else s.tr("Ha contrassegnato {0} messaggi", n); "unstar" -> if (n == "1") s.tr("Ha tolto il contrassegno a un messaggio") else s.tr("Ha tolto il contrassegno a {0} messaggi", n)
         "archive" -> if (n == "1") s.tr("Ha archiviato un messaggio") else s.tr("Ha archiviato {0} messaggi", n); "trash" -> if (n == "1") s.tr("Ha messo nel cestino un messaggio") else s.tr("Ha messo nel cestino {0} messaggi", n)
         "move" -> if (n == "1") s.tr("Ha spostato un messaggio") else s.tr("Ha spostato {0} messaggi", n); else -> s.tr("Ha riordinato messaggi")
     }

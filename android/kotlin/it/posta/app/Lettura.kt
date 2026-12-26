@@ -17,10 +17,13 @@ class Lettura : Schermata() {
     private lateinit var rif: Rif
     private var riga: Riga? = null
     private lateinit var corpo: LinearLayout; private lateinit var oggetto: TextView; private lateinit var piede: LinearLayout; private lateinit var scorre: ScrollView
-    private lateinit var busta: ImageButton; private lateinit var bandiera: ImageButton
+    private lateinit var busta: ImageButton; private lateinit var stella: ImageButton; private lateinit var gruppo: ImageButton; private lateinit var spam: ImageButton
     private val aperti = HashSet<Rif>()
     /** L'icona dei pixel di ogni messaggio: si vede solo se ce ne sono. */
     private val occhi = HashMap<Rif, ImageButton>()
+    /** The virus and fraud check of each message: its shield, where the outcome goes, and the outcome. */
+    private class Controllo(val scudo: ImageButton, val dove: LinearLayout) { var esito: JSONObject? = null; var inCorso = false; var mostrato = false }
+    private val controlli = HashMap<Rif, Controllo>()
     override val spazioAvvisi get() = 84
 
     override fun onCreate(b: Bundle?) {
@@ -30,22 +33,24 @@ class Lettura : Schermata() {
         fun conRiga(f: (Riga) -> Unit) = { riga?.let(f); Unit }
         fun tasto(i: Int, n: String, f: (Riga) -> Unit) = v.icona(i, n, dentro = 19, fai = conRiga(f)).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(44), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE }
         busta = tasto(R.drawable.i_non_letto, tr("Segna da leggere")) { r -> if (r.letta) { Azioni.letto(this, r, false); finish() } else { Azioni.letto(this, r, true); aggiorna() } }
-        bandiera = tasto(R.drawable.i_bandiera, tr("Segna importante")) { r -> Azioni.stella(this, r, !r.stella); aggiorna() }
+        stella = tasto(R.drawable.i_stella, tr("Contrassegna")) { r -> Azioni.stella(this, r, !r.stella); aggiorna() }
+        gruppo = tasto(R.drawable.i_gruppo, tr("Gruppo del mittente")) { r -> mittente(r)?.let { Azioni.scegliGruppo(this, it, r.gruppo) } }
+        spam = tasto(R.drawable.i_spam, tr("È spam")) { r -> if (Azioni.spam(this, listOf(r), Posta.uso(r.testa.rif.casella, r.testa.rif.cartella) != "junk")) finish() else avviso(tr("Questa casella non ha una cartella Spam.")) }
         val cestino = { Posta.uso(rif.casella, rif.cartella) == "trash" }
-        val gruppo = v.gruppo(busta, bandiera, tasto(R.drawable.i_archivia, tr("Archivia")) { Azioni.archivia(this, it); finish() },
+        val barra = v.gruppo(busta, stella, tasto(R.drawable.i_archivia, tr("Archivia")) { Azioni.archivia(this, it); finish() },
             tasto(R.drawable.i_sveglia, tr("Posticipa")) { r -> Azioni.quando(this, tr("Posticipa")) { Azioni.posticipa(this, listOf(r), it); finish() } }, tasto(R.drawable.i_sposta, tr("Sposta in…")) { Azioni.scegliCartella(this, listOf(it)) { finish() } },
-            tasto(R.drawable.i_elimina, tr("Elimina")) { Azioni.elimina(this, it); if (!cestino()) finish() }, tasto(R.drawable.i_altro, tr("Altro")) { Azioni.menu(this, it, null) { finish() } })
-        val alto = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie, 44) { indietro() }, gruppo.apply { layoutParams = posto(0, v.dp(46), 1f).apply { marginStart = v.dp(9) } }).apply { setPadding(v.dp(12), v.dp(8), v.dp(12), v.dp(8)) }
+            gruppo, spam, tasto(R.drawable.i_elimina, tr("Elimina")) { Azioni.elimina(this, it); if (!cestino()) finish() })
+        val alto = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie, 44) { indietro() }, barra.apply { layoutParams = posto(0, v.dp(46), 1f).apply { marginStart = v.dp(9) } }).apply { setPadding(v.dp(12), v.dp(8), v.dp(12), v.dp(8)) }
         oggetto = v.testo("", 26, true).apply { setTextIsSelectable(true); setPadding(v.dp(18), v.dp(10), v.dp(18), v.dp(14)) }
         corpo = v.colonna(0)
         scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(v.colonna(0, oggetto, corpo)) }
         piede = v.fila().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }
         for ((n, i, m) in listOf(Triple(tr("Rispondi"), R.drawable.i_rispondi, "reply"), Triple(tr("Tutti"), R.drawable.i_rispondi_tutti, "replyAll"), Triple(tr("Inoltra"), R.drawable.i_inoltra, "forward"))) {
             val primo = m == "reply"
-            piede.addView(v.bottone(n, primo, i, alto = 50) { rispondi(m) }.apply { if (!primo) background = v.tocco(v.tondo(v.col.vetro, 99, v.col.bordoVetro), 99); setPadding(v.dp(6), 0, v.dp(6), 0); maxLines = 1; elevation = v.dp(5).toFloat(); layoutParams = posto(0, v.dp(50), if (primo) 1.25f else 1f).apply { marginStart = if (primo) 0 else v.dp(8) } })
+            piede.addView(v.bottone(n, primo, i, alto = 40) { rispondi(m) }.apply { if (!primo) background = v.tocco(v.tondo(v.col.vetro, 99, v.col.bordoVetro), 99); textSize = 14f; setPadding(v.dp(6), 0, v.dp(6), 0); maxLines = 1; elevation = v.dp(3).toFloat(); layoutParams = posto(0, v.dp(40), if (primo) 1.15f else 1f).apply { marginStart = if (primo) 0 else v.dp(6) } })
         }
         val tutto = FrameLayout(this).apply { clipChildren = false; addView(scorre, FrameLayout.LayoutParams(PIENO, PIENO)); addView(piede, FrameLayout.LayoutParams(PIENO, GIUSTO, Gravity.BOTTOM)) }
-        sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(12), g + v.dp(10)); scorre.setPadding(0, 0, 0, g + v.dp(76)) }
+        sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(12), g + v.dp(8)); scorre.setPadding(0, 0, 0, g + v.dp(62)) }
         mostra(v.colonna(0, alto, tutto.apply { layoutParams = posto(PIENO, 0, 1f) }))
         val r = riga
         if (r != null) {
@@ -65,15 +70,19 @@ class Lettura : Schermata() {
     private fun tasti() {
         val r = riga ?: return
         busta.setImageResource(if (r.letta) R.drawable.i_non_letto else R.drawable.i_letto); (if (r.letta) tr("Segna da leggere") else tr("Segna letto")).let { busta.contentDescription = it; busta.tooltipText = it }
-        bandiera.setImageResource(if (r.stella) R.drawable.i_bandiera_piena else R.drawable.i_bandiera); bandiera.imageTintList = android.content.res.ColorStateList.valueOf(if (r.stella) v.col.stella else v.col.testo2)
-        (if (r.stella) tr("Togli importante") else tr("Segna importante")).let { bandiera.contentDescription = it; bandiera.tooltipText = it }
+        stella.setImageResource(if (r.stella) R.drawable.i_stella_piena else R.drawable.i_stella); stella.imageTintList = android.content.res.ColorStateList.valueOf(if (r.stella) v.col.stella else v.col.testo2)
+        (if (r.stella) tr("Togli il contrassegno") else tr("Contrassegna")).let { stella.contentDescription = it; stella.tooltipText = it }
+        val uso = Posta.uso(r.testa.rif.casella, r.testa.rif.cartella)
+        gruppo.visibility = if (mittente(r) == null) View.GONE else View.VISIBLE; spam.visibility = if (uso in MIE) View.GONE else View.VISIBLE
+        spam.setImageResource(if (uso == "junk") R.drawable.i_scudo else R.drawable.i_spam); (if (uso == "junk") tr("Non è spam") else tr("È spam")).let { spam.contentDescription = it; spam.tooltipText = it }
     }
+    private fun mittente(r: Riga) = r.filo.last().da.firstOrNull()?.takeIf { !Posta.mio(it.indirizzo) }
 
     private fun disegna() {
         val r = riga ?: return
         val t = r.testa.oggetto.ifBlank { tr("(senza oggetto)") }
         oggetto.text = if (r.filo.size == 1) t else android.text.SpannableStringBuilder("$t  ${r.filo.size}").apply { val da = t.length + 2; setSpan(android.text.style.RelativeSizeSpan(.58f), da, length, 0); setSpan(android.text.style.ForegroundColorSpan(v.col.tenue), da, length, 0) }
-        corpo.removeAllViews()
+        corpo.removeAllViews(); controlli.clear()
         for (m in r.filo) corpo.addView(scheda(m), posto(lato = v.dp(12), sotto = v.dp(10)))
         piede.visibility = View.VISIBLE; tasti()
     }
@@ -84,7 +93,8 @@ class Lettura : Schermata() {
         val breve = v.testo(m.anteprima, 14, colore = v.col.tenue, righe = 1)
         val sotto = v.testo(tr("a {0}", m.a.joinToString(", ") { if (Posta.mio(it.indirizzo)) tr("io") else it.vista }.ifEmpty { tr("(nascosti)") }), 13.5, colore = v.col.tenue, righe = 1)
         val chiaro = v.testo(nome, 16.5, true, righe = 1)
-        val scudo = v.icona(R.drawable.i_scudo, tr("Controlla se ci sono virus o truffe"), v.col.testo2, v.col.velo, 40, 19) { if (esito.childCount > 0) esito.removeAllViews() else controlla(m.rif, esito) }
+        val scudo = v.icona(R.drawable.i_scudo_vuoto, tr("Controlla se ci sono virus o truffe"), v.col.testo2, v.col.velo, 40, 19) { controlli[m.rif]?.let { if (it.mostrato) nascondi(it) else controlla(m.rif, true) } }
+        controlli[m.rif] = Controllo(scudo, esito)
         val occhio = v.icona(R.drawable.i_pixel, tr("Pixel di tracciamento"), v.col.testo2, v.col.velo, 40, 19) {}.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
         occhi[m.rif] = occhio
         val data = v.testo(Quando.elenco(this, m.data), 13, colore = v.col.tenue).apply { setPadding(v.dp(8), 0, v.dp(9), 0) }
@@ -112,19 +122,36 @@ class Lettura : Schermata() {
         return listOfNotNull(tr("Da") + ": " + l(m.da), tr("A") + ": " + l(m.a).ifEmpty { tr("(nascosti)") }, if (cc.isEmpty()) null else "Cc: " + l(cc), Quando.intera(this, m.data), if (Posta.caselle.size > 1) casella?.nome else null).joinToString("\n")
     }
 
-    /** Virus e segni di truffa: lo dice il server, a richiesta. */
-    private fun controlla(q: Rif, dove: LinearLayout) {
+    private fun nascondi(c: Controllo) { c.mostrato = false; c.dove.removeAllViews() }
+    /**
+     * Viruses and signs of fraud. The server says it, once per message: by itself when a message is opened, and then it only
+     * colours the shield unless it is really dangerous; with everything it found when the shield is touched (`chiesto`).
+     */
+    private fun controlla(q: Rif, chiesto: Boolean) {
+        val k = controlli[q] ?: return; val dove = k.dove
         fun solo(x: View) { dove.removeAllViews(); dove.addView(x) }
+        if (chiesto) k.mostrato = true
+        k.esito?.let { if (k.mostrato) solo(esito(it, k)); return }
         val attesa = v.fila(v.aspetta().apply { layoutParams = posto(v.dp(18), v.dp(18)) }, v.testo(tr("Controllo allegati, mittente e collegamenti…"), 14, colore = v.col.testo2).apply { setPadding(v.dp(11), 0, 0, 0) }).apply { background = v.tondo(v.col.superficie2, 18); setPadding(v.dp(14), v.dp(12), v.dp(14), v.dp(12)); layoutParams = posto(sotto = v.dp(12)) }
-        solo(attesa)
-        fai({ Api.ogg(this, "POST", "/api/message/check", q.json(), 95_000) }, { e -> if (attesa.parent === dove) solo(v.nota(R.drawable.i_attento, tr("Controllo non riuscito: {0}", Api.spiega(this, e)), v.bottone(tr("Riprova"), false, alto = 40) { controlla(q, dove) })) }) { j ->
-            if (attesa.parent !== dove) return@fai
-            val come = j.optString("verdict"); val tinta = when (come) { "ok" -> v.col.successo; "danger" -> v.col.pericolo; else -> v.col.stella }
-            val c = v.colonna(0, v.fila(v.figura(when (come) { "ok" -> R.drawable.i_scudo; "danger" -> R.drawable.i_scudo_no; else -> R.drawable.i_scudo_attento }, tinta, 21), v.testo(when (come) { "ok" -> tr("Non ho trovato niente di sospetto"); "danger" -> tr("Questo messaggio è pericoloso"); else -> tr("Fai attenzione") }, 15.5, true).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(10) } }, v.icona(R.drawable.i_chiudi, tr("Chiudi"), misura = 36, dentro = 17) { dove.removeAllViews() }))
+        if (k.mostrato) solo(attesa)
+        if (k.inCorso) return
+        k.inCorso = true
+        fai({ Api.ogg(this, "POST", "/api/message/check", q.json().put("once", true), 95_000) }, { e -> k.inCorso = false; if (k.mostrato) solo(v.nota(R.drawable.i_attento, tr("Controllo non riuscito: {0}", Api.spiega(this, e)), v.bottone(tr("Riprova"), false, alto = 40) { controlla(q, true) })) }) { j ->
+            k.inCorso = false; k.esito = j; val come = j.optString("verdict")
+            k.scudo.setImageResource(scudoDi(come)); k.scudo.imageTintList = android.content.res.ColorStateList.valueOf(tintaDi(come)); titoloDi(come).let { k.scudo.contentDescription = it; k.scudo.tooltipText = it }
+            if (come == "danger") k.mostrato = true
+            if (k.mostrato) solo(esito(j, k))
+        }
+    }
+    private fun scudoDi(come: String) = when (come) { "ok" -> R.drawable.i_scudo; "danger" -> R.drawable.i_scudo_no; else -> R.drawable.i_scudo_attento }
+    private fun tintaDi(come: String) = when (come) { "ok" -> v.col.successo; "danger" -> v.col.pericolo; else -> v.col.notifica }
+    private fun titoloDi(come: String) = when (come) { "ok" -> tr("Non ho trovato niente di sospetto"); "danger" -> tr("Questo messaggio è pericoloso"); else -> tr("Fai attenzione") }
+    private fun esito(j: JSONObject, k: Controllo): View {
+            val come = j.optString("verdict"); val tinta = tintaDi(come)
+            val c = v.colonna(0, v.fila(v.figura(scudoDi(come), tinta, 21), v.testo(titoloDi(come), 15.5, true).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(10) } }, v.icona(R.drawable.i_chiudi, tr("Chiudi"), misura = 36, dentro = 17) { nascondi(k) }))
             for (n in j.optJSONArray("notes").oggetti()) { val l = n.optString("level"); c.addView(v.fila(v.figura(when (l) { "ok" -> R.drawable.i_fatto; "info" -> R.drawable.i_info; else -> R.drawable.i_attento }, when (l) { "ok" -> v.col.successo; "danger" -> v.col.pericolo; "warning" -> v.col.stella; else -> v.col.tenue }, 16), v.testo(n.optString("text"), 14.5, colore = v.col.testo2).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(10) } }).apply { gravity = Gravity.TOP; layoutParams = posto(sopra = v.dp(7)) }) }
             c.addView(v.spiega(if (come == "ok") tr("Non è una garanzia: se il messaggio ti chiede soldi, dati o fretta, verifica per un'altra via.") else tr("Nel dubbio non aprire allegati e collegamenti e non rispondere: contatta il mittente per un'altra via.")).apply { layoutParams = posto(sopra = v.dp(10)) })
-            solo(c.apply { background = v.tondo(v.col.velata(tinta, .11f), 18); setPadding(v.dp(14), v.dp(8), v.dp(8), v.dp(13)); layoutParams = posto(sotto = v.dp(12)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE })
-        }
+            return c.apply { background = v.tondo(v.col.velata(tinta, .11f), 18); setPadding(v.dp(14), v.dp(8), v.dp(8), v.dp(13)); layoutParams = posto(sotto = v.dp(12)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
     }
 
     /** Legge il messaggio. `remoto` null: decide il server secondo le impostazioni; vero: con le immagini. */
@@ -146,6 +173,8 @@ class Lettura : Schermata() {
 
     private fun riempi(q: Rif, dove: LinearLayout, d: JSONObject) {
         dove.removeAllViews()
+        // What we wrote ourselves needs no check.
+        if (Posta.uso(q.casella, q.cartella) !in MIE && !d.optBoolean("draft") && d.persone("from").none { Posta.mio(it.indirizzo) && Posta.uso(q.casella, q.cartella) == null }) controlla(q, false)
         fun tasto(n: String, nudo: Boolean = false, f: () -> Unit) = v.bottone(n, false, nudo = nudo, alto = 40, fai = f)
         d.str("snoozedUntil")?.let { t -> dove.addView(v.nota(R.drawable.i_sveglia, tr("Posticipato: torna nella posta in arrivo {0}.", Quando.torna(this, istante(t))), tasto(tr("Riporta ora")) { riga?.let { Azioni.riporta(this, it); finish() } })) }
         val spam = d.optJSONArray("spam").stringhe()
@@ -226,15 +255,7 @@ class Lettura : Schermata() {
         t.str("allowedBy")?.let { chi -> voci += Voce(tr("Blocca di nuovo {0}", chi), R.drawable.i_scudo) { permetti(chi, false) } }
         scegli(tr("Pixel di tracciamento"), voci, (frasi + (nomi + passati).distinct().joinToString(" · ") + if (fermo && quanti > 0) listOf(tr("Lascia che sappia quando apri") + ":") else emptyList()).joinToString("\n\n"))
     }
-    /** Come web/src/aperture.ts. */
-    private fun aperture(r: JSONObject, tanti: Boolean): String {
-        val n = r.optInt("opens"); val prima = r.str("first"); val ultima = r.str("last")
-        if (n > 0 && prima != null) {
-            val quando = Quando.intera(this, istante(prima)); val t = if (tanti) tr("Aperto da almeno un destinatario: {0}", quando) else tr("Aperto: {0}", quando)
-            return if (n > 1 && ultima != null) t + " · " + tr("{0} volte, l'ultima {1}", n, Quando.intera(this, istante(ultima))) else t
-        }
-        return if (r.optBoolean("auto")) tr("Forse aperto: il programma del destinatario scarica le immagini da solo, quindi non si può dire.") else tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
-    }
+    private fun aperture(r: JSONObject, tanti: Boolean) = aperture(this, r, tanti)
     /** Di un messaggio grande le immagini interne arrivano a parte. */
     private fun immagini(q: Rif, d: JSONObject, html: String, fatto: (String) -> Unit) {
         val posti = Regex("data-posta-part=\"([0-9.]+)\""); val parti = posti.findAll(html).map { it.groupValues[1] }.toSet()
@@ -280,4 +301,18 @@ class Lettura : Schermata() {
     }
     /** Si risponde all'ultimo messaggio della conversazione. */
     private fun rispondi(modo: String) { val m = riga?.filo?.last() ?: return; startActivity(Intent(this, Scrivi::class.java).putExtra("modo", modo).putExtra("a", m.rif.json().toString())) }
+
+    internal companion object {
+        /** Folders with what we wrote. */
+        private val MIE = listOf("sent", "drafts")
+        /** Come web/src/openings.ts. */
+        fun aperture(s: Schermata, r: JSONObject, tanti: Boolean): String {
+            val n = r.optInt("opens"); val prima = r.str("first"); val ultima = r.str("last")
+            if (n > 0 && prima != null) {
+                val quando = Quando.intera(s, istante(prima)); val t = if (tanti) s.tr("Aperto da almeno un destinatario: {0}", quando) else s.tr("Aperto: {0}", quando)
+                return if (n > 1 && ultima != null) t + " · " + s.tr("{0} volte, l'ultima {1}", n, Quando.intera(s, istante(ultima))) else t
+            }
+            return if (r.optBoolean("auto")) s.tr("Forse aperto: il programma del destinatario scarica le immagini da solo, quindi non si può dire.") else s.tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
+        }
+    }
 }

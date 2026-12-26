@@ -250,7 +250,11 @@ class SchermateTest {
     }
     @Test fun t_iscrizioniEVirus() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Iscrizioni"); aspetta("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && fermo(x) }; foto(x, "50-iscrizioni")
-        val y = apri(elenco().get(), "Offerte"); tocca(y, "Controlla se ci sono virus o truffe"); aspetta("esito", 100) { fermo(y) }; foto(y, "51-virus"); assertFalse(c(y, "Controllo non riuscito"))
+        val y = apri(elenco().get(), "Offerte"); val titoli = listOf("Non ho trovato niente di sospetto", "Fai attenzione", "Questo messaggio è pericoloso")
+        // The check starts by itself and only colours the shield; the outcome opens and closes with a tap.
+        fun scudo() = viste(y.window.decorView).firstOrNull { it is ImageButton && it.contentDescription?.toString() in titoli }
+        aspetta("controllo da solo", 100) { scudo() != null }; foto(y, "51-virus"); val titolo = scudo()!!.contentDescription.toString(); fun aperto() = viste(y.window.decorView).any { it is TextView && it.siVede() && it.text.toString() == titolo }
+        assertEquals("aperto da solo solo se pericoloso", titolo == titoli[2], aperto()); val prima = aperto(); scudo()!!.performClick(); filo.idle(); assertEquals(!prima, aperto()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
     }
     @Test fun w_pixelNellApp() {
         entra(); elenco(); fun apriHotel(): Lettura { Posta.letti.clear(); val r = Rif(Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").getJSONObject(0)); return Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", r.json().toString())).setup().get().also { y -> aspetta("letto") { c(y, "La tua prenotazione") && fermo(y) } } }
@@ -291,6 +295,37 @@ class SchermateTest {
         aspetta("impostazioni") { c(i, "Messaggi imparati: 0 di spam") }; foto(i, "82-impostazioni-spam")
         tocca(i, "Impara dalla posta che ho già"); aspetta("imparato", 40) { c(i, "Messaggi imparati: 1 di spam") }
     }
+    /** Starred: the mark, the number in sight, the unified list, a rule and its removal. */
+    @Test fun za_contrassegnate() {
+        entra(); val x = elenco().get(); fun quella() = Posta.messaggi.first { it.oggetto == "Fattura di dicembre" }
+        val r = Riga(quella(), listOf(quella()), listOf(quella())); if (!r.stella) Azioni.stella(x, r, true); aspetta("contrassegnata") { Azioni.inCorso == 0 && quella().stella }
+        tocca(x, "Cartelle"); scritta(x, "Contrassegnate"); aspetta("contrassegnate") { Posta.dove.cartella == Dove.STELLE && Posta.messaggi.any { it.oggetto == "Fattura di dicembre" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.stella }); foto(x, "95-contrassegnate")
+        tocca(x, "Contrassegna da sola le mail con certe parole"); val i = Robolectric.buildActivity(Impostazioni::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); aspetta("regole") { c(i, "Salva la regola") }
+        campi(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); tocca(i, "Salva la regola"); aspetta("regola") { Api.lista(c, "/api/star-rules").size == 1 && c(i, "preventivo") }; foto(i, "96-regole")
+        tocca(i, "Togli questa regola"); filo.idle(); aspetta("tolta") { Api.lista(c, "/api/star-rules").isEmpty() }
+        Azioni.stella(x, Riga(r.testa.copy(stella = true), r.filo, r.membri), false); aspetta("tolto") { Azioni.inCorso == 0 }
+    }
+    /** Reading everything asks twice, and only the second yes does it. */
+    @Test fun zb_tuttoLetto() {
+        entra(); val x = elenco().get(); tocca(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); scritta(x, "Segna letti"); aspetta("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
+        scritta(x, "Annulla"); filo.idle(); assertFalse(c(x, "Confermi di nuovo?")); assertTrue(Posta.messaggi.any { !it.letto })
+        // Il titolo apre i modi di vedere l'elenco.
+        tocca(x, "Posta in arrivo"); aspetta("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
+    }
+    @Test fun zc_pixelInviati() {
+        entra(); val x = elenco().get(); tocca(x, "Cartelle"); scritta(x, "Pixel di lettura"); aspetta("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && fermo(x) }; foto(x, "99-pixel")
+    }
+    /** Text size and theme changed in the settings reach a screen that was already open. */
+    @Test fun zd_aspettoRipreso() {
+        entra(); val e = elenco(); val prima = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Dimensione del testo") }
+        scritta(i, "Massimo"); assertEquals(1.3f, Dati.dimensione(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(prima * 1.3f, y.resources.configuration.fontScale, .01f)
+        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > prima); Dati.di(c).edit().remove("dimensione").commit()
+    }
+    /** The server's manager turns on Google and Microsoft from here. */
+    @Test fun ze_accessi() {
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
+        tocca(i, "Configura"); aspetta("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")
+    }
     /** Con due caselle: menu, inviati di tutte, temi. Per ultima, perché la seconda casella resta. */
     @Test fun zz_dueCaselle() {
         entra(); val una = Api.lista(c, "/api/accounts")[0]; val porta = una.getJSONObject("imap").getInt("port")
@@ -300,7 +335,7 @@ class SchermateTest {
             preferenza("theme", tema); Posta.dimentica(); Dati.di(c).edit().putString("tema", tema).commit()
             val x = elenco().get(); aspetta("cartelle") { Posta.caselle.size == 2 && Posta.caselle.all { it.cartelle != null } }; foto(x, "90-elenco-$tema")
             tocca(x, "Cartelle"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$tema")
-            if (tema == "light") { tocca(x, "Tutti gli inviati"); aspetta("inviati") { Posta.dove.inviati && Posta.messaggi.any { it.rif.cartella == "Sent" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.rif.cartella == "Sent" }); foto(x, "92-inviati") }
+            if (tema == "light") { tocca(x, "Tutti gli inviati"); aspetta("inviati") { Posta.dove.cartella == Dove.INVIATI && Posta.dove.unica && Posta.messaggi.any { it.rif.cartella == "Sent" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.rif.cartella == "Sent" }); foto(x, "92-inviati") }
             val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$tema"); intero(i, "AMOLED")
         }
         preferenza("theme", "system")

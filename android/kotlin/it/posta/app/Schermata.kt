@@ -40,10 +40,15 @@ abstract class Schermata : Activity() {
         "all" -> tr("Tutti i messaggi"); "flagged" -> tr("Con la stella"); "snoozed" -> tr("Posticipati"); else -> f.nome.ifEmpty { f.percorso }
     }
 
+    /** Theme, colour, language and text size this screen was opened with: changed in the settings, it is made again on return. */
+    private var aspetto: List<Any?> = emptyList()
+    private fun aspettoOra(c: Context) = Dati.di(c).let { listOf(it.getString("tema", null), it.getString("accento", null), it.getString("lingua", null), Dati.dimensione(c)) }
     override fun attachBaseContext(c: Context) {
         super.attachBaseContext(c)
-        val notte = when (Temi.notte(Dati.di(c).getString("tema", null))) { false -> Configuration.UI_MODE_NIGHT_NO; true -> Configuration.UI_MODE_NIGHT_YES; null -> return }
-        applyOverrideConfiguration(Configuration().apply { uiMode = notte })
+        val notte = when (Temi.notte(Dati.di(c).getString("tema", null))) { false -> Configuration.UI_MODE_NIGHT_NO; true -> Configuration.UI_MODE_NIGHT_YES; null -> 0 }
+        val dimensione = Dati.dimensione(c); aspetto = aspettoOra(c)
+        if (notte == 0 && dimensione == 1f) return
+        applyOverrideConfiguration(Configuration().apply { uiMode = notte; if (dimensione != 1f) fontScale = c.resources.configuration.fontScale * dimensione })
     }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -106,6 +111,7 @@ abstract class Schermata : Activity() {
     override fun onStart() { super.onStart(); copri() }
     override fun onResume() {
         super.onResume()
+        if (aspetto != aspettoOra(this)) recreate()
         davanti = true; ora = WeakReference(this)
         Blocco.nascondi(this)
         if (!copri()) Blocco.dentro() else if (Blocco.daSolo()) sblocca()
