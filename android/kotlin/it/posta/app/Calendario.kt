@@ -20,7 +20,7 @@ internal class Calendario(private val s: MainActivity) {
     private var fonti: List<JSONObject>? = null; private var eventi: List<Evento> = emptyList(); private var errori: List<String> = emptyList(); private var letto = ""; private var sto = 0
     private val agende get() = fonti.orEmpty().flatMap { it.optJSONArray("calendars").oggetti().map(::Agenda) }
 
-    private val titolo = v.testo("", 24, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
+    private val titolo = v.testo("", 22, true, righe = 1).apply { layoutParams = posto(0, v.dp(34), 1f); gravity = android.view.Gravity.CENTER_VERTICAL; setAutoSizeTextTypeUniformWithConfiguration(13, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
     private val giro = v.aspetta().apply { layoutParams = posto(v.dp(20), v.dp(20), lato = v.dp(8)); visibility = View.INVISIBLE }
     private val capo = v.colonna(0)
     private val dentro = v.colonna(0)

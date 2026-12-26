@@ -155,19 +155,19 @@ internal class Vista(val c: Context) {
     /** Righe una sotto l'altra dentro lo stesso fondo grigio. */
     fun lista(righe: List<View>) = colonna(0).apply { background = tondo(col.superficie2, 18); layoutParams = posto(sotto = dp(10)); righe.forEachIndexed { i, x -> if (i > 0) addView(linea()); x.setPadding(dp(14), dp(9), dp(10), dp(9)); x.minimumHeight = dp(54); addView(x, posto()) } }
     /** I servizi fra cui scegliere, due per riga. */
-    fun griglia(voci: List<Pair<String, () -> Unit>>, /** Accanto ai primi nomi; 0 se manca. */ loghi: List<Int> = emptyList()) = colonna(0).apply { voci.chunked(2).forEachIndexed { quale, r -> addView(fila().apply {
-        r.forEachIndexed { i, (n, f) -> addView(testo(conLogo(n, loghi.getOrElse(quale * 2 + i) { 0 }), 15, true, righe = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); contentDescription = n; background = tocco(tondo(col.superficie, 18, col.contorno)); accessibilityDelegate = PULSANTE; setOnClickListener { f() } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 }) }
+    fun griglia(voci: List<Pair<String, () -> Unit>>, /** Accanto ai primi nomi; 0 se manca. */ loghi: List<Int> = emptyList()) = colonna(0).apply { voci.chunked(2).forEachIndexed { quale, r -> addView(fila().apply { layoutParams = posto(sotto = dp(8))
+        r.forEachIndexed { i, (n, f) -> addView(testo(conLogo(n, loghi.getOrElse(quale * 2 + i) { 0 }), 15, true, righe = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); contentDescription = n; background = tocco(tondo(col.superficie, 18, col.contorno)); accessibilityDelegate = PULSANTE; setOnClickListener { f() } }, posto(0, peso = 1f).apply { marginStart = if (i > 0) dp(8) else 0 }) }
         if (r.size == 1) addView(View(c), posto(0, 1, 1f).apply { marginStart = dp(8) }) }) } }
     /** I temi, due per riga, ognuno con un assaggio dei suoi colori. */
     fun temi(voci: List<Triple<String, String, Tema?>>, ora: String, scegli: (String) -> Unit): LinearLayout {
         val c1 = colonna(0); val tutti = ArrayList<Pair<String, View>>()
         fun segna(k: String) { for ((n, x) in tutti) { x.isSelected = n == k; x.background = tocco(tondo(if (n == k) col.attivo else col.velo, 16, if (n == k) col.accento else 0)) } }
-        voci.chunked(2).forEach { r -> c1.addView(fila().apply {
+        voci.chunked(2).forEach { r -> c1.addView(fila().apply { layoutParams = posto(sotto = dp(8))
             r.forEachIndexed { i, (k, nome, t) ->
                 val notte = t?.notte ?: col.scuro
                 fun tinta(q: String, chiaro: Long, buio: Long) = (t?.colori?.get(q) ?: if (notte) buio else chiaro).toInt()
                 val assaggio = fila(View(c).apply { background = tondo(tinta("accento", 0xFF0A64F0, 0xFF6AA8FF), 99); layoutParams = posto(dp(10), dp(10)) }).apply { gravity = Gravity.CENTER; background = tondo(tinta("superficie", 0xFFFFFFFF, 0xFF1A1B1F), 99, tinta("bordoForte", 0xFFCFD2DC, 0xFF40424B)); layoutParams = posto(dp(26), dp(26)) }
-                addView(fila(assaggio, testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = dp(10) } }).apply { minimumHeight = dp(48); setPadding(dp(12), 0, dp(8), 0); contentDescription = nome; accessibilityDelegate = PULSANTE; tutti += k to this; setOnClickListener { segna(k); scegli(k) } }, posto(0, peso = 1f, sotto = dp(8)).apply { marginStart = if (i > 0) dp(8) else 0 })
+                addView(fila(assaggio, testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = dp(10) } }).apply { minimumHeight = dp(48); setPadding(dp(12), 0, dp(8), 0); contentDescription = nome; accessibilityDelegate = PULSANTE; tutti += k to this; setOnClickListener { segna(k); scegli(k) } }, posto(0, peso = 1f).apply { marginStart = if (i > 0) dp(8) else 0 })
             }
             if (r.size == 1) addView(View(c), posto(0, 1, 1f).apply { marginStart = dp(8) })
         }) }
