@@ -14,9 +14,9 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 
 | Nell'app (`android/kotlin/it/posta/app/`) | Copia da `vinciraia99/posta-webui` |
 |---|---|
-| `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/temi.ts`, `[data-tema]` in `styles.css` |
+| `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/themes.ts`, `[data-tema]` in `styles.css` |
 | `Fornitori.kt` | `webui/web/src/accountForm.ts` |
-| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/loghiMono.ts`, `logos/` |
+| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/monoLogos.ts`, `logos/` |
 | `Testi.kt` | `webui/web/src/i18n/en.json`, `de.json` |
 | `Api.kt`, `Modelli.kt` | `server/src/api.rs`, `webui/shared/types.ts` |
 
