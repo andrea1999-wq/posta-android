@@ -94,12 +94,17 @@ private fun fornitori(ts: String) {
         val m = righe[i]; val t = ts.substring(m.range.first, righe.getOrNull(i + 1)?.range?.first ?: ts.indexOf("const M365")); ok(f.nome == m.groupValues[2] + m.groupValues[3], f.nome)
         fun server(k: String) = Regex("""$k: (tls|starttls)\('([^']+)', (\d+)\)""").find(t)?.destructured?.let { (x, h, p) -> "$h:$p:$x" }
         for ((k, x) in listOf("imap" to f.imap, "smtp" to f.smtp)) ok(server(k) == x?.run { "$host:$porta:$tls" }, "${f.id} $k ${server(k)}")
-        ok(Regex("""'([^']+)'""").findAll(t.substringAfter("domini: [").substringBefore("]")).map { it.groupValues[1] }.toList() == f.domini, "${f.id} domini")
+        val domini = if ("domini: YAHOO" in t) yahoo(ts) else Regex("""'([^']+)'""").findAll(t.substringAfter("domini: [").substringBefore("]")).map { it.groupValues[1] }.toList(); ok(domini == f.domini, "${f.id} domini")
         for ((k, x) in listOf("principale: true" to f.primo, "appendSent: true" to f.copia, "perApp: true" to f.perApp, "senzaDominio: true" to f.senzaDominio, "chiuso: " to (f.chiuso != null), "nota: " to (f.nota != null))) ok((k in t) == x, "${f.id} $k")
         ok(Regex("""oauth: '(\w+)'""").find(t)?.groupValues?.get(1) == f.sito && Regex("""link: '([^']+)'""").find(t)?.groupValues?.get(1) == f.link, "${f.id} sito o link")
     }
     ok(Fornitori.delServer(l, "smtp.office365.com")?.id == "m365" && Fornitori.delServer(l, "imap.gmail.com")?.id == "gmail" && Fornitori.delServer(l, "x.example.com") == null, "dal server")
     ok(Fornitori.di(l, "a@Libero.it ")?.id == "libero" && Fornitori.di(l, "libero.it") == null, "dall'indirizzo")
+}
+/** YAHOO is built from pieces: the full names, then the countries of each ending. */
+private fun yahoo(ts: String): List<String> {
+    val y = ts.substringAfter("YAHOO = [").substringBefore("\n];"); fun nomi(s: String) = Regex("""'([^']+)'""").findAll(s).map { it.groupValues[1] }.toList()
+    return nomi(y.substringBefore("...[")) + Regex("""\.\.\.\[([^\]]*)\]\.map\(\(p\) => `([^$]*)\$""").findAll(y).flatMap { m -> nomi(m.groupValues[1]).map { m.groupValues[2] + it } }
 }
 private fun calendario() {
     val m = Giorni.mese(java.time.LocalDate.of(2026, 12, 26)); ok(m.first().toString() == "2026-11-30" && m.last().toString() == "2027-01-03" && m.size == 35, "mese $m")
@@ -107,9 +112,49 @@ private fun calendario() {
     val y = x.copy(titolo = "x").conInizio(g.plusDays(2), java.time.LocalTime.of(8, 30)); ok(y.al == g.plusDays(2) && y.alleA.toString() == "09:30" && y.errore(null) == null, "durata")
     ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
 }
+private fun temi() {
+    ok(Temi.TUTTI.keys.toList() == listOf("light", "white", "sepia", "dark", "amoled", "gray", "darcula", "dracula", "nord"), "temi ${Temi.TUTTI.keys}")
+    ok(Temi.notte("sepia") == false && Temi.notte("nord") == true && Temi.notte("system") == null && Temi.notte(null) == null, "chiari e scuri")
+    // I colori sono pieni, e nel riquadro del suo tema il testo si legge.
+    for ((k, t) in Temi.TUTTI) {
+        ok(t.colori.values.all { it ushr 24 == 0xFFL }, "$k trasparente")
+        val s = t.colori["superficie"] ?: continue; val x = t.colori["testo"] ?: if (t.notte) 0xFFFFFFFF else 0xFF000000
+        fun luce(c: Long) = listOf(16 to .2126, 8 to .7152, 0 to .0722).sumOf { (d, p) -> val y = ((c shr d) and 255) / 255.0; p * if (y <= .03928) y / 12.92 else Math.pow((y + .055) / 1.055, 2.4) }
+        val (a, b) = listOf(luce(s), luce(x)).sortedDescending(); ok((a + .05) / (b + .05) >= 7, "$k si legge male")
+    }
+}
+private fun inviatiEPixel() {
+    for ((q, uso) in listOf(Dove.INVIATI to "sent", Dove.SPAM to "junk", Dove.CESTINO to "trash", Dove.STELLE to "flagged")) ok(Dove(null, q).let { it.unica && it.uso == uso } && !Dove("c", q).unica, "di tutte le caselle: $q")
+    ok(Dove().run { !unica && uso == "inbox" } && !Dove(null, "\\Drafts").unica, "la posta in arrivo di tutte")
+    ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
+}
+/** Mailbox colours: the suggested one is never already taken, and is far from the others. */
+private fun tinte(util: String?) {
+    ok(Tinte.COLORI.size == 24 && Tinte.COLORI.toSet().size == 24 && Tinte.COLORI.all(Tinte::valido), "24 tonalità diverse")
+    ok(Tinte.suggerisci(emptyList()) == Tinte.COLORI[0] && Tinte.suggerisci(listOf("rosso", "")) == Tinte.COLORI[0], "senza altre caselle, il primo")
+    val usati = ArrayList<String>()
+    repeat(8) { val c = Tinte.suggerisci(usati); ok(usati.none { Tinte.distanza(it, c) < Tinte.SIMILI }, "$c somiglia a uno di $usati"); usati += c }
+    ok(Tinte.distanza("#3b82f6", "#3B82F6") == 0.0 && Tinte.distanza("#3b82f6", "#3b82f0") < Tinte.SIMILI && Tinte.distanza("#000000", "#ffffff") in .99..1.01, "distanze")
+    ok(!Tinte.valido("#12345") && !Tinte.valido("blu") && !Tinte.valido("#12345g"), "colori non validi")
+    if (util != null) ok(Regex("'(#[0-9a-f]{6})'").findAll(util.substringAfter("ACCOUNT_COLORS").substringBefore("]")).map { it.groupValues[1] }.toList() == Tinte.COLORI, "colori diversi dal sito")
+}
+private fun accessi() {
+    ok(Avvisi.messaggio("/?open=a-1.7.42")?.let { it.casella == "a-1" && it.cartella == "INBOX" && it.validita == "7" && it.uid == 42L } == true, "messaggio dell'avviso")
+    for (x in listOf("/", "/?settings=sicurezza", "/?outbox=1", "/?open=a.7", "/?open=a.7.x", "https://x/?open=a.7.4")) ok(Avvisi.messaggio(x) == null, "avviso senza messaggio: $x")
+    ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")
+    ok(Accessi.progetto("12345-abc.apps.googleusercontent.com") == "12345" && Accessi.progetto("abc") == null && Accessi.progetto(null) == null, "progetto di Google")
+}
+private fun loghi() {
+    val l = Fornitori.tutti { it }
+    ok(l.filter { it.primo }.all { Loghi.pieno(it.id) != 0 }, "prime scelte senza logo")
+    ok(Loghi.pieno("m365") == R.drawable.s_microsoft && Loghi.pieno("inventato") == 0, "logo condiviso o assente")
+    // Outlook resta fra le prime scelte anche se il server non lo ha ancora acceso.
+    ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
+}
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario()
-    // Nel repo pubblico dell'app il sito non c'è: lì il confronto con il suo elenco si salta.
-    val sito = File(a[0], "../../web/src/accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
+    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi()
+    // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
+    val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
+    val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")
 }

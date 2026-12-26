@@ -38,7 +38,7 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
         private val m: JSONObject = if (vecchia != null) JSONObject(vecchia.dati.toString()).apply { for (k in listOf("imap", "smtp")) getJSONObject(k).put("password", "") } else {
             val d = Posta.io?.optJSONObject("accountDefaults") ?: JSONObject()
             fun server(k: String, porta: Int) = (d.optJSONObject(k)?.let { JSONObject(it.toString()) } ?: JSONObject().put("host", "").put("port", porta).put("tls", "tls").put("user", "")).put("password", "")
-            JSONObject().put("name", d.optString("name")).put("displayName", d.optString("displayName")).put("email", d.optString("email")).put("color", Vista.COLORI[Posta.caselle.size % Vista.COLORI.size]).put("imap", server("imap", 993)).put("smtp", server("smtp", 465)).put("appendSent", true)
+            JSONObject().put("name", d.optString("name")).put("displayName", d.optString("displayName")).put("email", d.optString("email")).put("color", Tinte.suggerisci(Posta.caselle.map { it.dati.optString("color") })).put("imap", server("imap", 993)).put("smtp", server("smtp", 465)).put("appendSent", true)
         }
         private val email get() = m.optString("email").trim()
         private var servizio: Fornitore? = vecchia?.let { Fornitori.delServer(fornitori, m.getJSONObject("imap").optString("host")) }
@@ -67,7 +67,7 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
             f.corpo.addView(v.scheda(campo(if (accessi.isEmpty()) s.tr("Scrivi il tuo indirizzo") else s.tr("Oppure scrivi il tuo indirizzo"), m.optString("email"), POSTA, s.tr("nome@example.com"), View.AUTOFILL_HINT_EMAIL_ADDRESS) { scriviEmail(it); ok.isEnabled = true; ok.text = s.tr("Continua") }.apply { layoutParams = posto() },
                 v.spiega(s.tr("Il servizio lo riconosco io. Se il dominio è tuo cerco i server chiedendo solo del dominio, mai dell'indirizzo intero."))))
             f.corpo.addView(v.etichetta(s.tr("O scegli il servizio")).apply { setPadding(v.dp(8), v.dp(6), 0, 0) })
-            f.corpo.addView(v.griglia(fornitori.filter { it.primo }.map { x -> x.nome to { usa(x) } } + (s.tr("Altri…") to { s.scegli(s.tr("Altri servizi"), fornitori.filter { !it.primo }.map { x -> Schermata.Voce(x.nome) { usa(x) } } + Schermata.Voce(s.tr("Scrivo i server a mano")) { mano() }) })))
+            f.corpo.addView(v.griglia(fornitori.filter { it.primo }.map { x -> x.nome to { usa(x) } } + (s.tr("Altri…") to { s.scegli(s.tr("Altri servizi"), fornitori.filter { !it.primo }.map { x -> Schermata.Voce(x.nome, logo = Loghi.pieno(x.id)) { usa(x) } } + Schermata.Voce(s.tr("Scrivo i server a mano"), R.drawable.i_scrivi) { mano() }) }), fornitori.filter { it.primo }.map { Loghi.pieno(it.id) }))
             ok = v.bottone(s.tr("Continua")) { continua(ok) }; f.pulsanti(ok)
         }
         private fun usa(x: Fornitore) { giro++; servizio = x; conPassword = false; trovati = null; aMano = false; Fornitori.conFornitore(m, x); accesso() }
@@ -99,7 +99,12 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
             f.svuota(); f.inCima(); val x = servizio; val dominio = email.substringAfter('@', ""); val sito = sito
             f.titolo(if (vecchia != null) s.tr("Modifica casella") else x?.nome ?: if (trovati != null) dominio else s.tr("Server a mano"))
             if (vecchia != null) lascia() else f.primaDiChiudere = { indietro(); true }
-            if (x?.chiuso != null) { f.corpo.addView(v.scheda(v.testo(x.chiuso, 15, colore = v.col.pericolo))); return }
+            if (x?.chiuso != null) {
+                // The server's manager can turn on Google and Microsoft from here.
+                val si = Posta.io?.optBoolean("manager") == true && Fornitori.tutti { it }.find { it.id == x.id }?.sito != null
+                f.corpo.addView(v.scheda(v.testo(if (si) s.tr("{0} fa entrare solo dal suo sito: prima va configurato su questo server.", x.nome) else x.chiuso, 15, colore = v.col.pericolo)).apply { if (si) addView(v.bottone(s.tr("Configura")) { f.chiudi(); s.startActivity(android.content.Intent(s, Impostazioni::class.java).putExtra("scheda", Impostazioni.ACCESSI)) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }) })
+                return
+            }
             val c = v.scheda(); f.corpo.addView(c)
             c.addView(campo(s.tr("Indirizzo email"), m.optString("email"), POSTA, if (sito != null && vecchia == null) s.tr("Facoltativo: lo dice {0}", DalSito.NOMI.getValue(sito)) else s.tr("nome@example.com")) { scriviEmail(it) })
             if (trovati?.optBoolean("check") == true && !confermati) c.addView(v.nota(R.drawable.i_attento, s.tr("Il dominio {0} indica il server {1}, che è di qualcun altro: la password andrà lì. Continua solo se riconosci il tuo servizio di posta.", dominio, trovati!!.getJSONObject("imap").optString("host")), v.bottone(s.tr("Lo riconosco"), false, alto = 40) { confermati = true; accesso() }, colore = v.col.pericolo))
@@ -137,7 +142,7 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
             return c
         }
         private fun resto(senzaServer: Boolean): View {
-            val c = v.scheda(campo(s.tr("Il tuo nome (lo vede chi riceve)"), m.optString("displayName"), NOME) { m.put("displayName", it) }, campo(s.tr("Nome della casella"), m.optString("name"), NOME, s.tr("Lavoro")) { m.put("name", it) }, v.etichetta(s.tr("Colore")), v.pallini(Vista.conTinte(), m.optString("color").lowercase()) { m.put("color", it) })
+            val c = v.scheda(campo(s.tr("Il tuo nome (lo vede chi riceve)"), m.optString("displayName"), NOME) { m.put("displayName", it) }, campo(s.tr("Nome della casella"), m.optString("name"), NOME, s.tr("Lavoro")) { m.put("name", it) }, v.etichetta(s.tr("Colore")), v.colori(s, m.optString("color"), Posta.caselle.filter { it.id != vecchia?.id }.map { it.dati.optString("color") to it.nome.ifBlank { it.email } }) { m.put("color", it) })
             if (senzaServer) return c
             c.addView(v.scelta(s.tr("Salva una copia in Inviati"), m.optBoolean("appendSent")) { m.put("appendSent", it) }.apply { layoutParams = posto(sopra = v.dp(12)) }); c.addView(v.spiega(s.tr("(spegnila se lo fa già il servizio)")))
             val i = m.getJSONObject("imap"); val o = m.getJSONObject("smtp")

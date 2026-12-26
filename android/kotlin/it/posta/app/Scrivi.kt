@@ -15,7 +15,7 @@ import org.json.*
 class Scrivi : Schermata() {
     private lateinit var da: TextView; private lateinit var a: MultiAutoCompleteTextView; private lateinit var cc: MultiAutoCompleteTextView; private lateinit var ccn: MultiAutoCompleteTextView
     private lateinit var oggetto: EditText; private lateinit var testo: Editore; private lateinit var allegati: LinearLayout; private lateinit var altri: LinearLayout; private lateinit var piu: TextView; private lateinit var citazione: Leva
-    private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView; private lateinit var occhio: ImageButton
+    private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView
     private var scelta = 0
     override val spazioAvvisi get() = 74
     private var caselle: List<Casella> = emptyList()
@@ -26,7 +26,7 @@ class Scrivi : Schermata() {
     private val vecchi = ArrayList<JSONObject>()
     private class Nuovo(val uri: Uri, val nome: String, val tipo: String, val misura: Long)
     private val nuovi = ArrayList<Nuovo>()
-    private var firma = ""; private var traccia = false; private var pronto = false; private var inviando = false; private var prima = ""
+    private var firma = ""; private var pronto = false; private var inviando = false; private var prima = ""
     private var salvataggio = UUID.randomUUID().toString()
 
     override fun onCreate(b: Bundle?) {
@@ -48,10 +48,9 @@ class Scrivi : Schermata() {
         manda = v.bottone(tr("Invia"), icona = R.drawable.i_invia, alto = 44) { invia(null) }.apply { background = v.tocco(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         orologio = v.icona(R.drawable.i_calendario_ora, tr("Programma l'invio"), android.graphics.Color.WHITE, misura = 44, dentro = 18) { nascondiTastiera(); Azioni.quando(this, tr("Invia")) { invia(it) } }.apply { background = v.tocco(meta(false)); layoutParams = posto(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         salva = v.bottone(tr("Salva bozza"), false, alto = 44) { salvaBozza(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(7) } }
-        occhio = v.icona(R.drawable.i_occhio_no, "", misura = 44, dentro = 19) { traccia = !traccia; disegnaOcchio(); avviso(if (traccia) tr("Ti dico se viene aperto.") else tr("Non chiedo se viene aperto.")) }
-        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }, occhio).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
+        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
         mostra(v.colonna(0, testa, ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) })
-        accendi(false); disegnaOcchio()
+        accendi(false)
         aScrivere = true
         b?.getString("salvataggio")?.let { intent.putExtra("ripresa", it) }
         prepara()
@@ -59,7 +58,6 @@ class Scrivi : Schermata() {
     /** Le due metà del pulsante per spedire: subito, o più tardi. */
     private fun meta(sinistra: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.pieno); cornerRadii = if (sinistra) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
     private fun accendi(si: Boolean) { for (x in listOf(manda, orologio, salva)) { x.isEnabled = si; x.alpha = if (si) 1f else .55f } }
-    private fun disegnaOcchio() { val n = if (traccia) tr("Saprai se viene aperto: tocca per spegnere") else tr("Fammi sapere se viene aperto"); occhio.setImageResource(if (traccia) R.drawable.i_occhio else R.drawable.i_occhio_no); occhio.imageTintList = android.content.res.ColorStateList.valueOf(if (traccia) v.col.accento else v.col.testo2); occhio.contentDescription = n; occhio.tooltipText = n }
     private fun formato(): View {
         val f = v.fila().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }; val segni = ArrayList<Pair<ImageButton, () -> Boolean>>()
         fun tasto(i: Int, n: String, acceso: (() -> Boolean)?, fai: () -> Unit) { val b = v.icona(i, n, dentro = 17, fai = fai).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (acceso != null) segni += b to acceso }
@@ -110,11 +108,10 @@ class Scrivi : Schermata() {
             caselle = c
             val quale = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Posta.dove.casella
             scelta = maxOf(0, c.indexOfFirst { it.id == quale }); da.text = nomeCasella(casella())
-            traccia = Posta.preferenze.optBoolean("trackOpens")
             when { ripresa != null -> { salvataggio = ripresa; riprendi(d!!) }; vecchia != null -> daBozza(d!!); verso != null -> rispondi(modo!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::daIndirizzo); metti(testo.text.toString()) } }
             citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { altri.visibility = View.VISIBLE; piu.visibility = View.GONE }
-            disegnaAllegati(); disegnaOcchio()
+            disegnaAllegati()
             pronto = true; accendi(true); prima = impronta()
             if (a.text.isEmpty()) a.requestFocus() else { testo.requestFocus(); testo.setSelection(0) }
         }
@@ -139,7 +136,7 @@ class Scrivi : Schermata() {
     }
     private fun rispondi(modo: String, d: JSONObject) {
         val mia = casella().email.lowercase(); val mittenti = d.persone("from"); val a0 = d.persone("to"); val mio = mittenti.any { it.indirizzo.lowercase() == mia }
-        val o = d.optString("subject"); val html = d.str("html") ?: Pagina.daTesto(d.str("text") ?: "")
+        val o = d.optString("subject"); val html = originale(d)
         catena = JSONArray(d.optJSONArray("references").stringhe() + listOfNotNull(d.str("messageId")))
         val rif = Rif(d).json()
         fun h(s: String) = TextUtils.htmlEncode(s)
@@ -160,12 +157,13 @@ class Scrivi : Schermata() {
         }
         metti("")
     }
+    /** La riga che annuncia il pixel vale per l'invio di allora, non per una bozza ripresa o una citazione. */
+    private fun originale(d: JSONObject) = d.str("html")?.let { Pagina.senzaAvviso(it) } ?: Pagina.daTesto(d.str("text") ?: "")
     private fun daBozza(d: JSONObject) {
         a.setText(d.persone("to").scritte()); cc.setText(d.persone("cc").scritte()); ccn.setText(d.persone("bcc").scritte()); oggetto.setText(d.optString("subject"))
         risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()
         bozza = Rif(d).json(); inoltrato = bozza; vecchi += d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }
-        if (d.has("reads")) traccia = true
-        apriHtml(d.str("html") ?: Pagina.daTesto(d.str("text") ?: ""))
+        apriHtml(originale(d))
     }
     /** La parte scritta si può ritoccare; quella citata resta intera, com'è. */
     private fun apriHtml(html: String) {
@@ -175,7 +173,7 @@ class Scrivi : Schermata() {
     }
     private fun riprendi(d: JSONObject) {
         a.setText(d.optString("to")); cc.setText(d.optString("cc")); ccn.setText(d.optString("bcc")); oggetto.setText(d.optString("subject")); risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()
-        inoltrato = d.optJSONObject("forwardFrom"); bozza = d.optJSONObject("replaceDraft"); rispostaA = d.optJSONObject("answering"); vecchi += d.optJSONArray("forwardAttachments").oggetti(); traccia = d.optBoolean("track")
+        inoltrato = d.optJSONObject("forwardFrom"); bozza = d.optJSONObject("replaceDraft"); rispostaA = d.optJSONObject("answering"); vecchi += d.optJSONArray("forwardAttachments").oggetti()
         apriHtml(d.optString("html"))
         val f = d.optJSONArray("files").stringhe(); if (f.isNotEmpty()) avviso(tr("Riallega questi file: {0}", f.joinToString(", ")))
     }
@@ -209,7 +207,7 @@ class Scrivi : Schermata() {
     }
     private fun pulito(e: EditText) = e.text.toString().trim().trimEnd(',').trim()
     private fun comune() = JSONObject().put("accountId", casella().id).put("to", pulito(a)).put("cc", pulito(cc)).put("bcc", pulito(ccn)).put("subject", oggetto.text.toString()).put("html", html()).put("inReplyTo", risponde ?: JSONObject.NULL).put("references", catena)
-        .put("replaceDraft", bozza ?: JSONObject.NULL).put("answering", rispostaA ?: JSONObject.NULL).put("track", traccia)
+        .put("replaceDraft", bozza ?: JSONObject.NULL).put("answering", rispostaA ?: JSONObject.NULL)
     private fun carico(invio: Boolean, quando: Long? = null) = comune().put("forwardFrom", inoltrato?.takeIf { vecchi.isNotEmpty() }?.let { r -> JSONObject(r.toString()).put("indices", JSONArray(vecchi.filter { it.str("part") == null }.map { it.getInt("index") })).put("parts", JSONArray(vecchi.mapNotNull { it.str("part") })) } ?: JSONObject.NULL)
         .put("autosave", salvataggio).apply { if (invio) put("undoSeconds", Posta.preferenze.optInt("undoSendSeconds", 10)).put("sendAt", quando?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL) }
     private fun modulo(percorso: String, carico: JSONObject): JSONObject {
@@ -230,9 +228,9 @@ class Scrivi : Schermata() {
     private fun invia(quando: Long?) {
         if (!pronto || inviando) return
         if (listOf(a, cc, ccn).all { pulito(it).isEmpty() }) { avviso(tr("Aggiungi almeno un destinatario")); return }
-        val via = {
+        val via = { traccia: Boolean, avvisa: Boolean ->
             inviando = true; accendi(false); nascondiTastiera(); avviso(tr("Invio…"))
-            val c = carico(true, quando)
+            val c = carico(true, quando).put("track", traccia).put("trackNotice", avvisa)
             fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
                 aScrivere = false; pronto = false
                 val coda = r.optJSONObject("queued")
@@ -241,13 +239,13 @@ class Scrivi : Schermata() {
                 novita(); finish()
             }
         }
-        fun sceltaPixel() {
-            scegli(tr("Fammi sapere se viene aperto"), listOf(
-                Voce(tr("Invia senza pixel"), scelta = !traccia) { if (!inviando) { traccia = false; disegnaOcchio(); via() } },
-                Voce(tr("Invia con pixel (con consenso)"), scelta = traccia) { if (!inviando) { traccia = true; disegnaOcchio(); via() } }
-            ))
-        }
-        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso")) { sceltaPixel() } else sceltaPixel()
+        // Si chiede ogni volta, e senza risposta non parte niente.
+        val domanda = { nascondiTastiera(); scegli(tr("Vuoi sapere se viene aperto?"), listOf(
+            Voce(tr("No, invia e basta"), R.drawable.i_invia, nota = tr("Nessun tracciamento.")) { via(false, false) },
+            Voce(tr("Sì, nascosto"), R.drawable.i_occhio_no, nota = tr("Chi riceve non viene avvisato, ma può scoprirlo.")) { via(true, false) },
+            Voce(tr("Sì, con un avviso"), R.drawable.i_occhio, nota = tr("Una riga in fondo al messaggio lo dice a chi riceve.")) { via(true, true) }),
+            tr("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve.")) }
+        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso"), fai = domanda) else domanda()
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
     private fun salvaBozza(esci: Boolean) {

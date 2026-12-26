@@ -1,13 +1,9 @@
-Posta 0.24.0 — android
+# Posta 0.24.1 — Android
 
-Unified starred, spam and trash views, more themes, automatic checks when opening messages and confirmation before marking everything read.
+Android update for Posta Server 0.24.0. Includes Vincenzo’s native Android interface, provider logos, text sizing, menu layout preview, star rules, tracking permissions, opening history, OAuth settings and grouped notifications. Keeps dark-mode fixes and disables notification actions when app lock is enabled.
 
-Contrassegnate, spam e cestino unificati, nuovi temi, controllo automatico in lettura e conferma prima di segnare tutto come letto.
+## Italiano
 
-Requires Posta Server 0.24.0 for the new features.
+Aggiornamento Android per Posta Server 0.24.0. Interfaccia nativa di Vincenzo, loghi dei servizi, dimensione del testo, anteprima del menu, regole per le stelle, permessi per i pixel, registro delle aperture, impostazioni OAuth e notifiche raggruppate. Mantenute le correzioni per il tema scuro. A blocco app attivo le azioni dalle notifiche restano disabilitate.
 
-Notifications grouped by mailbox / Notifiche raggruppate per casella.
-
-Yahoo CalDAV, scelta del pixel per ogni invio e regole per le stelle.
-
-Credits: Vincenzo — WebUI and server changes (AGPL-3.0).
+Contributi Android: Vincenzo — AGPL-3.0. Nessun aggiornamento del server oltre la 0.24.0 richiesto.

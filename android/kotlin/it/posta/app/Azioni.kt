@@ -46,6 +46,8 @@ internal object Azioni {
     /** Qualcosa è stato spostato da un'altra parte dell'app: si dice, e si può annullare. */
     fun dopo(s: Schermata, detto: String, undo: List<JSONObject>) { giro++; Schermata.novita(); if (undo.isEmpty()) s.avviso(detto) else s.avviso(detto, s.tr("Annulla")) { annulla(it, undo) } }
 
+    /** Something changed on the server: what is being read now would be old. */
+    fun cambiato() { giro++; Schermata.novita() }
     private fun tipo(t: String) = JSONObject().put("type", t)
     private fun uso(r: Riga) = Posta.uso(r.testa.rif.casella, r.testa.rif.cartella)
     private fun List<Riga>.tutti() = flatMap { r -> r.membri.map { it.rif } }
@@ -73,6 +75,12 @@ internal object Azioni {
         val r = l.first().testa.rif; val casella = Posta.caselle.find { it.id == r.casella } ?: return
         s.scegli(s.tr("Sposta in…"), casella.ordinate().filter { it.apribile && it.percorso != r.cartella && it.uso != "snoozed" }.map { f -> Schermata.Voce(s.nomeCartella(f), icona(f.uso)) { sposta(s, l, f); dopo() } })
     }
+    /** Moves to spam, or back to the inbox. False if the mailbox has no such folder. */
+    fun spam(s: Schermata, l: List<Riga>, si: Boolean): Boolean {
+        val dove = l.map { r -> Posta.caselle.find { it.id == r.testa.rif.casella }?.cartelle?.find { it.uso == if (si) "junk" else "inbox" } ?: return false }
+        l.zip(dove).groupBy({ it.second }, { it.first }).forEach { (f, r) -> sposta(s, r, f) }
+        return true
+    }
     fun icona(uso: String?) = when (uso) { "inbox" -> R.drawable.i_arrivo; "sent" -> R.drawable.i_invia; "drafts" -> R.drawable.i_bozze; "archive" -> R.drawable.i_archivia; "all" -> R.drawable.i_tutte; "junk" -> R.drawable.i_spam; "trash" -> R.drawable.i_elimina; "flagged" -> R.drawable.i_stella; "snoozed" -> R.drawable.i_sveglia; else -> R.drawable.i_cartella }
     /** Il gruppo della posta smart in cui va un mittente. */
     fun scegliGruppo(s: Schermata, chi: Persona, ora: String?) {
@@ -88,7 +96,7 @@ internal object Azioni {
         val spam = casella?.cartelle?.find { it.uso == "junk" }; val arrivo = casella?.cartelle?.find { it.uso == "inbox" }
         val voci = ArrayList<Schermata.Voce>()
         voci += if (r.letta) Schermata.Voce(s.tr("Segna da leggere"), R.drawable.i_non_letto) { letto(s, r, false); s.ridisegna() } else Schermata.Voce(s.tr("Segna letto"), R.drawable.i_letto) { letto(s, r, true); s.ridisegna() }
-        voci += Schermata.Voce(if (r.stella) s.tr("Togli importante") else s.tr("Segna importante"), R.drawable.i_bandiera) { stella(s, r, !r.stella); s.ridisegna() }
+        voci += Schermata.Voce(if (r.stella) s.tr("Togli il contrassegno") else s.tr("Contrassegna"), if (r.stella) R.drawable.i_stella_piena else R.drawable.i_stella, tinta = if (r.stella) s.v.col.stella else 0) { stella(s, r, !r.stella); s.ridisegna() }
         if (uso != "archive") voci += Schermata.Voce(s.tr("Archivia"), R.drawable.i_archivia) { archivia(s, r); dopo() }
         voci += if (uso == "snoozed") Schermata.Voce(s.tr("Riporta ora"), R.drawable.i_arrivo) { riporta(s, r); dopo() } else Schermata.Voce(s.tr("Posticipa"), R.drawable.i_sveglia) { quando(s, s.tr("Posticipa")) { posticipa(s, l, it); dopo() } }
         if (casella != null) voci += Schermata.Voce(s.tr("Sposta in…"), R.drawable.i_sposta) { scegliCartella(s, l, dopo) }

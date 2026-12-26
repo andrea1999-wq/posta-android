@@ -13,13 +13,15 @@ internal class DalSito(private val f: Foglio, private val chi: String, private v
         attesa = null; vista.removeAllViews()
         vista.addView(v.bottone(if (ricollega) s.tr("Ricollega con {0}", nome) else s.tr("Continua con {0}", nome), breve.not(), if (chi == "google") R.drawable.i_google else R.drawable.i_microsoft, fai = ::parti))
         if (errore != null) vista.addView(v.testo(errore, 14, colore = v.col.pericolo).apply { layoutParams = posto(sopra = v.dp(8)) })
-        if (!breve) vista.addView(v.spiega(if (calendari) s.tr("Si apre il sito di Google e ti chiede il permesso per i calendari, separato da quello per la posta. Avvisa che l’app non è verificata perché questo server è privato: «Avanzate», poi «Apri».")
-            else if (chi == "google") s.tr("Si apre il sito di Google: Posta non vede la tua password. Avvisa che l’app non è verificata perché questo server è privato: «Avanzate», poi «Apri». Lascia tutte le spunte.")
+        if (!breve) vista.addView(v.spiega(if (calendari) s.tr("Si apre il sito di Google e ti chiede il permesso per i calendari, separato da quello per la posta.")
+            else if (chi == "google") s.tr("Si apre il sito di Google: Posta non vede la tua password.")
             else s.tr("Si apre il sito di Microsoft: Posta non vede la tua password. Con una casella di lavoro può servire il via libera di chi gestisce l’azienda.")))
+        if (!breve && chi == "google") vista.addView(Accessi.avvisoGoogle(s))
     }
     private fun parti() = s.fai({ Api.ogg(s, "POST", "/api/oauth/$chi/start", dati().apply { if (calendari) put("calendar", true) }) }, { pulsante(Api.spiega(s, it)) }) { r ->
         attesa = r.getString("id"); vista.removeAllViews()
-        vista.addView(v.nota(R.drawable.i_orologio, s.tr("Ti aspetto: finisci l'accesso nella pagina di {0}.", nome) + if (chi == "google") " " + s.tr("Se avvisa che l’app non è verificata: «Avanzate», poi «Apri». Lascia tutte le spunte.") else "", v.bottone(s.tr("Ricomincia"), false, alto = 40) { pulsante(null) }))
+        vista.addView(v.nota(R.drawable.i_orologio, s.tr("Ti aspetto: finisci l'accesso nella pagina di {0}.", nome), v.bottone(s.tr("Ricomincia"), false, alto = 40) { pulsante(null) }))
+        if (chi == "google") vista.addView(Accessi.avvisoGoogle(s))
         s.apriNelBrowser(r.getString("url")); guarda(attesa!!)
     }
     private fun guarda(id: String) { Schermata.FILO.postDelayed({

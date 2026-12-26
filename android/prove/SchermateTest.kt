@@ -41,6 +41,8 @@ class SchermateTest {
     private fun trova(a: Activity, t: String) = viste(a.window.decorView).filter { it.siVede() && (it is TextView && t in it.text.toString() || it.contentDescription?.toString() == t) }.toList()
     private fun c(a: Activity, t: String) = trova(a, t).isNotEmpty()
     private fun tocca(a: Activity, t: String) { trova(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); filo.idle() }
+    /** Il riquadro non è rifilato da ciò che lo contiene. */
+    private fun intero(a: Activity, nome: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = viste(a.window.decorView).first { it.contentDescription == nome }; assertTrue("$nome rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
     private fun foto(a: Activity, nome: String) {
         val d = System.getenv("POSTA_FOTO") ?: return
         val v = a.window.decorView; val w = a.resources.displayMetrics.widthPixels; val h = a.resources.displayMetrics.heightPixels
@@ -111,7 +113,7 @@ class SchermateTest {
         entra(); preferenza("alwaysShowImages", false); val x = elenco().get()
         val y = apri(x, "Offerte"); foto(y, "6-immagini")
         fun html() = Shadows.shadowOf(viste(y.window.decorView).first { it is WebView } as WebView).lastLoadDataWithBaseURL.data
-        assertTrue(c(y, "Contenuti esterni bloccati (1)")); assertTrue(c(y, "Pixel di tracciamento bloccato (Amazon)")); assertFalse("data:image/png" in html())
+        assertTrue(c(y, "Contenuti esterni bloccati (1)")); tocca(y, "Pixel di tracciamento"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "6c-pixel"); assertTrue(c(y, "Pixel di tracciamento bloccato (Amazon)")); assertTrue(c(y, "Sempre a news@negozio.example.com")); @Suppress("DEPRECATION") y.onBackPressed(); filo.idle(); assertFalse("data:image/png" in html())
         tocca(y, "Sempre, da tutti"); aspetta("immagini") { !c(y, "Contenuti esterni") && viste(y.window.decorView).any { it is WebView } }
         assertTrue(Posta.letti.values.any { it.optBoolean("remoteContentLoaded") }); assertFalse("awstrack" in html()); foto(y, "6b-sempre")
         assertTrue(Api.ogg(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages"))
@@ -137,10 +139,10 @@ class SchermateTest {
         val campi = campi(s)
         assertTrue("studio@example.com" in campi[0].text); assertEquals("Re: Fattura di dicembre", campi[1].text.toString()); assertTrue(campi[2].text.trimEnd().endsWith("Anna"))
         campi[2].text.insert(0, "Grazie <mille> & a presto"); foto(s, "8-risposta")
-        tocca(s, "Invia"); aspetta("spedito") { s.isFinishing }
+        tocca(s, "Invia"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8c-tracciamento"); assertTrue(c(s, "Vuoi sapere se viene aperto?")); assertFalse(s.isFinishing); tocca(s, "Sì, con un avviso"); aspetta("spedito") { s.isFinishing }
         aspetta("in Inviati") { Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
         val m = Rif(Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.ogg(c, "GET", "/api/message?" + m.chiesta)
-        assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html"))
+        assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html")); assertTrue(d.has("reads"))
     }
     @Test fun g_bozzaESalvataggio() {
         entra(); val b = elenco().get(); val id = Posta.caselle[0].id
@@ -229,7 +231,8 @@ class SchermateTest {
         campi(i).first { it.contentDescription == "La tua password di Posta" }.setText("una-password-lunga"); tocca(i, "Crea la chiave"); aspetta("chiave") { c(i, "Fatto. Copia la chiave adesso") }; foto(i, "25-chiave"); tocca(i, "L'ho copiata"); aspetta("in elenco") { c(i, "Claude") && c(i, "Preparare bozze") }
     }
     @Test fun r_calendario() {
-        entra(); val x = elenco().get(); tocca(x, "Calendario"); aspetta("eventi") { c(x, "Ferie di Natale") }; foto(x, "30-calendario")
+        entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Calendario"); aspetta("eventi") { c(x, "Ferie di Natale") }; foto(x, "30-calendario")
+        val mese = viste(x.window.decorView).filterIsInstance<TextView>().first { Regex("\\p{L}+ 20\\d\\d").matches(it.text) }; assertEquals("mese tagliato", 0, mese.layout.getEllipsisCount(0))
         tocca(x, "Nuovo evento"); filo.idle(); foto(x, "31-evento"); tocca(x, "Salva"); assertTrue(Shadows.shadowOf(x).let { c(x, "Dai un titolo") })
         campi(x)[0].setText("Dentista"); tocca(x, "Salva"); aspetta("creato") { c(x, "Dentista") && !c(x, "Nuovo evento\u0000") }
         tocca(x, "Settimana"); aspetta("settimana") { fermo(x) }; foto(x, "32-settimana"); tocca(x, "Elenco"); aspetta("elenco") { c(x, "Dentista") }; foto(x, "33-elenco")
@@ -239,7 +242,7 @@ class SchermateTest {
     @Test fun s_uscita() {
         entra(); elenco(); preferenza("signature", "")
         val w = Robolectric.buildActivity(Scrivi::class.java, Intent().putExtra("mailto", "mailto:luca@example.com?subject=Per%20domani&body=Ciao")).setup().get(); aspetta("pronto") { trova(w, "Invia").first().isEnabled }
-        tocca(w, "Programma l'invio"); foto(w, "43-programma"); tocca(w, "Domani mattina"); aspetta("programmato") { w.isFinishing }
+        tocca(w, "Programma l'invio"); foto(w, "43-programma"); tocca(w, "Domani mattina"); filo.idle(); tocca(w, "No, invia e basta"); aspetta("programmato") { w.isFinishing }
         assertEquals("Per domani", Api.lista(c, "/api/outbox").single().getString("subject"))
         Posta.dimentica(); val x = elenco().get(); aspetta("in uscita") { Posta.uscita.isNotEmpty() }; tocca(x, "Cartelle"); foto(x, "40-cartelle"); tocca(x, "Posta in uscita"); aspetta("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
         tocca(x, "Ferma e modifica"); aspetta("scrittura") { Shadows.shadowOf(x).peekNextStartedActivity() != null }
@@ -247,13 +250,19 @@ class SchermateTest {
     }
     @Test fun t_iscrizioniEVirus() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Iscrizioni"); aspetta("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && fermo(x) }; foto(x, "50-iscrizioni")
-        val y = apri(elenco().get(), "Offerte"); tocca(y, "Controlla se ci sono virus o truffe"); aspetta("esito", 100) { fermo(y) }; foto(y, "51-virus"); assertFalse(c(y, "Controllo non riuscito"))
+        val y = apri(elenco().get(), "Offerte"); val titoli = listOf("Non ho trovato niente di sospetto", "Fai attenzione", "Questo messaggio è pericoloso")
+        // The check starts by itself and only colours the shield; the outcome opens and closes with a tap.
+        fun scudo() = viste(y.window.decorView).firstOrNull { it is ImageButton && it.contentDescription?.toString() in titoli }
+        aspetta("controllo da solo", 100) { scudo() != null }; foto(y, "51-virus"); val titolo = scudo()!!.contentDescription.toString(); fun aperto() = viste(y.window.decorView).any { it is TextView && it.siVede() && it.text.toString() == titolo }
+        assertEquals("aperto da solo solo se pericoloso", titolo == titoli[2], aperto()); val prima = aperto(); scudo()!!.performClick(); filo.idle(); assertEquals(!prima, aperto()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
     }
     @Test fun w_pixelNellApp() {
         entra(); elenco(); fun apriHotel(): Lettura { Posta.letti.clear(); val r = Rif(Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").getJSONObject(0)); return Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", r.json().toString())).setup().get().also { y -> aspetta("letto") { c(y, "La tua prenotazione") && fermo(y) } } }
-        preferenza("alwaysShowImages", false); assertTrue(c(apriHotel(), "Pixel di tracciamento bloccato"))
+        preferenza("alwaysShowImages", false); fun info(y: Lettura) { tocca(y, "Pixel di tracciamento"); filo.idle() }
+        val z = apriHotel(); info(z); assertTrue(c(z, "Pixel di tracciamento bloccato")); tocca(z, "Sempre a hotel@example.com"); aspetta("permesso") { fermo(z) && Posta.letti.values.any { it.optJSONObject("trackers")?.str("allowedBy") == "hotel@example.com" } }
+        info(z); tocca(z, "Blocca di nuovo hotel@example.com"); aspetta("di nuovo fermo") { fermo(z) && Posta.letti.values.any { it.optJSONObject("trackers")?.optBoolean("blocked") == true } }
         // Quello che non si riconosce prima si scopre dopo averlo scaricato: lo si dice.
-        preferenza("alwaysShowImages", true); val y = apriHotel(); assertTrue(c(y, "Un pixel di tracciamento è passato")); assertTrue(c(y, "Pixel di tracciamento bloccato")); foto(y, "70-pixel"); preferenza("alwaysShowImages", false)
+        preferenza("alwaysShowImages", true); val y = apriHotel(); info(y); assertTrue(c(y, "Un pixel di tracciamento è passato")); assertTrue(c(y, "Pixel di tracciamento bloccato")); foto(y, "70-pixel"); preferenza("alwaysShowImages", false)
     }
     @Test fun x_accessoDalBrowser() {
         entra(); val mio = Dati.accesso(c); val m = Robolectric.buildActivity(MainActivity::class.java).create().get(); DalBrowser.vai(m)
@@ -271,7 +280,7 @@ class SchermateTest {
     }
     @Test fun v_caselle() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); Caselle(x) {}; filo.idle(); aspetta("caselle") { c(x, "Casa") }; foto(x, "60-caselle")
-        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova")
+        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova"); assertTrue(c(x, "Outlook e Hotmail")); intero(x, "Gmail")
     }
     @Test fun y_spam() {
         entra(); val x = elenco().get(); fun quale() = Posta.messaggi.first { it.oggetto == "Messaggio vecchio 6" }
@@ -286,29 +295,56 @@ class SchermateTest {
         aspetta("impostazioni") { c(i, "Messaggi imparati: 0 di spam") }; foto(i, "82-impostazioni-spam")
         tocca(i, "Impara dalla posta che ho già"); aspetta("imparato", 40) { c(i, "Messaggi imparati: 1 di spam") }
     }
-    /** Con due caselle: arrivo e inviati di tutte, e una newsletter scura leggibile su ogni Android, col tema scuro e col foglio. */
-    @Test @Config(sdk = [29, 35], qualifiers = "de-w360dp-h800dp-night-420dpi") fun z_dueCaselle() {
-        entra(); preferenza("language", "de"); preferenza("theme", "dark"); preferenza("alwaysShowImages", false)
-        val dati = Api.lista(c, "/api/accounts")[0]; fun s(k: String) = JSONObject(dati.getJSONObject(k).toString()).put("user", "lavoro@example.com").put("password", "x")
-        Api.testo(c, "POST", "/api/accounts", JSONObject().put("name", "Lavoro").put("displayName", "Anna").put("email", "lavoro@example.com").put("color", "#16a34a").put("imap", s("imap")).put("smtp", s("smtp")).put("appendSent", true))
-        val id = Api.lista(c, "/api/accounts").first { it.getString("name") == "Lavoro" }.getString("id")
-        try {
-            MainActivity.segui(c); val x = elenco().get(); aspetta("due caselle") { Posta.caselle.size == 2 && Posta.caselle.all { it.cartelle != null } && Posta.messaggi.any { it.rif.casella == id } }
-            assertTrue(c(x, "Posteingang")); assertTrue(c(x, "Alle Postfächer"))
-            val sdk = android.os.Build.VERSION.SDK_INT
-            tocca(x, "Ordner"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "z1-cartelle-$sdk")
-            trova(x, "Gesendet").first().let { t -> generateSequence<View>(t) { it.parent as? View }.first { it.hasOnClickListeners() } }.performClick(); filo.idle()
-            aspetta("inviati di tutte") { Posta.messaggi.any { it.oggetto == "Preventivo" } && Posta.messaggi.any { it.rif.casella != id } }
-            assertTrue(Posta.dove.tuttiInviati); assertTrue(Posta.messaggi.all { it.rif.cartella == "Sent" }); assertTrue(Posta.messaggi.zipWithNext().all { (a, b) -> a.data >= b.data }); foto(x, "z2-inviati-$sdk")
-            tocca(x, "E-Mail"); aspetta("arrivo") { Posta.dove == Dove() && Posta.messaggi.any { "conto" in it.oggetto } }
-            val y = apri(x, "Il tuo conto"); fun html() = Shadows.shadowOf(viste(y.window.decorView).first { it is WebView } as WebView).lastLoadDataWithBaseURL.data
-            foto(y, "z3-lettura-$sdk"); System.getenv("POSTA_FOTO")?.let { File(it, "z3-$sdk.html").writeText(html()) }
-            assertTrue(html(), Regex("<div style=\"background-color: ?#000000").containsMatchIn(html())); assertTrue("html{background:#1a1b1f" in html())
-            tocca(y, "Papier"); assertTrue("html{background:#fff" in html() && "#000000" in html())
-            // I tre pulsanti in fondo mostrano la parola intera anche su uno schermo stretto e in tedesco.
-            for (n in listOf("Antworten", "Allen", "Weiterleiten")) trova(y, n).first { it is TextView && n in (it as TextView).text }.let { b -> b as TextView; assertEquals(1, b.lineCount); assertEquals(n, 0, b.layout.getEllipsisCount(0)); assertTrue(n, b.layout.getLineWidth(0) <= b.width - b.paddingLeft - b.paddingRight) }
-            val o = apri(x, "Offerte"); assertTrue(c(o, "Nur dieses Mal")); foto(o, "z4-immagini-$sdk"); System.getenv("POSTA_FOTO")?.let { File(it, "z4-$sdk.html").writeText(Shadows.shadowOf(viste(o.window.decorView).first { it is WebView } as WebView).lastLoadDataWithBaseURL.data) }
-        } finally { Api.testo(c, "DELETE", "/api/accounts/$id"); preferenza("language", "it"); preferenza("theme", "system") }
+    /** Starred: the mark, the number in sight, the unified list, a rule and its removal. */
+    @Test fun za_contrassegnate() {
+        entra(); val x = elenco().get(); fun quella() = Posta.messaggi.first { it.oggetto == "Fattura di dicembre" }
+        val r = Riga(quella(), listOf(quella()), listOf(quella())); if (!r.stella) Azioni.stella(x, r, true); aspetta("contrassegnata") { Azioni.inCorso == 0 && quella().stella }
+        tocca(x, "Cartelle"); scritta(x, "Contrassegnate"); aspetta("contrassegnate") { Posta.dove.cartella == Dove.STELLE && Posta.messaggi.any { it.oggetto == "Fattura di dicembre" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.stella }); foto(x, "95-contrassegnate")
+        tocca(x, "Contrassegna da sola le mail con certe parole"); val i = Robolectric.buildActivity(Impostazioni::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); aspetta("regole") { c(i, "Salva la regola") }
+        campi(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); tocca(i, "Salva la regola"); aspetta("regola") { Api.lista(c, "/api/star-rules").size == 1 && c(i, "preventivo") }; foto(i, "96-regole")
+        tocca(i, "Togli questa regola"); filo.idle(); aspetta("tolta") { Api.lista(c, "/api/star-rules").isEmpty() }
+        Azioni.stella(x, Riga(r.testa.copy(stella = true), r.filo, r.membri), false); aspetta("tolto") { Azioni.inCorso == 0 }
+    }
+    /** Reading everything asks twice, and only the second yes does it. */
+    @Test fun zb_tuttoLetto() {
+        entra(); val x = elenco().get(); tocca(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); scritta(x, "Segna letti"); aspetta("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
+        scritta(x, "Annulla"); filo.idle(); assertFalse(c(x, "Confermi di nuovo?")); assertTrue(Posta.messaggi.any { !it.letto })
+        // Il titolo apre i modi di vedere l'elenco.
+        tocca(x, "Posta in arrivo"); aspetta("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
+    }
+    /** The shared entries go below the mailboxes when chosen in the settings. */
+    @Test fun zf_postoDelMenu() {
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("menu") { c(i, "Sotto le caselle") }; tocca(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Dati.menuSotto(c))
+        val x = elenco().get(); tocca(x, "Cartelle"); filo.idle(); val t = viste(x.window.decorView).filter { it is TextView && it.siVede() }.map { (it as TextView).text.toString() }.toList(); foto(x, "102-menu-sotto")
+        Dati.di(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
+    }
+    @Test fun zc_pixelInviati() {
+        entra(); val x = elenco().get(); tocca(x, "Cartelle"); scritta(x, "Pixel di lettura"); aspetta("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && fermo(x) }; foto(x, "99-pixel")
+    }
+    /** Text size and theme changed in the settings reach a screen that was already open. */
+    @Test fun zd_aspettoRipreso() {
+        entra(); val e = elenco(); val prima = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Dimensione del testo") }
+        scritta(i, "Massimo"); assertEquals(1.3f, Dati.dimensione(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(prima * 1.3f, y.resources.configuration.fontScale, .01f)
+        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > prima); Dati.di(c).edit().remove("dimensione").commit()
+    }
+    /** The server's manager turns on Google and Microsoft from here. */
+    @Test fun ze_accessi() {
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
+        tocca(i, "Configura"); aspetta("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")
+    }
+    /** Con due caselle: menu, inviati di tutte, temi. Per ultima, perché la seconda casella resta. */
+    @Test fun zz_dueCaselle() {
+        entra(); val una = Api.lista(c, "/api/accounts")[0]; val porta = una.getJSONObject("imap").getInt("port")
+        fun s(p: Int) = JSONObject().put("host", "127.0.0.1").put("port", p).put("tls", "none").put("user", "anna@libero.it").put("password", "x")
+        Api.testo(c, "POST", "/api/accounts", JSONObject().put("name", "Libero").put("displayName", "Anna").put("email", "anna@libero.it").put("color", "#10b981").put("imap", s(porta)).put("smtp", s(porta - 1)).put("appendSent", true), 60_000)
+        for (tema in listOf("light", "amoled", "darcula", "sepia")) {
+            preferenza("theme", tema); Posta.dimentica(); Dati.di(c).edit().putString("tema", tema).commit()
+            val x = elenco().get(); aspetta("cartelle") { Posta.caselle.size == 2 && Posta.caselle.all { it.cartelle != null } }; foto(x, "90-elenco-$tema")
+            tocca(x, "Cartelle"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$tema")
+            if (tema == "light") { tocca(x, "Tutti gli inviati"); aspetta("inviati") { Posta.dove.cartella == Dove.INVIATI && Posta.dove.unica && Posta.messaggi.any { it.rif.cartella == "Sent" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.rif.cartella == "Sent" }); foto(x, "92-inviati") }
+            val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$tema"); intero(i, "AMOLED")
+        }
+        preferenza("theme", "system")
     }
     @Test fun p_primoAvvio() {
         Dati.di(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()

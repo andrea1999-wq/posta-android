@@ -36,6 +36,7 @@
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Resta collegata al server di posta dell'utente per avvisarlo dei messaggi nuovi" />
     </service>
     <receiver android:name=".Aggiorna" android:exported="false" />
+    <receiver android:name=".AzioneAvviso" android:exported="false" />
     <receiver android:name=".Riavvio" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
     </receiver>

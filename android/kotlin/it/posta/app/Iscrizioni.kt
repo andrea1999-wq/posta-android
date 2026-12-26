@@ -25,8 +25,8 @@ internal class Iscrizioni(private val s: Schermata, private val vedi: (casella: 
 
     private fun disegna() {
         f.svuota(); val c = f.corpo; val caselle = dati?.optJSONArray("mailboxes").oggetti()
-        c.addView(v.spiega(s.tr("Newsletter e liste nella posta in arrivo. Il cestino prende solo quelle: ordini, ricevute e altre mail dello stesso mittente restano, se non sono state mandate come lista.")).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
-        val lette = caselle.filter { it.optBoolean("scanning") }; val totale = lette.sumOf { it.optInt("total") }
+        c.addView(v.spiega(s.tr("Newsletter e liste nella posta in arrivo di chi ti ha scritto negli ultimi 12 mesi. Il cestino prende solo quelle: ordini, ricevute e altre mail dello stesso mittente restano, se non sono state mandate come lista.")).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
+        val lette = caselle.filter { it.optBoolean("scanning") && !it.optBoolean("complete") }; val totale = lette.sumOf { it.optInt("total") }
         val leggo = lette.isNotEmpty() || dati == null && errore == null
         if (leggo) c.addView(v.fila(v.aspetta().apply { layoutParams = posto(v.dp(20), v.dp(20)) }, v.testo(if (totale > 0) s.tr("Leggo la posta in arrivo: {0} di {1}…", num(lette.sumOf { it.optInt("scanned") }), num(totale)) else s.tr("Leggo la posta in arrivo…"), 14, colore = v.col.testo2).apply { setPadding(v.dp(11), 0, 0, 0) }).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(12)) })
         fun riga(t: String, rosso: Boolean) = c.addView(v.testo(t, 14, colore = if (rosso) v.col.pericolo else v.col.tenue).apply { layoutParams = posto(lato = v.dp(8), sotto = v.dp(10)) })

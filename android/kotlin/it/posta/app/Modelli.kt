@@ -85,17 +85,24 @@ internal class Casella(/** Così com'è sul server, per modificarla. */ val dati
     val id: String = dati.getString("id"); val nome: String = dati.optString("name"); val email: String = dati.optString("email"); var cartelle: List<Cartella>? = null; var errore: String? = null
     val colore = try { android.graphics.Color.parseColor(dati.optString("color")) } catch (e: IllegalArgumentException) { Vista.BLU }
     fun ordinate() = cartelle.orEmpty().sortedBy { ORDINE.indexOf(it.uso).let { n -> if (n < 0) 99 else n } }
-    val daLeggere get() = cartelle.orEmpty().find { it.uso == "inbox" }?.nonLetti ?: 0
+    val daLeggere get() = daLeggere("inbox")
+    fun daLeggere(uso: String) = cartelle.orEmpty().find { it.uso == uso }?.nonLetti ?: 0
     private companion object { val ORDINE = listOf("inbox", "snoozed", "drafts", "sent", "archive", "junk", "trash") }
 }
 
-/** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte, o quella inviata se la cartella è INVIATI. */
+/** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte, o una delle cartelle di tutte insieme (UNICHE). */
 internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false) {
-    val unificata get() = if (casella == null) when (cartella) {
-        INVIATI -> "sent"; "\\Trash" -> "trash"; "\\Junk" -> "junk"; "\\Flagged" -> "flagged"; else -> null
-    } else null
-    val tuttiInviati get() = casella == null && cartella == INVIATI
-    companion object { /** Il server la riconosce: ogni casella ha la sua. */ const val INVIATI = "\\Sent" }
+    /** A folder of all mailboxes together: sent, spam, trash or starred. */
+    val unica get() = casella == null && cartella in UNICHE
+    val uso get() = if (casella == null) (UNICHE[cartella]?.first ?: "inbox") else Posta.uso(casella, cartella)
+    companion object {
+        /** As in web/src/routing.ts: each mailbox has its own name for the folder. */
+        const val INVIATI = "\\Sent"; const val SPAM = "\\Junk"; const val CESTINO = "\\Trash"
+        /** The starred messages of every folder: here each message has its own. */
+        const val STELLE = "\\Flagged"
+        /** What each one is for, and its address in the web page. */
+        val UNICHE = mapOf(INVIATI to ("sent" to "sent"), SPAM to ("junk" to "spam"), CESTINO to ("trash" to "trash"), STELLE to ("flagged" to "starred"))
+    }
 }
 
 /** La posta tenuta in memoria finché vive l'app: mai su disco. */
@@ -104,6 +111,10 @@ internal object Posta {
     var caselle: List<Casella> = emptyList()
     /** La posta che deve ancora partire. */
     var uscita: List<JSONObject> = emptyList()
+    /** Starred messages still to read. */
+    var stelle = 0
+    /** False with a server that doesn't have the newer lists yet (starred, spam and trash of all mailboxes, pixels). */
+    var recente = true
     var dove = Dove()
     var messaggi: List<Messaggio> = emptyList()
     var altri: List<Messaggio> = emptyList()
@@ -121,6 +132,6 @@ internal object Posta {
     val accessi: List<String> get() = io?.optJSONArray("oauth").stringhe()
     fun mio(indirizzo: String) = caselle.any { it.email.equals(indirizzo, true) }
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
-    fun dimentica() { io = null; Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); svuota(Dove()) }
+    fun dimentica() { io = null; Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }

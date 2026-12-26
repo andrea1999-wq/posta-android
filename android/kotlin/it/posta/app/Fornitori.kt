@@ -12,12 +12,16 @@ internal class Fornitore(
 
 /** Gli stessi di FORNITORI in web/src/accountForm.ts: Prove.kt controlla che restino uguali. */
 internal object Fornitori {
+    /** Yahoo's addresses in every country where it still gives them. */
+    val YAHOO = listOf("yahoo.com", "yahoo.it", "yahoo.de", "yahoo.fr", "yahoo.es", "yahoo.co.uk", "ymail.com", "rocketmail.com", "myyahoo.com") +
+        listOf("at", "be", "ca", "cz", "dk", "fi", "gr", "hu", "ie", "in", "nl", "no", "pl", "pt", "ro", "se").map { "yahoo.$it" } + listOf("id", "in", "nz", "th", "za").map { "yahoo.co.$it" } +
+        listOf("ar", "au", "br", "hk", "mx", "ph", "sg", "tr", "tw", "vn").map { "yahoo.com.$it" }
     fun tutti(s: (String) -> String) = listOf(
         Fornitore("gmail", "Gmail", listOf("gmail.com", "googlemail.com"), Server("imap.gmail.com", 993, "tls"), Server("smtp.gmail.com", 465, "tls"), primo = true, perApp = true, sito = "google", nota = s("Serve una “password per le app”, con la verifica in due passaggi di Google attiva. Quella normale non funziona."), link = "https://myaccount.google.com/apppasswords"),
         Fornitore("outlook", s("Outlook e Hotmail"), listOf("outlook.com", "outlook.it", "outlook.de", "outlook.fr", "outlook.es", "hotmail.com", "hotmail.it", "hotmail.de", "hotmail.fr", "hotmail.es", "hotmail.co.uk", "live.com", "live.it", "live.de", "live.fr", "msn.com"), null, null, primo = true, sito = "microsoft"),
         Fornitore("m365", "Microsoft 365", emptyList(), null, null, primo = true, sito = "microsoft"),
         Fornitore("icloud", "iCloud", listOf("icloud.com", "me.com", "mac.com"), Server("imap.mail.me.com", 993, "tls"), Server("smtp.mail.me.com", 587, "starttls"), copia = true, primo = true, perApp = true, nota = s("Serve una password specifica per le app."), link = "https://account.apple.com"),
-        Fornitore("yahoo", "Yahoo", listOf("yahoo.com", "yahoo.it", "yahoo.de", "yahoo.fr", "yahoo.es", "yahoo.co.uk", "ymail.com", "rocketmail.com"), Server("imap.mail.yahoo.com", 993, "tls"), Server("smtp.mail.yahoo.com", 465, "tls"), copia = true, primo = true, perApp = true, nota = s("Serve una password per le app."), link = "https://login.yahoo.com/account/security"),
+        Fornitore("yahoo", "Yahoo", YAHOO, Server("imap.mail.yahoo.com", 993, "tls"), Server("smtp.mail.yahoo.com", 465, "tls"), copia = true, primo = true, perApp = true, nota = s("Serve una password per le app."), link = "https://login.yahoo.com/account/security"),
         Fornitore("libero", "Libero", listOf("libero.it", "iol.it", "inwind.it", "blu.it"), Server("imapmail.libero.it", 993, "tls"), Server("smtp.libero.it", 465, "tls"), copia = true, primo = true, nota = s("Con la verifica in due passaggi attiva serve una password specifica per le app.")),
         Fornitore("aruba", "Aruba", emptyList(), Server("imaps.aruba.it", 993, "tls"), Server("smtps.aruba.it", 465, "tls"), copia = true, primo = true, nota = s("Per le caselle dei domini Aruba. La PEC ha un altro server: è nell’elenco.")),
         Fornitore("infomaniak", "Infomaniak", listOf("ik.me", "ikmail.com", "etik.com"), Server("mail.infomaniak.com", 993, "tls"), Server("mail.infomaniak.com", 465, "tls"), copia = true, primo = true),
@@ -43,7 +47,7 @@ internal object Fornitori {
         Fornitore("zohocom", s("Zoho (Stati Uniti)"), listOf("zohomail.com", "zoho.com"), Server("imap.zoho.com", 993, "tls"), Server("smtp.zoho.com", 465, "tls"), nota = s("Prima va acceso l’accesso IMAP nelle impostazioni della casella, sul sito.")),
     )
     /** Come si possono usare qui: senza l'accesso dal sito resta la password, se c'è. */
-    fun qui(s: Schermata): List<Fornitore> = tutti { s.tr(it) }.map { f -> if (f.sito == null || f.sito in Posta.accessi) f else Fornitore(f.id, f.nome, f.domini, f.imap, f.smtp, f.copia, f.primo && f.imap != null, f.senzaDominio, f.perApp, null, f.nota, f.link,
+    fun qui(s: Schermata): List<Fornitore> = tutti { s.tr(it) }.map { f -> if (f.sito == null || f.sito in Posta.accessi) f else Fornitore(f.id, f.nome, f.domini, f.imap, f.smtp, f.copia, f.primo, f.senzaDominio, f.perApp, null, f.nota, f.link,
         if (f.imap != null) f.chiuso else s.tr("{0} fa entrare solo dal sito di {1}, e su questo server non è ancora possibile.", f.nome, DalSito.NOMI.getValue(f.sito))) }
     fun di(l: List<Fornitore>, email: String) = email.substringAfter('@', "").trim().lowercase().let { d -> l.find { d in it.domini } }
     /** Il servizio che usa questo server: lo si riconosce anche dietro un dominio proprio. */

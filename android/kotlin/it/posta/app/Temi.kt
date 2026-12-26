@@ -1,0 +1,21 @@
+package it.posta.app
+
+/** Un tema: parte dal chiaro o dallo scuro di Colori e ne cambia solo i colori elencati. */
+internal class Tema(val nome: String, val notte: Boolean, val colori: Map<String, Long> = emptyMap())
+
+/** Gli stessi temi di web/src/temi.ts, con i colori di [data-tema] in web/src/styles.css. "system" segue il telefono e non è qui. */
+internal object Temi {
+    val TUTTI = linkedMapOf(
+        "light" to Tema("Chiaro", false),
+        "white" to Tema("Bianco", false, mapOf("fondo" to 0xFFFFFFFF, "superficie" to 0xFFFFFFFF, "superficie2" to 0xFFF6F6F8, "bordo" to 0xFFECECF0, "foglioGrigio" to 0xFFFFFFFF, "foglio" to 0xFFFFFFFF, "vetro" to 0xFFFFFFFF)),
+        "sepia" to Tema("Seppia", false, mapOf("fondo" to 0xFFEFE6D3, "superficie" to 0xFFFBF5E6, "superficie2" to 0xFFF3EAD6, "bordo" to 0xFFE4D8BE, "bordoForte" to 0xFFCBBB98, "testo" to 0xFF33291A, "testo2" to 0xFF57482F, "tenue" to 0xFF75654A, "accento" to 0xFF8A5A1C, "persona" to 0xFF8A5A1C, "pieno" to 0xFF8A5A1C, "foglioGrigio" to 0xFFEFE6D3, "foglio" to 0xFFFBF5E6, "vetro" to 0xFFFBF5E6)),
+        "dark" to Tema("Scuro", true),
+        "amoled" to Tema("AMOLED", true, mapOf("fondo" to 0xFF000000, "superficie" to 0xFF000000, "superficie2" to 0xFF121214, "bordo" to 0xFF1F2024, "bordoForte" to 0xFF3A3C44, "foglioGrigio" to 0xFF000000, "foglio" to 0xFF121214, "vetro" to 0xFF121214)),
+        "gray" to Tema("Grigio scuro", true, mapOf("fondo" to 0xFF1B1B1F, "superficie" to 0xFF1B1B1F, "superficie2" to 0xFF26262B, "bordo" to 0xFF303036, "bordoForte" to 0xFF494951, "testo" to 0xFFE4E2E6, "testo2" to 0xFFC7C6CA, "tenue" to 0xFF929096, "accento" to 0xFFA8C7FA, "pieno" to 0xFF0B4A9E, "foglioGrigio" to 0xFF1B1B1F, "foglio" to 0xFF26262B, "vetro" to 0xFF26262B)),
+        "darcula" to Tema("Darcula", true, mapOf("fondo" to 0xFF2B2B2B, "superficie" to 0xFF313335, "superficie2" to 0xFF3C3F41, "bordo" to 0xFF434648, "bordoForte" to 0xFF5E6163, "testo" to 0xFFD6DADE, "testo2" to 0xFFBBC0C5, "tenue" to 0xFF9A9FA4, "accento" to 0xFF6EA6DD, "pieno" to 0xFF365880, "persona" to 0xFF6EA6DD, "notifica" to 0xFFD78B4A, "giornale" to 0xFFB294BB, "stella" to 0xFFFFC66D, "pericolo" to 0xFFFF7B72, "successo" to 0xFF7FAE68, "foglioGrigio" to 0xFF2B2B2B, "foglio" to 0xFF3C3F41, "vetro" to 0xFF3C3F41)),
+        "dracula" to Tema("Dracula", true, mapOf("fondo" to 0xFF21222C, "superficie" to 0xFF282A36, "superficie2" to 0xFF343746, "bordo" to 0xFF3B3E50, "bordoForte" to 0xFF565A75, "testo" to 0xFFF8F8F2, "testo2" to 0xFFD3D4DC, "tenue" to 0xFF9EA4C4, "accento" to 0xFFBD93F9, "pieno" to 0xFF6B4BB5, "persona" to 0xFFBD93F9, "notifica" to 0xFFFFB86C, "giornale" to 0xFFFF79C6, "stella" to 0xFFF1FA8C, "pericolo" to 0xFFFF7777, "successo" to 0xFF50FA7B, "foglioGrigio" to 0xFF21222C, "foglio" to 0xFF343746, "vetro" to 0xFF343746)),
+        "nord" to Tema("Nord", true, mapOf("fondo" to 0xFF272C36, "superficie" to 0xFF2E3440, "superficie2" to 0xFF3B4252, "bordo" to 0xFF414959, "bordoForte" to 0xFF5C667B, "testo" to 0xFFECEFF4, "testo2" to 0xFFD8DEE9, "tenue" to 0xFFA3ADC0, "accento" to 0xFF88C0D0, "pieno" to 0xFF476A94, "persona" to 0xFF88C0D0, "notifica" to 0xFFDD9A80, "giornale" to 0xFFC5A0BE, "stella" to 0xFFEBCB8B, "pericolo" to 0xFFE88A93, "successo" to 0xFFA3BE8C, "foglioGrigio" to 0xFF272C36, "foglio" to 0xFF3B4252, "vetro" to 0xFF3B4252)),
+    )
+    /** Scuro o chiaro; null se decide il telefono. */
+    fun notte(tema: String?) = TUTTI[tema]?.notte
+}

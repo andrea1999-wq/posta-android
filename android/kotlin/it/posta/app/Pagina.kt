@@ -17,6 +17,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; cacheMode = WebSettings.LOAD_NO_CACHE
+            textZoom = (textZoom * Dati.dimensione(c)).toInt()
             useWideViewPort = true; loadWithOverviewMode = true; builtInZoomControls = true; displayZoomControls = false
             // Al buio i colori li adatta Scuro, uguale su ogni telefono: il sistema non deve rimetterci mano.
             if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = false else @Suppress("DEPRECATION") { forceDark = WebSettings.FORCE_DARK_OFF }
@@ -36,6 +37,8 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
     }
 
     companion object {
+        /** Senza la riga che annuncia il pixel di lettura. */
+        fun senzaAvviso(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
         fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
