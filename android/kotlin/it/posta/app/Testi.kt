@@ -3,7 +3,7 @@ package it.posta.app
 import android.content.Context
 import android.os.LocaleList
 
-/** Le lingue dell'app. L'italiano sta nel codice e fa da chiave; android/prove/Prove.kt controlla che non manchi niente. */
+/** Le lingue dell'app. L'italiano sta nel codice e fa da chiave; android/tests/Prove.kt controlla che non manchi niente. */
 internal object Testi {
     private val LINGUE = listOf("it", "en", "de")
     private val PER_CHIAVE: Map<String, List<String>> by lazy { TUTTI.associateBy { it[0] } }

@@ -1,5 +1,5 @@
 // Un server di Posta di prova, con mail finte e un certificato fatto in casa, per aprire davvero le schermate dell'app.
-// Servono POSTA_BIN, JAVA e GREENMAIL_JAR come per le prove del server. Uso: node android/prove/server.mjs CARTELLA PORTA
+// Servono POSTA_BIN, JAVA e GREENMAIL_JAR come per le prove del server. Uso: node android/tests/server.mjs CARTELLA PORTA
 import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'

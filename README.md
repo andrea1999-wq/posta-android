@@ -19,7 +19,7 @@ On Linux, with Node, `python3`, a JDK 21 (`JAVA_HOME`) and the Android SDK (`AND
 the JDK is only needed on the PC, because the Kotlin compiler and the Android tools run on it.
 
     scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
-    android/prove/prova.sh         # tests that don't need a phone
+    android/tests/test.sh         # tests that don't need a phone
     node scripts/android.mjs       # uscita/Posta-….apk
 
 On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
@@ -59,7 +59,7 @@ Su Linux, con Node, `python3`, un JDK 21 (`JAVA_HOME`) e l'SDK di Android (`ANDR
 il JDK serve solo sul PC, perché ci girano sopra il compilatore Kotlin e gli strumenti di Android.
 
     scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
-    android/prove/prova.sh         # prove che non vogliono un telefono
+    android/tests/test.sh         # prove che non vogliono un telefono
     node scripts/android.mjs       # uscita/Posta-….apk
 
 Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila

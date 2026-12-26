@@ -21,7 +21,7 @@ import org.robolectric.*
 import org.robolectric.annotation.*
 import org.robolectric.shadows.*
 
-/** Le schermate vere, collegate al server di prova (android/prove/server.mjs). POSTA_FOTO: dove lasciare le immagini. */
+/** Le schermate vere, collegate al server di prova (android/tests/server.mjs). POSTA_FOTO: dove lasciare le immagini. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "it-w400dp-h860dp-420dpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

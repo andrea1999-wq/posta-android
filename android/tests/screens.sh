@@ -1,6 +1,6 @@
 #!/bin/bash
-# Apre le schermate vere dell'app sul PC (Robolectric) contro un server già acceso con android/prove/server.mjs.
-# Uso: POSTA_SERVER=https://127.0.0.1:18443 [POSTA_FOTO=cartella] android/prove/schermate.sh
+# Apre le schermate vere dell'app sul PC (Robolectric) contro un server già acceso con android/tests/server.mjs.
+# Uso: POSTA_SERVER=https://127.0.0.1:18443 [POSTA_FOTO=cartella] android/tests/screens.sh
 # In POSTA_ANDROID/robolectric: lista.txt (i jar di Robolectric e JUnit) e jar/ (gli android-all-instrumented).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -10,7 +10,7 @@ T=${POSTA_ANDROID:-${POSTA_STRUMENTI:-../posta-strumenti}/android}; T=$(cd "$T" 
 echo 'package it.posta.app; final class Canale { static final String BASE = "", FIRMA = ""; }' > "$O/gen/Canale.java"
 "$T/jdk/bin/javac" -nowarn -Xlint:-options -encoding UTF-8 -cp "$T/android.jar" -d "$O/classi" "$O/gen/it/posta/app/R.java" "$O/gen/Canale.java"
 R=$(paste -sd: "$T/robolectric/lista.txt")
-"$T/jdk/bin/java" -Xmx1500m -cp "$T/kotlinc/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-jdk -no-stdlib -no-reflect -jvm-target 17 -cp "$T/android.jar:$T/kotlinc/lib/kotlin-stdlib.jar:$O/classi:$R" -d "$O/classi" android/kotlin android/prove/SchermateTest.kt
+"$T/jdk/bin/java" -Xmx1500m -cp "$T/kotlinc/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-jdk -no-stdlib -no-reflect -jvm-target 17 -cp "$T/android.jar:$T/kotlinc/lib/kotlin-stdlib.jar:$O/classi:$R" -d "$O/classi" android/kotlin android/tests/SchermateTest.kt
 mkdir -p "$O/classi/com/android/tools"
 printf 'android_resource_apk=%s\nandroid_merged_manifest=%s\nandroid_custom_package=it.posta.app\n' "$O/x.apk" "$PWD/android/AndroidManifest.xml" > "$O/classi/com/android/tools/test_config.properties"
 "$T/jdk/bin/java" -Xmx2g ${POSTA_ROBOLECTRIC_RETE:+-Drobolectric.offline=false} $([ -n "${POSTA_ROBOLECTRIC_RETE:-}" ] || printf %s "-Drobolectric.offline=true -Drobolectric.dependency.dir=$T/robolectric/jar") -cp "$O/classi:$T/kotlinc/lib/kotlin-stdlib.jar:$R:$T/android.jar" org.junit.runner.JUnitCore it.posta.app.SchermateTest
