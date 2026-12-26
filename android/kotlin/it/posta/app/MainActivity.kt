@@ -223,8 +223,15 @@ class MainActivity : Schermata() {
             })
         }
         fun lette(x: Dove): () -> Unit = { scegli(null, listOf(Voce(tr("Segna tutto come letto"), R.drawable.i_tutti_letti) { tuttoLetto(x) })) }
+        if (molte) {
+            cartelleDentro.addView(v.fila(v.figura(R.drawable.i_tutte, v.col.tenue, 15), v.testo(tr("Tutte le caselle"), 14, true, v.col.testo2, 1).apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(9) } }).apply { setPadding(v.dp(20), 0, v.dp(32), v.dp(8)) }, posto(lato = v.dp(12)))
+            val inviati = Dove(cartella = Dove.INVIATI)
+            riquadro().run {
+                voce(R.drawable.i_arrivo, tr("Posta in arrivo"), da, d.casella == null && !d.tuttiInviati, lungo = lette(Dove())) { passa(Dove()) }
+                voce(R.drawable.i_invia, tr("Inviati"), 0, d.tuttiInviati) { passa(inviati) }
+            }
+        }
         riquadro().run {
-            if (molte) voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, d.casella == null, lungo = lette(Dove())) { passa(Dove()) }
             voce(R.drawable.i_calendario, tr("Calendario"), 0, false) { pagina(1) }
             if (Posta.caselle.isNotEmpty()) voce(R.drawable.i_iscrizioni, tr("Iscrizioni"), 0, false) { Iscrizioni(this@MainActivity) { c, chi -> passa(Dove(c, cerca = chi)) } }
             if (Posta.uscita.isNotEmpty()) voce(R.drawable.i_orologio, tr("Posta in uscita"), Posta.uscita.size, false, rosso = Posta.uscita.any { it.optString("state") == "failed" }) { Uscita(this@MainActivity) { disegnaCartelle(); leggi(false) } }
@@ -249,7 +256,7 @@ class MainActivity : Schermata() {
 
     private fun chiesta(d: Dove, cursore: String?, svelta: Boolean, fresco: Boolean): JSONObject {
         val p = ArrayList<String>()
-        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) }
+        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) } else if (d.tuttiInviati) p += "folder=" + Api.q(d.cartella)
         if (cursore != null) p += "cursor=" + Api.q(cursore)
         if (d.cerca.isNotEmpty()) p += "q=" + Api.q(d.cerca)
         if (d.nonLetti) p += "unread=1"
@@ -294,12 +301,12 @@ class MainActivity : Schermata() {
     override fun ridisegna() { disegna() }
     private fun disegna() {
         val l = lista ?: return
-        val d = Posta.dove; val uso = if (d.casella == null) "inbox" else Posta.uso(d.casella, d.cartella)
+        val d = Posta.dove; val uso = if (d.tuttiInviati) "sent" else if (d.casella == null) "inbox" else Posta.uso(d.casella, d.cartella)
         val casella = Posta.caselle.find { it.id == d.casella }; val cartella = casella?.cartelle?.find { it.percorso == d.cartella }
-        val nome = if (d.casella == null) (if (Posta.caselle.size > 1) tr("Tutte le caselle") else tr("Posta in arrivo")) else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
+        val nome = if (d.tuttiInviati) tr("Inviati") else if (d.casella == null) tr("Posta in arrivo") else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
         titolo.text = nome; piccolo.text = nome
-        val da = if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
-        sotto1.text = listOfNotNull(if (Posta.caselle.size > 1) casella?.nome else null, if (da > 0) tr("{0} da leggere", da) else if (Posta.caselle.any { it.cartelle == null && it.errore == null }) null else tr("Niente da leggere")).joinToString(" · ").ifEmpty { " " }
+        val da = if (d.tuttiInviati) 0 else if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
+        sotto1.text = listOfNotNull(if (Posta.caselle.size > 1) (if (d.casella == null) tr("Tutte le caselle") else casella?.nome) else null, if (d.tuttiInviati) null else if (da > 0) tr("{0} da leggere", da) else if (Posta.caselle.any { it.cartelle == null && it.errore == null }) null else tr("Niente da leggere")).joinToString(" · ").ifEmpty { " " }
         cerca.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         filtro.background = v.tocco(v.tondo(if (d.nonLetti) v.col.pieno else v.col.superficie, 99)); filtro.setTextColor(if (d.nonLetti) Color.WHITE else v.col.testo2); filtro.isSelected = d.nonLetti
         avvisi.removeAllViews()

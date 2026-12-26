@@ -414,7 +414,7 @@ internal object Testi {
         listOf("Nel dubbio non aprire allegati e collegamenti e non rispondere: contatta il mittente per un'altra via.", "If in doubt, don’t open attachments or links and don’t reply: contact the sender another way.", "Im Zweifel keine Anhänge und Links öffnen und nicht antworten: Kontaktiere den Absender auf einem anderen Weg."),
         listOf("Il messaggio non è più qui.", "The message is no longer here.", "Die Nachricht ist nicht mehr hier."),
         listOf("Posticipato: torna nella posta in arrivo {0}.", "Snoozed: back in the inbox {0}.", "Zurückgestellt: wieder im Posteingang {0}."),
-        listOf("Mostra immagini", "Show images", "Bilder anzeigen"),
+        listOf("Solo per questa volta", "Just this once", "Nur dieses Mal"),
         listOf("Sempre da {0}", "Always from {0}", "Immer von {0}"),
         listOf("Sempre, da tutti", "Always, from everyone", "Immer, von allen"),
         listOf("Fatto. Si cambia nelle impostazioni.", "Done. You can change it in Settings.", "Erledigt. Das lässt sich in den Einstellungen ändern."),

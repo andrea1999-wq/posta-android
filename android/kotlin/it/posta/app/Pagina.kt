@@ -18,7 +18,8 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; cacheMode = WebSettings.LOAD_NO_CACHE
             useWideViewPort = true; loadWithOverviewMode = true; builtInZoomControls = true; displayZoomControls = false
-            if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = true
+            // Al buio i colori li adatta Scuro, uguale su ogni telefono: il sistema non deve rimetterci mano.
+            if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = false else @Suppress("DEPRECATION") { forceDark = WebSettings.FORCE_DARK_OFF }
         }
         isVerticalScrollBarEnabled = false
         webViewClient = object : WebViewClient() {
@@ -28,24 +29,28 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         }
     }
     fun mostra(html: String, css: String, impaginato: Boolean, col: Colori, /** Al buio, com'è: su foglio bianco. */ chiara: Boolean = false) {
-        if (Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = !chiara
-        // Un messaggio semplice prende i colori dell'app; uno impaginato al buio lo scurisce il sistema (da Android 13) o resta su foglio bianco.
-        val semplice = col.scuro && !impaginato && !chiara
-        val foglio = if (col.scuro && (chiara || impaginato && Build.VERSION.SDK_INT < 33)) 0xFFFFFFFF.toInt() else col.superficie
+        val scura = col.scuro && !chiara
+        val foglio = if (col.scuro && chiara) 0xFFFFFFFF.toInt() else col.superficie
         setBackgroundColor(foglio)
-        loadDataWithBaseURL(null, documento(html, css, semplice, impaginato, foglio, col), "text/html", "utf-8", null)
+        loadDataWithBaseURL(null, documento(html, css, scura, impaginato, foglio, col), "text/html", "utf-8", null)
     }
 
     companion object {
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
-        fun documento(html: String, css: String, semplice: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
+        fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
+            val semplice = scura && !impaginato; val adatta = if (scura && impaginato) Scuro(foglio, col.testo) else null
             val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}" +
-                "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}"
+                "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}" +
+                // Prima dello stile del messaggio: se porta il suo sfondo e il colore delle sue scritte, valgono tutti e due.
+                (if (adatta != null) "html{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}a{color:${tinta(col.accento)}}" +
+                    // I marchi scuri su fondo trasparente non devono sparire: un filo chiaro ne segue il contorno.
+                    listOf("png", "gif", "webp", "svg").joinToString(",") { "img[src^=\"data:image/$it\"]" } + "{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}"
+                else "html{background:#fff;color:#1d1f23}a{color:#1a5fd0}")
             val fine = if (semplice) "html,body{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${tinta(col.bordo)}!important}a,a *{color:${tinta(col.accento)}!important}"
-                else "html,body{background:#fff;color:#1d1f23}a{color:#1a5fd0}"
+                else ""
             return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
-                (if (semplice) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>$css</style><style>$fine</style></head><body>$html</body></html>"
+                (if (scura) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>${adatta?.css(css) ?: css}</style><style>$fine</style></head><body>${adatta?.html(html) ?: html}</body></html>"
         }
         /** Testo semplice come HTML, senza che possa contenere altro. */
         fun daTesto(s: String): String = TextUtils.htmlEncode(s).replace(Regex("\r?\n"), "<br>")

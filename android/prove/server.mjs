@@ -51,6 +51,15 @@ await prova(async () => {
   for (const [f, o, letto] of tutte.sort((a, b) => a[1].data - b[1].data)) await c.append(f, mail(o), letto ? ['\\Seen'] : [], o.data)
   await c.logout()
 })
+// Una seconda casella, che le prove collegano quando serve: una newsletter tutta scura, con lo sfondo solo sul <body>, e un messaggio inviato.
+const BUIA = '<html><head><style>.t{font-size:30px;font-weight:700}</style></head><body bgcolor="#000000" style="margin:0;background-color:#000000;color:#ffffff"><table width="600" align="center"><tr><td style="padding:40px"><p class="t" style="color:#ffffff">Il tuo conto ti aspetta</p><p style="color:#cccccc">Passa al conto nuovo in due minuti.</p><a href="https://banca.example.com/x" style="background:#ffffff;color:#000000;padding:14px 24px;border-radius:99px">Passa al conto nuovo</a></td></tr></table><table width="600" align="center"><tr><td style="padding:20px 40px;color:#8d969e">Banca di prova</td></tr></table></body></html>'
+await prova(async () => {
+  const DUE = 'lavoro@example.com', c = new ImapFlow({ host: '127.0.0.1', port: P + 2, secure: false, doSTARTTLS: false, auth: { user: DUE, pass: 'x' }, logger: false }); c.on('error', () => {}); await c.connect()
+  await c.mailboxCreate('Sent').catch(() => {})
+  await c.append('INBOX', mail({ id: 'buia', da: 'Banca <no-reply@banca.example.com>', a: DUE, oggetto: 'Il tuo conto ti aspetta', html: BUIA, data: ore(4) }), [], ore(4))
+  await c.append('Sent', mail({ id: 'offerta', da: `Anna Rossi <${DUE}>`, a: 'cliente@example.com', oggetto: 'Preventivo', testo: 'In allegato.', data: ore(6) }), ['\\Seen'], ore(6))
+  await c.logout()
+})
 const s = p => ({ host: '127.0.0.1', port: p, tls: 'none', user: IO, password: 'x' })
 await api('POST', '/api/accounts', { name: 'Casa', displayName: 'Anna Rossi', email: IO, color: '#3b82f6', imap: s(P + 2), smtp: s(P + 1), appendSent: true })
 await api('POST', '/api/calendar-sources', { kind: 'ics', name: 'Feste', url: `http://127.0.0.1:${P + 3}/feste.ics` })

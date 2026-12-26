@@ -11,7 +11,7 @@ The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal
 - A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
 - It updates itself from this page and installs only what is signed with this project's key.
 - Native, entirely in Kotlin, without other libraries and without Gradle. In English, German and Italian.
-- All mailboxes together, search, scheduled send and undo, calendar, subscriptions, virus and fraud check, blocked tracking pixels.
+- All mailboxes together (inbox and sent mail), search, scheduled send and undo, calendar, subscriptions, virus and fraud check, blocked tracking pixels.
 
 ## Building your own
 
@@ -51,7 +51,7 @@ L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta p
 - Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
 - Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
 - Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.
-- Tutte le caselle insieme, ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
+- Tutte le caselle insieme (posta in arrivo e inviati), ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
 
 ## Compilarla da sé
 

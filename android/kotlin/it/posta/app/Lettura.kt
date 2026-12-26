@@ -42,6 +42,7 @@ class Lettura : Schermata() {
             val primo = m == "reply"
             piede.addView(v.bottone(n, primo, i, alto = 50) { rispondi(m) }.apply { if (!primo) background = v.tocco(v.tondo(v.col.vetro, 99, v.col.bordoVetro), 99); setPadding(v.dp(6), 0, v.dp(6), 0); maxLines = 1; elevation = v.dp(5).toFloat(); layoutParams = posto(0, v.dp(50), if (primo) 1.25f else 1f).apply { marginStart = if (primo) 0 else v.dp(8) } })
         }
+        stringi()
         val tutto = FrameLayout(this).apply { clipChildren = false; addView(scorre, FrameLayout.LayoutParams(PIENO, PIENO)); addView(piede, FrameLayout.LayoutParams(PIENO, GIUSTO, Gravity.BOTTOM)) }
         sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(12), g + v.dp(10)); scorre.setPadding(0, 0, 0, g + v.dp(76)) }
         mostra(v.colonna(0, alto, tutto.apply { layoutParams = posto(PIENO, 0, 1f) }))
@@ -51,6 +52,16 @@ class Lettura : Schermata() {
             aperti += r.filo.last().rif; r.filo.filter { !it.letto }.mapTo(aperti) { it.rif }
             disegna(); segnaLetto()
         } else { aperti += rif; carica(rif, null, null) }
+    }
+    /** I tre pulsanti in fondo dividono lo spazio secondo le parole: "Weiterleiten" è lungo il doppio di "Allen". Se non basta, scritte più piccole. */
+    private fun stringi() {
+        val l = (0 until piede.childCount).map { piede.getChildAt(it) as TextView }; val c = resources.configuration
+        val posto = v.dp(c.screenWidthDp - 24 - 8 * (l.size - 1)); val libero = View.MeasureSpec.UNSPECIFIED; var misura = 15.5f
+        fun larghi() = l.map { it.measure(libero, libero); it.measuredWidth }
+        var w = larghi()
+        while (w.sum() > posto && misura > 10f) { misura -= .5f; l.forEach { it.textSize = misura }; w = larghi() }
+        val resto = (posto - w.sum()).coerceAtLeast(0) / l.size
+        l.forEachIndexed { i, b -> b.ellipsize = android.text.TextUtils.TruncateAt.END; (b.layoutParams as LinearLayout.LayoutParams).let { it.width = 0; it.weight = (w[i] + resto).toFloat() } }
     }
     private fun segnaLetto() { val r = riga ?: return; if (!r.letta && Posta.preferenze.optBoolean("markReadOnOpen", true)) { Azioni.letto(this, r, true); aggiorna() } }
     /** Le azioni cambiano i messaggi in memoria: la conversazione aperta li segue. */
@@ -160,7 +171,7 @@ class Lettura : Schermata() {
         val html = d.str("html"); val bloccate = d.optInt("remoteContentBlocked"); val dominio = d.optJSONObject("senderDomain")
         if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded")) {
             val falso = d.str("allowlistSkipped") == "dmarc-fail" && dominio != null
-            val pulsanti = arrayListOf<View>(tasto(tr("Mostra immagini")) { carica(q, dove, true) })
+            val pulsanti = arrayListOf<View>(tasto(tr("Solo per questa volta")) { carica(q, dove, true) })
             if (dominio != null && !falso) pulsanti += tasto(tr("Sempre da {0}", dominio.optString("display")), true) { fai({ Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", dominio.optString("domain"))) }) { rileggi(q, dove) } }
             if (!falso && Posta.preferenze.has("alwaysShowImages") && !Posta.preferenze.optBoolean("alwaysShowImages") && Posta.uso(q.casella, q.cartella) !in listOf("junk", "trash"))
                 pulsanti += tasto(tr("Sempre, da tutti"), true) { Preferenze.cambia(this, "alwaysShowImages", true) { rileggi(q, dove); avviso(tr("Fatto. Si cambia nelle impostazioni.")) } }

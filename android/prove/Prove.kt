@@ -56,6 +56,24 @@ private fun conversazioni() {
     ok(Persona("Rossi, \"Anna\"", "a@example.com").intero == "\"Rossi, Anna\" <a@example.com>", "destinatario")
     ok(Dati.biscotto(listOf("altro=1; Path=/", "__Host-posta=abc; Path=/; HttpOnly")) == "__Host-posta=abc" && Dati.biscotto(listOf("__Host-posta=; Max-Age=0")) == null && Dati.biscotto(null) == null, "biscotto")
 }
+/** Gli stessi controlli di web/test/scuro.test.ts. */
+private fun scuro() {
+    val t = Scuro(0x1b202a, 0xe9edf6)
+    ok(Scuro.leggi("#fff")!!.toList() == listOf(1.0, 1.0, 1.0, 1.0) && Scuro.leggi("rgb(255 0 0 / 50%)")!!.toList() == listOf(1.0, 0.0, 0.0, .5) && Scuro.leggi("White") != null, "colori")
+    ok(Scuro.leggi("hsl(120, 100%, 50%)")!!.map { Math.round(it * 1000) } == listOf(0L, 1000L, 0L, 1000L), "hsl")
+    for (x in listOf("inherit", "transparent", "currentcolor", "#12", "rgb(1,2)", "var(--x)", "solid")) ok(Scuro.leggi(x) == null, x)
+    fun luce(c: String) = Scuro.leggi(c)!!.map { if (it <= .04045) it / 12.92 else Math.pow((it + .055) / 1.055, 2.4) }.let { .2126 * it[0] + .7152 * it[1] + .0722 * it[2] }
+    fun contrasto(a: String, b: String): Double { val x = luce(a); val y = luce(b); return (maxOf(x, y) + .05) / (minOf(x, y) + .05) }
+    ok(contrasto(t.colore("#ffffff", false), "#1b202a") < 1.03 && contrasto(t.colore("#000", true), "#e9edf6") < 1.03, "bianco e nero")
+    for ((s, f) in listOf("#202124" to "#fff", "#5f6368" to "#f8f9fa", "#4285f4" to "#fff", "#333" to "#fff3cd", "#000" to "#ffff00", "#fff" to "#0b57d0", "navy" to "white", "#fff" to "#111")) ok(contrasto(t.colore(s, true), t.colore(f, false)) > 4, "$s su $f")
+    ok(t.css("background:#0b57d0;color:#ffffff") == "background:#0b57d0;color:#ffffff" && t.css("a:hover{padding:0}.red #fff{margin:0 auto}") == "a:hover{padding:0}.red #fff{margin:0 auto}", "da non toccare")
+    val u = t.css(".a{background:#fff url(\"data:image/png;base64,color:red;#fff\") no-repeat}"); ok("url(\"data:image/png;base64,color:red;#fff\") no-repeat" in u && "background-blend-mode:multiply" in u && "background:#fff" !in u, u)
+    val h = t.html("<table bgcolor=\"ffffff\" width=\"600\"><tr><td style=\"color: #000\" title=\"color:#000 style=\"><font color=\"black\">scrivi style=\"color:#000\"</font></td></tr></table>")
+    ok("title=\"color:#000 style=\"" in h && ">scrivi style=\"color:#000\"<" in h && Regex("bgcolor=\"#[0-9a-f]{6}\" width=\"600\"").containsMatchIn(h) && "\"black\"" !in h && "color: #000\"" !in h, h)
+    val a = "A".repeat(10_000_000)
+    for ((n, f) in listOf<Pair<String, () -> Any>>("mai chiuso" to { t.html("<a " + "x ".repeat(200_000)) }, "virgolette" to { t.html("<".repeat(200_000) + " style=\"".repeat(20_000)) }, "url aperti" to { t.css("background:url(".repeat(20_000)) },
+        "rgb aperti" to { t.css("color:" + "rgb(".repeat(50_000)) }, "immagine" to { t.html("<img src=\"data:image/png;base64,$a\" style=\"color:#000\">") }, "sfondo" to { t.html("<td style=\"background:#fff url(data:image/png;base64,$a)\">") })) { val i = System.currentTimeMillis(); f(); ok(System.currentTimeMillis() - i < 2000, "lento: $n") }
+}
 /** Ogni testo dell'app è tradotto, niente avanza e i segnaposto tornano. */
 private fun testi(cartella: String) {
     fun posti(s: String) = Regex("\\{\\d\\}").findAll(s).map { it.value }.sorted().toList()
@@ -90,7 +108,7 @@ private fun calendario() {
     ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
 }
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario()
+    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario()
     // Nel repo pubblico dell'app il sito non c'è: lì il confronto con il suo elenco si salta.
     val sito = File(a[0], "../../web/src/accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")
