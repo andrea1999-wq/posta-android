@@ -163,8 +163,7 @@ class SettingsScreen : Screen() {
     ).apply { background = p.rounded(p.col.surface2, 16) }
     private fun info() {
         val news = v.explain("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
-        boxOf(v.caption("Posta " + Store.version(this), 16, true).apply { layoutParams = spot(below = v.dp(10)) }, v.button(tr("Cerca aggiornamenti"), false, tall = 42) { news.visibility = View.VISIBLE; news.text = tr("Cerco…"); Update.search(this) { t -> runOnUiThread { news.text = t } } }.apply { layoutParams = spot(CORRECT); setOnLongClickListener { fromWhere(); true } }, news,
-            v.explain(tr("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr")).apply { layoutParams = spot(above = v.dp(10)) })
+        boxOf(v.caption("Posta " + Store.version(this), 16, true).apply { layoutParams = spot(below = v.dp(10)) }, v.button(tr("Cerca aggiornamenti"), false, tall = 42) { news.visibility = View.VISIBLE; news.text = tr("Cerco…"); Update.search(this) { t -> runOnUiThread { news.text = t } } }.apply { layoutParams = spot(CORRECT); setOnLongClickListener { fromWhere(); true } }, news)
     }
 
     /** Holding "Check for updates": another repo, and the token if it is private. */

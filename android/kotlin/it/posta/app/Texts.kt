@@ -318,7 +318,6 @@ internal object Texts {
         listOf("Scorri a sinistra", "Swipe left", "Nach links wischen"),
         listOf("Messaggi per pagina", "Messages per page", "Nachrichten pro Seite"),
         listOf("Cerca aggiornamenti", "Check for updates", "Nach Updates suchen"),
-        listOf("Posta è software libero (AGPL-3.0), derivato da {0}.", "Posta is free software (AGPL-3.0), derived from {0}.", "Posta ist freie Software (AGPL-3.0), abgeleitet von {0}."),
         listOf("Segna come letti i messaggi aperti", "Mark opened messages as read", "Geöffnete Nachrichten als gelesen markieren"),
         listOf("Dopo “Invia” aspetta", "After “Send”, wait", "Nach „Senden“ warten"),
         listOf("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.", "Until it leaves you can stop the message with “Undo” or from “Outbox”. It leaves even if you close Posta.", "Solange die Nachricht wartet, kannst du sie mit „Rückgängig“ oder im „Postausgang“ aufhalten. Sie geht auch raus, wenn du Posta schließt."),
