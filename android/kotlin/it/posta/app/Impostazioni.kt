@@ -143,6 +143,7 @@ class Impostazioni : Schermata() {
         val regole = v.colonna(0); corpo.addView(regole); Contrassegni(this, regole)
         // From the starred list one comes here for the rules.
         if (intent.getBooleanExtra("regole", false)) { intent.removeExtra("regole"); regole.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
+        corpo.addView(Grandi(this).impostazioni())
         if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())

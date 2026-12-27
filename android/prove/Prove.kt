@@ -126,6 +126,17 @@ private fun accessi() {
     ok(Allegati.eMessaggio("Inoltro.EML", "") && Allegati.eMessaggio("x", "message/rfc822") && !Allegati.eMessaggio("conto.pdf", "application/pdf"), "allegati che sono messaggi")
     ok(Peso.entrano(listOf(6, 6, 1, -1), 12, 20) == listOf(true, false, true, true) && Peso.entrano(listOf(30, 4), 0, 25) == listOf(false, true) && Peso.entrano(listOf(900), 0, -1) == listOf(true), "peso degli allegati")
     ok((0..2).map { n -> Peso.unisci("Parte", Peso.conAllegati(n, 1048576) { t, x -> x.foldIndexed(t) { i, s, y -> s.replace("{$i}", y.toString()) }.replace(",", ".") }) } == listOf("Parte", "Parte · con 1 allegato (1.0 MB)", "Parte · con 2 allegati (1.0 MB)"), "partenza con allegati")
+    // Big files in pieces: it goes on from where the server says, tries again if the network drops, stops when told.
+    fun carico(fermo: () -> Boolean = { false }, uno: (Int, Long, Int) -> Carico.Punto): Pair<List<Pair<Long, Int>>, String> {
+        val l = ArrayList<Pair<Long, Int>>()
+        return l to try { Carico.manda(25, 10, fermo, {}, {}, IllegalStateException("blocco")) { da, n -> l += da to n; uno(l.size, da, n) } } catch (e: Exception) { e.javaClass.simpleName + (e.message ?: "") }
+    }
+    val bene = { da: Long, n: Int -> Carico.Punto(da + n, if (da + n == 25L) "link" else null) }
+    ok(carico { _, da, n -> bene(da, n) } == listOf(0L to 10, 10L to 10, 20L to 5) to "link", "file grande a pezzi")
+    ok(carico { k, da, n -> if (k == 2) throw java.io.IOException() else if (k == 3) Carico.Punto(14, null) else bene(da, n) } == listOf(0L to 10, 10L to 10, 10L to 10, 14L to 10, 24L to 1) to "link", "file grande dopo una caduta")
+    ok(carico { _, _, _ -> throw Api.Errore("spazio", 502, false, false) } == listOf(0L to 10) to "Errorespazio", "file grande rifiutato")
+    ok(carico { _, _, _ -> throw java.io.IOException("rete") }.first.size == 6 && carico { _, _, _ -> Carico.Punto(0, null) }.second.endsWith("blocco"), "file grande: non insiste per sempre")
+    var via = false; ok(carico({ via }) { _, da, n -> via = true; bene(da, n) } == listOf(0L to 10) to "Fermato", "file grande fermato")
     // Recipients: commas in names don't divide, and each row stands by itself.
     val scritti = "\"Rossi, Anna\" <anna@example.com>, bruno@example.com; Carla"
     ok(Indirizzi.finiti(scritti).map { scritti.substring(it.first, it.last).trim() } == listOf("\"Rossi, Anna\" <anna@example.com>", "bruno@example.com"), "destinatari finiti")

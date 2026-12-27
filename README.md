@@ -54,7 +54,7 @@ L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta p
 - Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
 - Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
 - Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.
-- Il menu si apre scorrendo dal bordo sinistro. I messaggi allegati (`.eml`) si leggono nell'app; ogni messaggio si stampa o si salva in PDF.
+- Il menu si apre scorrendo dal bordo sinistro. I messaggi allegati (`.eml`) si leggono nell'app; ogni messaggio si stampa o si salva in PDF. I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
 - Tutte le caselle insieme, ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
 
 ## Compilarla da sé

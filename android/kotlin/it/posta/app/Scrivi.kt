@@ -33,6 +33,8 @@ class Scrivi : Schermata() {
     private val vecchi = ArrayList<JSONObject>()
     private class Nuovo(val uri: Uri, val nome: String, val tipo: String, val misura: Long)
     private val nuovi = ArrayList<Nuovo>()
+    /** Files gone to Drive or OneDrive: the message carries their link. The orphans are in no draft and no message sent. */
+    private val collegati = ArrayList<Grandi.Link>(); private val orfani = HashSet<String>()
     private var firma = ""; private var pronto = false; private var inviando = false; private var prima = ""
     private var salvataggio = UUID.randomUUID().toString()
 
@@ -204,8 +206,31 @@ class Scrivi : Schermata() {
         nuovi += scelti.filterIndexed { n, _ -> bene[n] }
         disegnaAllegati()
         val enorme = fuori.find { it.misura > max }
-        if (enorme != null) avviso(tr("“{0}” pesa {1}: con questa casella gli allegati possono pesare al massimo {2} in tutto.", enorme.nome, Peso.mega(enorme.misura), Peso.mega(max)))
-        else if (fuori.isNotEmpty()) avviso(tr("Non c’è più posto per {0}: con questa casella gli allegati possono pesare al massimo {1} in tutto.", fuori.joinToString(", ") { "“${it.nome}”" }, Peso.mega(max)))
+        val motivo = if (enorme != null) tr("“{0}” pesa {1}: con questa casella gli allegati possono pesare al massimo {2} in tutto.", enorme.nome, Peso.mega(enorme.misura), Peso.mega(max))
+        else if (fuori.isNotEmpty()) tr("Non c’è più posto per {0}: con questa casella gli allegati possono pesare al massimo {1} in tutto.", fuori.joinToString(", ") { "“${it.nome}”" }, Peso.mega(max)) else return
+        Grandi(this).proponi(fuori.map { Grandi.File(it.uri, it.nome, it.tipo, it.misura) }, motivo, casella().email) { l ->
+            collegati += l; orfani += l.map { it.id }; mettiLink(l); disegnaAllegati()
+        }
+    }
+    /** One line for each file, above the signature. */
+    private fun mettiLink(l: List<Grandi.Link>) {
+        val coda = if (firma.isEmpty()) "" else "\n\n-- \n$firma"
+        val t = testo.text; var qui = if (coda.isNotEmpty() && t.toString().endsWith(coda)) t.length - coda.length else t.length
+        for (f in l) {
+            val capo = if (qui == 0 || t[qui - 1] == '\n') "" else "\n"
+            t.insert(qui, capo + f.nome + " (" + Peso.mega(f.misura) + ", " + f.disco + ")\n"); qui += capo.length
+            t.setSpan(android.text.style.URLSpan(f.url), qui, qui + f.nome.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            qui = t.indexOf("\n", qui) + 1
+        }
+    }
+    private fun togliLink(f: Grandi.Link) {
+        val t = testo.text
+        for (x in t.getSpans(0, t.length, android.text.style.URLSpan::class.java)) if (x.url == f.url) {
+            val a = t.getSpanStart(x); var b = t.getSpanEnd(x); val dopo = " (" + Peso.mega(f.misura) + ", " + f.disco + ")"
+            t.removeSpan(x); if (t.startsWith(dopo, b)) b += dopo.length; if (b < t.length && t[b] == '\n') b++
+            t.delete(a, b)
+        }
+        collegati -= f; orfani -= f.id; Grandi.togli(applicationContext, f.id)
     }
     private fun disegnaAllegati() {
         allegati.removeAllViews()
@@ -213,7 +238,9 @@ class Scrivi : Schermata() {
             .apply { background = v.tondo(v.col.superficie2, 16); setPadding(v.dp(14), 0, v.dp(4), 0); minimumHeight = v.dp(48); layoutParams = posto(sopra = v.dp(8)) })
         for (x in vecchi.toList()) uno(x.optString("filename"), x.optLong("size", -1)) { vecchi -= x }
         for (x in nuovi.toList()) uno(x.nome, x.misura) { nuovi -= x }
-        val max = limite(); if (max >= 0 && allegati.childCount > 0) allegati.addView(v.testo(tr("{0} su {1} al massimo", Peso.mega(peso()), Peso.mega(max)), 12.5, colore = if (peso() > max) v.col.pericolo else v.col.tenue).apply { setPadding(v.dp(14), v.dp(8), 0, 0) })
+        val max = limite(); val conPeso = max >= 0 && allegati.childCount > 0
+        for (x in collegati.toList()) uno(x.nome + " · " + x.disco, x.misura) { togliLink(x) }
+        if (conPeso) allegati.addView(v.testo(tr("{0} su {1} al massimo", Peso.mega(peso()), Peso.mega(max)), 12.5, colore = if (peso() > max) v.col.pericolo else v.col.tenue).apply { setPadding(v.dp(14), v.dp(8), 0, 0) })
     }
 
     // ---- salvare e spedire --------------------------------------------------------------------------
@@ -288,7 +315,7 @@ class Scrivi : Schermata() {
         inviando = true; accendi(false); salva.text = tr("Salvo…"); val c = carico(false); val fatta = impronta()
         fun fine() { inviando = false; accendi(true); salva.text = tr("Salva bozza") }
         fai({ val r = modulo("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !esci && (nuovi.isNotEmpty() || vecchi.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + Rif(r).chiesta + "&remote=0", tempo = 75_000) else null }, { e -> fine(); sbaglio(e) }) { (r, d) ->
-            fine(); scartaSalvataggio(); novita()
+            fine(); scartaSalvataggio(); novita(); orfani.clear()
             if (esci) { pronto = false; aScrivere = false; finish(); dillo(tr("Bozza salvata")); return@fai }
             // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.
             salvataggio = UUID.randomUUID().toString()
@@ -301,7 +328,8 @@ class Scrivi : Schermata() {
     }
     private fun impronta() = listOf(a, cc, ccn, oggetto, testo).joinToString("\u0000") { if (it === testo) testo.html() else it.text.toString() } + vecchi.size + "," + nuovi.size
     private fun scartaSalvataggio() { val c = applicationContext; val id = salvataggio; FILI.execute { try { Api.testo(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
-    private fun esci() { scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
+    // Nobody will get these links: the files must not stay there for nothing.
+    private fun esci() { orfani.forEach { Grandi.togli(applicationContext, it) }; scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
     private fun toccato() = pronto && (impronta() != prima || intent.getStringExtra("ripresa") != null)
     private fun butta() { if (inviando) return; if (!toccato()) indietro() else chiedi(tr("Butta via"), tr("Buttare questo messaggio?"), tr("Butta via"), true, ::esci) }
     override fun indietro() {
