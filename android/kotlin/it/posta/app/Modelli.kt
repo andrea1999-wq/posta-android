@@ -4,8 +4,8 @@ import java.time.Instant
 import java.time.format.DateTimeParseException
 import org.json.*
 
-internal class Persona(val nome: String, val indirizzo: String) {
-    constructor(j: JSONObject) : this(j.optString("name"), j.optString("address"))
+internal class Persona(val nome: String, val indirizzo: String, /** Version of the picture; empty: there is none; null: the server doesn't say. */ val foto: String? = null) {
+    constructor(j: JSONObject) : this(j.optString("name"), j.optString("address"), if (j.has("photo")) j.optString("photo") else null)
     val vista get() = nome.ifBlank { indirizzo }
     /** Da scrivere in un campo dei destinatari. */
     val intero get() = if (nome.isBlank()) indirizzo else "\"" + nome.replace("\\", "").replace("\"", "") + "\" <" + indirizzo + ">"
@@ -161,6 +161,6 @@ internal object Posta {
     val accessi: List<String> get() = io?.optJSONArray("oauth").stringhe()
     fun mio(indirizzo: String) = caselle.any { it.email.equals(indirizzo, true) }
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
-    fun dimentica() { io = null; Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
+    fun dimentica(c: android.content.Context) { io = null; Foto.dimentica(c.applicationContext); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }

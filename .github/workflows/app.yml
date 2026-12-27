@@ -5,6 +5,7 @@ on:
   push: { branches: [main], paths-ignore: ["**.md"] }
   workflow_dispatch:
     inputs:
+      prove: { type: boolean, default: true, description: "Fai anche le prove" }
       schermate: { type: boolean, default: false, description: "Apri e fotografa anche le schermate" }
 permissions: { contents: read }
 # Where the app looks for updates: the releases of the repo that builds it. Without the variable it never looks.
@@ -19,6 +20,7 @@ jobs:
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
       - run: android/prove/prova.sh
+        if: github.event_name != 'workflow_dispatch' || inputs.prove
       - run: node scripts/android.mjs compila
       - name: Firma
         env: { P12: "${{ secrets.ANDROID_P12 }}", PASSWORD: "${{ secrets.ANDROID_PASSWORD }}", POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}" }

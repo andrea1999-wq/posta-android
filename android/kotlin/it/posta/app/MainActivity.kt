@@ -18,7 +18,7 @@ class MainActivity : Schermata() {
     private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; /** The way back to every mailbox's inbox, when looking elsewhere. */ private lateinit var tutteLe: ImageButton; private lateinit var cercaDove: FrameLayout
     private lateinit var account: TextView; private lateinit var daLeggere: TextView; private lateinit var tutti: ImageButton; private var cercaAperta = false; private var tinteAperte = false
     private lateinit var vuoto: LinearLayout; private lateinit var vuotoTesto: TextView
-    private lateinit var giro: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
+    private lateinit var giro: ProgressBar; private lateinit var altre: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
     private lateinit var scelta: LinearLayout; private lateinit var scrivi: ImageButton
     private lateinit var pagPosta: FrameLayout; private lateinit var cartelleDentro: LinearLayout
     /** Il menu che entra da sinistra: il velo, il pannello e la riga in fondo. */
@@ -33,7 +33,7 @@ class MainActivity : Schermata() {
     private val apertura = HashMap<String, Boolean>()
     /** I messaggi scelti, quando si agisce su più di uno. */
     private val scelti = LinkedHashSet<Rif>()
-    private var caricando = false; private var rileggere = false; private var lette = 1
+    private var caricando = false; /** The first page is being read: the wheel at the top is about that, not about older mail. */ private var aggiorna = false; /** Searching, some mailboxes haven't answered yet. */ private var cercano = false; private var rileggere = false; private var lette = 1
     override val spazioAvvisi get() = if (lista == null) 14 else 90
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); pagina = minOf(1, b?.getInt("pagina") ?: 0); Avvisi.canali(this); if (b == null) apri(intent) else avvia() }
@@ -169,9 +169,11 @@ class MainActivity : Schermata() {
         daLeggere = v.testo("", 13.5, colore = v.col.tenue, righe = 1)
         tutti = v.icona(R.drawable.i_tutti_letti, tr("Segna tutto come letto"), v.col.tenue, misura = 46, dentro = 21) { tuttoLetto(Posta.dove) }
         val cima = v.colonna(0, v.fila(v.fila(v.figura(R.drawable.i_utente, v.col.tenue, 20), account.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(22) } }, daLeggere).apply { minimumHeight = v.dp(54); setPadding(v.dp(21), 0, v.dp(8), 0); background = v.tocco(null, 0); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apriMenu() }; layoutParams = posto(0, peso = 1f) }, tutti).apply { setPadding(0, 0, v.dp(6), 0) }, avvisi)
+        // Older mail on its way: among the rows, with nothing behind it.
+        altre = v.aspetta().apply { visibility = View.GONE; contentDescription = tr("Carico…") }
         val l = Scorrevole(this).apply {
             divider = null; setBackgroundColor(Color.TRANSPARENT); selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); barraLaterale(v); clipToPadding = false; itemsCanFocus = true
-            addHeaderView(cima, null, false); adapter = Righe()
+            addHeaderView(cima, null, false); addFooterView(FrameLayout(this@MainActivity).apply { addView(altre, FrameLayout.LayoutParams(v.dp(26), v.dp(26), Gravity.CENTER).apply { setMargins(0, v.dp(18), 0, v.dp(18)) }) }, null, false); adapter = Righe()
             setOnItemClickListener { _, _, n, _ -> rigaA(n)?.let { if (scelti.isNotEmpty()) scegliRiga(it) else leggiRiga(it) } }
             setOnItemLongClickListener { _, _, n, _ -> rigaA(n)?.let { r -> Azioni.menu(this@MainActivity, r, { scegliRiga(r) }) { disegna() } }; true }
             setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -182,7 +184,7 @@ class MainActivity : Schermata() {
             })
             gesto = { destra, n -> if (scelti.isNotEmpty()) null else rigaA(n)?.let { aspettoGesto(azioneGesto(destra), it) } }
             fatto = { destra, n -> rigaA(n)?.let { agisci(azioneGesto(destra), it) } ?: false }
-            tira = { q -> giro.visibility = if (q > 0 || caricando) View.VISIBLE else View.GONE; giro.alpha = if (caricando) 1f else q }
+            tira = { q -> if (!aggiorna) { if (q > 0) { giro.animate().cancel(); giro.visibility = View.VISIBLE; giro.translationY = Moto.rotella(q, altoGiro) } else mostraGiro(false) } }
             tirato = { leggi(false, fresco = true); cartelle() }
         }
         lista = l
@@ -199,7 +201,7 @@ class MainActivity : Schermata() {
         vuoto = v.colonna(0, v.figura(R.drawable.i_segna_letti, v.col.velata(v.col.tenue, .55f), 34), vuotoTesto).apply { gravity = Gravity.CENTER; setPadding(v.dp(32), v.dp(100), v.dp(32), 0) }
         // A full circle in the opposite tone of the theme, or it gets lost over the rows.
         val (fondo, segno) = if (v.col.scuro) Color.WHITE to 0xFF17181C.toInt() else 0xFF17181C.toInt() to Color.WHITE
-        giro = v.aspetta().apply { background = v.tondo(fondo, 99); elevation = v.dp(4).toFloat(); v.dp(7).let { setPadding(it, it, it, it) }; indeterminateTintList = android.content.res.ColorStateList.valueOf(segno) }
+        giro = v.aspetta().apply { background = v.tondo(fondo, 99); elevation = v.dp(4).toFloat(); v.dp(7).let { setPadding(it, it, it, it) }; indeterminateTintList = android.content.res.ColorStateList.valueOf(segno); visibility = View.GONE; translationY = Moto.rotella(0f, altoGiro) }
         val sotto = FrameLayout(this).apply {
             addView(l, FrameLayout.LayoutParams(PIENO, PIENO)); addView(vuoto, FrameLayout.LayoutParams(PIENO, PIENO))
             addView(giro, FrameLayout.LayoutParams(v.dp(42), v.dp(42), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = v.dp(10) })
@@ -209,6 +211,14 @@ class MainActivity : Schermata() {
             addView(v.colonna(0, testata.apply { layoutParams = posto(PIENO, v.dp(64)) }, cercaDove, sotto.apply { layoutParams = posto(PIENO, 0, 1f) }), FrameLayout.LayoutParams(PIENO, PIENO))
             addView(scelta, FrameLayout.LayoutParams(PIENO, v.dp(62), Gravity.BOTTOM).apply { v.dp(14).let { setMargins(it, 0, it, it) } })
         }
+    }
+    private val altoGiro get() = v.dp(60)
+    private val giroTardi = Runnable { if (aggiorna) mostraGiro(true) }
+    /** The wheel comes down from under the header, and goes back up there when done. */
+    private fun mostraGiro(si: Boolean) {
+        FILO.removeCallbacks(giroTardi)
+        if (si) { giro.visibility = View.VISIBLE; giro.animate().translationY(0f).setDuration(Moto.TENDINA).setInterpolator(Moto.CURVA).withEndAction(null) }
+        else if (giro.visibility == View.VISIBLE) giro.animate().translationY(Moto.rotella(0f, altoGiro)).setDuration(Moto.TENDINA).setInterpolator(Moto.CURVA).withEndAction { giro.visibility = View.GONE }
     }
     /** How to see this list: plain, split in groups, only what is still to read. */
     private fun viste() {
@@ -406,7 +416,7 @@ class MainActivity : Schermata() {
     /** After the page behind has been drawn, so the slide starts with the phone at rest. */
     private fun chiudiPoi() { if (menuAperto) pannello.postOnAnimation { pannello.post { chiudiMenu() } } }
     private fun passa(d: Dove) {
-        Posta.svuota(d); lette = 1; caricando = false; scelti.clear(); aperte.clear()
+        Posta.svuota(d); lette = 1; caricando = false; aggiorna = false; cercano = false; rileggere = false; scelti.clear(); aperte.clear()
         if (cerca.text.toString() != d.cerca) cerca.setText(d.cerca)
         if (d.cerca.isEmpty() && !cerca.hasFocus()) cercaAperta = false
         if (pagina != 0) pagina(0)
@@ -421,42 +431,55 @@ class MainActivity : Schermata() {
         if (d.cerca.isNotEmpty()) p += "q=" + Api.q(d.cerca)
         if (d.nonLetti) p += "unread=1"
         if (svelta) p += "quick=1"
+        // Searching, the slower mailboxes don't hold up the others: they come with the next pages.
+        if (d.cerca.isNotEmpty()) p += "fast=1"
         if (fresco) p += "fresh=1"
         return Api.ogg(this, "GET", "/api/messages?" + p.joinToString("&"), tempo = 60_000)
     }
     private fun messaggi(j: JSONObject, k: String) = j.optJSONArray(k).oggetti().map(::Messaggio)
     /** La prima pagina. `svelta`: prima ciò che il server ricorda già, poi quella vera. */
     private fun leggi(svelta: Boolean, fresco: Boolean = false) {
-        if (caricando) { rileggere = true; return }
+        if (caricando) { rileggere = true; if (fresco) mostraGiro(true); return }
         val d = Posta.dove; val g = Azioni.giro
-        caricando = true; giro.visibility = if (Posta.messaggi.isEmpty() || fresco) View.VISIBLE else View.GONE; giro.alpha = 1f
-        fun fine() { if (d != Posta.dove) return; caricando = false; giro.visibility = View.GONE; disegna(); if (rileggere) { rileggere = false; leggi(false) } }
+        caricando = true; aggiorna = true
+        // A refresh nobody asked for shows only if it takes a while.
+        if (Posta.messaggi.isEmpty() || fresco) mostraGiro(true) else FILO.postDelayed(giroTardi, 700)
+        fun fine() { if (d != Posta.dove) return; caricando = false; aggiorna = false; disegna(); if (rileggere) { rileggere = false; leggi(false) } else mostraGiro(false) }
         fai({ val j = chiesta(d, null, svelta, fresco); Triple(j, messaggi(j, "messages"), messaggi(j, "related")) }, { e -> fine(); if (d == Posta.dove) { if (Posta.messaggi.isEmpty()) { vuotoTesto.text = Api.spiega(this, e); vuoto.visibility = View.VISIBLE } else sbaglio(e) } }) { (j, nuovi, altri) ->
             if (d != Posta.dove) return@fai
             // Un'azione partita nel frattempo rende vecchia questa risposta.
             if (Posta.arrivata && (g != Azioni.giro || Azioni.inCorso > 0)) { rileggere = Azioni.inCorso == 0; fine(); return@fai }
             Posta.arrivata = true
             val ci = nuovi.mapTo(HashSet()) { it.rif }; val fondo = nuovi.lastOrNull()?.data ?: 0
-            if (lette > 1 && !j.optBoolean("reset")) { Posta.messaggi = nuovi + Posta.messaggi.filter { it.rif !in ci && it.data < fondo }; Posta.altri = (altri + Posta.altri).distinctBy { it.rif } }
+            if (lette > 1 && d.cerca.isEmpty() && !j.optBoolean("reset")) { Posta.messaggi = nuovi + Posta.messaggi.filter { it.rif !in ci && it.data < fondo }; Posta.altri = (altri + Posta.altri).distinctBy { it.rif } }
             else { Posta.messaggi = nuovi; Posta.altri = altri; Posta.cursore = j.str("cursor"); lette = 1 }
             j.optJSONArray("errors").oggetti().firstOrNull()?.let { x -> avviso(Posta.caselle.find { it.id == x.optString("accountId") }?.nome.let { n -> if (n == null) "" else "$n: " } + x.optString("error")) }
             if (j.optBoolean("stale")) rileggere = true
+            cercano = inArrivo(j)
             fine()
+            if (cercano && !caricando && d == Posta.dove) ancora()
         }
     }
+    /** Searching: some mailboxes are still looking. */
+    private fun inArrivo(j: JSONObject) = (j.optJSONArray("pending")?.length() ?: 0) > 0 && j.str("cursor") != null
     private fun ancora() {
         val c = Posta.cursore ?: return; val d = Posta.dove; val g = Azioni.giro
         if (caricando) return
         caricando = true
-        fai({ val j = chiesta(d, c, false, false); Triple(j, messaggi(j, "messages"), messaggi(j, "related")) }, { e -> if (d == Posta.dove) { caricando = false; Posta.cursore = null; sbaglio(e) } }) { (j, nuovi, altri) ->
+        fai({ val j = chiesta(d, c, false, false); Triple(j, messaggi(j, "messages"), messaggi(j, "related")) }, { e -> if (d == Posta.dove) { caricando = false; cercano = false; Posta.cursore = null; disegna(); sbaglio(e); poiRileggi() } }) { (j, nuovi, altri) ->
             if (d != Posta.dove) return@fai
             caricando = false
+            if (rileggere) { poiRileggi(); return@fai }
             if (g != Azioni.giro) return@fai
             lette++
-            Posta.messaggi = (Posta.messaggi + nuovi).distinctBy { it.rif }; Posta.altri = (Posta.altri + altri).distinctBy { it.rif }; Posta.cursore = j.str("cursor")
+            Posta.messaggi = (Posta.messaggi + nuovi).distinctBy { it.rif }.let { l -> if (d.cerca.isEmpty()) l else l.sortedByDescending { it.data } }; Posta.altri = (Posta.altri + altri).distinctBy { it.rif }; Posta.cursore = j.str("cursor")
+            cercano = inArrivo(j)
             disegna()
+            if (cercano && !caricando) ancora()
         }
     }
+    /** Asked while older mail was loading. */
+    private fun poiRileggi() { if (rileggere) { rileggere = false; leggi(false, fresco = true) } }
 
     override fun ridisegna() { disegna() }
     private fun disegna() {
@@ -495,7 +518,8 @@ class MainActivity : Schermata() {
             }
         } else scheda(righe)
         disegnaScelta(righe)
-        vuoto.visibility = if (voci.isEmpty() && !caricando && Posta.arrivata && Posta.caselle.isNotEmpty()) View.VISIBLE else View.GONE
+        vuoto.visibility = if (voci.isEmpty() && !caricando && !cercano && Posta.arrivata && Posta.caselle.isNotEmpty()) View.VISIBLE else View.GONE
+        altre.visibility = if (Posta.cursore != null && (voci.isNotEmpty() || cercano)) View.VISIBLE else View.GONE
         if (!caricando) vuotoTesto.text = if (d.cerca.isNotEmpty()) tr("Nessun messaggio trovato.") else if (d.nonLetti) tr("Hai letto tutto.") else tr("Qui non c’è niente.")
         for ((k, x) in prima) if (k in via) sfuma(l, x)
         ((l.adapter as HeaderViewListAdapter).wrappedAdapter as Righe).notifyDataSetChanged()

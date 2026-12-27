@@ -184,7 +184,7 @@ internal class Vista(val c: Context) {
     }
     /** Un avviso dentro una pagina, con eventuali pulsanti sotto. */
     fun nota(icona: Int, s: CharSequence, vararg pulsanti: View, colore: Int = col.testo2, fondo: Int = col.superficie2) = colonna(0, fila(figura(icona, colore, 17), testo(s, 14, colore = if (colore == col.testo2) col.testo2 else col.testo).apply { setLineSpacing(0f, 1.08f); layoutParams = posto(0, peso = 1f).apply { marginStart = dp(10) } })).apply {
-        pulsanti.forEachIndexed { i, b -> addView(b, posto(GIUSTO, sopra = dp(if (i == 0) 10 else 4))) }
+        if (pulsanti.isNotEmpty()) addView(Affiancati(this@Vista, pulsanti.toList()), posto(sopra = dp(10)))
         background = tondo(fondo, 18); setPadding(dp(14), dp(11), dp(14), dp(11)); layoutParams = posto(sotto = dp(12))
     }
     /** Righe una sotto l'altra dentro lo stesso fondo grigio. */
@@ -293,6 +293,47 @@ internal class Leva(private val v: Vista) : CompoundButton(v.c) {
     }
 }
 
+/** Buttons next to each other, however big the interface is: short of room the words go on two lines, and only if a word doesn't fit one goes below the other. */
+@SuppressLint("ViewConstructor")
+internal class Affiancati(private val v: Vista, private val tasti: List<View>) : ViewGroup(v.c) {
+    private val fra = v.dp(6)
+    init { tasti.forEach { addView(it, LayoutParams(GIUSTO, GIUSTO)) } }
+    /** Room for the longest word. */
+    private fun minimo(x: View) = (x as? TextView)?.let { t -> t.text.split(' ').maxOf { Math.ceil(t.paint.measureText(it).toDouble()).toInt() } + t.paddingLeft + t.paddingRight + 2 } ?: x.measuredWidth
+    private fun libero(n: Int) = MeasureSpec.makeMeasureSpec(n, MeasureSpec.UNSPECIFIED); private fun esatto(n: Int) = MeasureSpec.makeMeasureSpec(n, MeasureSpec.EXACTLY)
+    private var inFila = true
+    override fun onMeasure(w: Int, h: Int) {
+        val largo = if (MeasureSpec.getMode(w) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE / 2 else MeasureSpec.getSize(w)
+        tasti.forEach { it.measure(libero(0), libero(0)) }
+        if (tasti.sumOf { it.measuredWidth } + fra * (tasti.size - 1) > largo) tasti.forEach { t -> t.setPadding(v.dp(10), t.paddingTop, v.dp(10), t.paddingBottom); (t as? TextView)?.textSize = 13.5f; t.measure(libero(0), libero(0)) }
+        val misure = larghezze(tasti.map { it.measuredWidth }, tasti.map(::minimo), largo - fra * (tasti.size - 1))
+        inFila = misure != null
+        if (misure != null) {
+            tasti.forEachIndexed { i, t -> t.measure(esatto(misure[i]), libero(0)) }
+            val alto = tasti.maxOfOrNull { it.measuredHeight } ?: 0
+            tasti.forEachIndexed { i, t -> t.measure(esatto(misure[i]), esatto(alto)) }
+            setMeasuredDimension(resolveSize(misure.sum() + fra * (tasti.size - 1), w), alto)
+        } else {
+            tasti.forEach { it.measure(MeasureSpec.makeMeasureSpec(largo, MeasureSpec.AT_MOST), libero(0)) }
+            setMeasuredDimension(resolveSize(tasti.maxOf { it.measuredWidth }, w), tasti.sumOf { it.measuredHeight } + fra * (tasti.size - 1))
+        }
+    }
+    override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        var x = 0; var y = 0
+        for (k in tasti) { k.layout(x, y, x + k.measuredWidth, y + k.measuredHeight); if (inFila) x += k.measuredWidth + fra else y += k.measuredHeight + fra }
+    }
+    companion object {
+        /** How wide each one is: as it likes if there's room, otherwise its longest word and a share of the rest; null if not even that fits. */
+        fun larghezze(voluti: List<Int>, minimi: List<Int>, largo: Int): List<Int>? {
+            if (voluti.sum() <= largo) return voluti
+            val base = minimi.zip(voluti) { m, q -> minOf(m, q) }; val resto = largo - base.sum()
+            if (resto < 0) return null
+            val chiesti = voluti.zip(base) { q, m -> q - m }; val tutti = chiesti.sum().coerceAtLeast(1)
+            return base.zip(chiesti) { m, q -> m + (q.toLong() * resto / tutti).toInt() }
+        }
+    }
+}
+
 /** Il cerchio di chi scrive: iniziali su un colore suo, o la foto se le foto sono accese. */
 @SuppressLint("ViewConstructor")
 internal class Avatar(private val v: Vista, private val misura: Number = 44) : View(v.c) {
@@ -303,7 +344,7 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
     override fun onMeasure(w: Int, h: Int) = v.dp(misura).let { setMeasuredDimension(it, it) }
     fun metti(x: Persona?) {
         di = x?.indirizzo?.trim()?.lowercase() ?: ""; lettere = iniziali(x); colore = colore(di); foto = null
-        if (di.isNotEmpty() && Posta.preferenze.optBoolean("contactPhotos")) { val per = di; Foto.chiedi(v.c, per) { if (di == per) { foto = it; invalidate() } } }
+        if (di.isNotEmpty() && Posta.preferenze.optBoolean("contactPhotos")) { val per = di; Foto.chiedi(v.c, per, x?.foto) { if (di == per) { foto = it; invalidate() } } }
         invalidate()
     }
     override fun onDraw(k: Canvas) {
@@ -321,22 +362,42 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
         fun iniziali(x: Persona?): String { val l = (x?.vista ?: "?").replace(Regex("[\"']"), "").trim().split(Regex("[\\s.@_-]+")).filter { it.isNotEmpty() }; return ((l.getOrNull(0)?.take(1) ?: "?") + (l.getOrNull(1)?.take(1) ?: "")).uppercase() }
     }
 }
-/** Le foto dei mittenti: le dà il proprio server, e restano solo in memoria. */
+/** Senders' pictures: one's own server gives them. They stay in memory and, for a month, in the app's own folder, under names that don't tell whose they are. */
 internal object Foto {
+    private const val MESE = 30 * 86_400_000L; private const val FILE = 800
     private val tante = object : LinkedHashMap<String, Bitmap?>(32, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap?>) = size > 120 }
     private val attese = HashMap<String, ArrayList<(Bitmap?) -> Unit>>()
-    fun chiedi(c: Context, di: String, fatto: (Bitmap?) -> Unit) {
-        if (di in tante) { fatto(tante[di]); return }
+    /** What the lists say of each one's picture, for the places where it isn't written. */
+    private val versioni = HashMap<String, String>()
+    fun nome(di: String, versione: String) = java.security.MessageDigest.getInstance("SHA-256").digest("$di $versione".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
+    private fun cartella(c: Context) = java.io.File(c.cacheDir, "foto")
+    /** `versione`: from the server; empty if there is no picture, null if it doesn't say (never looked up, or an older server). */
+    fun chiedi(c: Context, di: String, versione: String?, fatto: (Bitmap?) -> Unit) {
+        if (versione != null) versioni[di] = versione
+        val quale = versione ?: versioni[di]
+        if (quale == "") { fatto(null); return }
+        val k = "$di ${quale.orEmpty()}"
+        if (k in tante) { fatto(tante[k]); return }
         if (!Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(di)) return
-        attese[di]?.let { it += fatto; return }
-        attese[di] = arrayListOf(fatto); val app = c.applicationContext
+        attese[k]?.let { it += fatto; return }
+        attese[k] = arrayListOf(fatto); val app = c.applicationContext
         Schermata.FILI.execute {
-            var sbagliata = false
-            val b = try { val d = Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di)).inputStream.use { it.readBytes() }; BitmapFactory.decodeByteArray(d, 0, d.size) } catch (e: Api.Errore) { null } catch (e: Exception) { sbagliata = true; null }
-            Schermata.FILO.post { if (!sbagliata) tante[di] = b; attese.remove(di)?.forEach { it(b) } }
+            var sbagliata = false; val f = quale?.let { java.io.File(cartella(app), nome(di, it)) }
+            val b = try {
+                val pronta = f?.takeIf { System.currentTimeMillis() - it.lastModified() < MESE }?.let { BitmapFactory.decodeFile(it.path) }
+                pronta ?: Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di) + if (quale != null) "&v=" + Api.q(quale) else "").inputStream.use { it.readBytes() }.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.also { if (f != null) salva(f, d) } }
+            } catch (e: Api.Errore) { null } catch (e: Exception) { sbagliata = true; null }
+            Schermata.FILO.post { if (!sbagliata) tante[k] = b; attese.remove(k)?.forEach { it(b) } }
         }
     }
-    fun dimentica() = tante.clear()
+    /** Written aside and then renamed, so a half picture is never read. */
+    private fun salva(f: java.io.File, d: ByteArray) {
+        try {
+            val dove = f.parentFile!!; dove.mkdirs(); val t = java.io.File.createTempFile("nuova", null, dove); t.writeBytes(d); t.renameTo(f)
+            dove.listFiles()?.takeIf { it.size > FILE }?.sortedBy { it.lastModified() }?.take(FILE / 8)?.forEach { it.delete() }
+        } catch (e: java.io.IOException) { }
+    }
+    fun dimentica(c: Context) { tante.clear(); versioni.clear(); Schermata.FILI.execute { cartella(c).deleteRecursively() } }
 }
 
 internal const val PIENO = ViewGroup.LayoutParams.MATCH_PARENT

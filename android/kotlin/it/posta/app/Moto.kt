@@ -12,6 +12,8 @@ internal object Moto {
     const val TENDINA = 220L
     /** The part of the way left decides the time: a menu almost closed by the finger doesn't take as long as a whole one. */
     fun durata(strada: Float, apre: Boolean) = ((if (apre) 320 else 280) * abs(strada).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
+    /** Where the refresh wheel is while the finger pulls: from hidden above the list down to its place. */
+    fun rotella(tirata: Float, alto: Int) = -alto * (1 - tirata.coerceIn(0f, 1f))
     /** The rows that have just arrived: above one that was already there. As in web/src/arrivals.ts: many at once are another list. */
     fun <T> arrivate(prima: List<T>, dopo: List<T>): Set<T> {
         val note = prima.toHashSet(); val ultima = dopo.indexOfLast { it in note }

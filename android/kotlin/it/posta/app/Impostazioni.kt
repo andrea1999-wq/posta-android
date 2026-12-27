@@ -350,7 +350,7 @@ class Impostazioni : Schermata() {
             if (!e.ok) { vistoPer = base; vistaChiave = e.chiave; impronta.text = e.impronta; certificato.visibility = View.VISIBLE; collega.text = tr("È il mio server, collega"); return }
             val m = Dati.di(this).edit().putString("indirizzo", base).putString("chiave", chiave)
             // Su un altro server l'accesso e i dati di prima non devono restare.
-            if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Posta.dimentica() }
+            if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Posta.dimentica(this) }
             m.commit()
             startActivity(Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)); finish()
         }

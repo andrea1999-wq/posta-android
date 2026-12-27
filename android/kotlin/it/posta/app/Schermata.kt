@@ -126,7 +126,7 @@ abstract class Schermata : Activity() {
     }
     internal fun sbaglio(e: Exception) = avviso(Api.spiega(this, e))
     /** Il server non riconosce più l'accesso: si torna all'inizio, senza lasciare nulla in memoria. */
-    internal fun uscito() { Posta.dimentica(); startActivity(android.content.Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (this !is MainActivity) finish() }
+    internal fun uscito() { Posta.dimentica(this); startActivity(android.content.Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (this !is MainActivity) finish() }
 
     /** Una riga in basso, con un eventuale pulsante. */
     internal fun avviso(testo: String, pulsante: String? = null, /** A second button, before the main one. */ altro: Pair<String, (Schermata) -> Unit>? = null, /** When the message leaves (uptime): it counts down, with `testo` after, and stays until then. */ parte: Long = 0, premuto: (Schermata) -> Unit = {}) {

@@ -44,6 +44,14 @@ Le versioni sono nella forma X.Y dalla 1.0; il codice interno di Android si calc
 
 Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozze, spam, cestino, contrassegnate); regole che contrassegnano (`Contrassegni.kt`); categorie (`Categorie.kt`, `/api/topics`, elenco con `folder=\Topic:<id>`); pixel inviati (`Tracciate.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Destinatari.kt`); peso degli allegati controllato (`Peso.kt`); file grandi su Google Drive e OneDrive (`Grandi.kt`); in alto a destra il calendario, che fuori dalla posta in arrivo unificata diventa il tasto per tornarci (`angolo` in `MainActivity.kt`); accessi di Google e Microsoft (`Accessi.kt`); 24 colori con suggerimento (`Tinte.kt`); controllo automatico dei messaggi con lo scudo colorato (`Lettura.kt`); allegati e lettore degli `.eml` (`Allegati.kt`, i PDF si scaricano come prima); stampa e PDF (`Stampa.kt`); "Invia ora" con conto alla rovescia (`Attesa.kt`); menu che si apre dal bordo sinistro (`Cassetto.kt`, solo nell'app); dimensione del testo (`Dati.dimensione`); dimensione di tutta l'interfaccia (`Dati.scala`, vale anche per il testo delle mail in `Pagina.kt`); righe di anteprima (`Dati.righe`); avvisi con "Non disturbare" (`Avvisi.passa`); messaggio originale modificabile (`cambiaOriginale` in `Scrivi.kt`); HTML e Testo affiancati in cima ad "Altro" (`versioni` in `Vista.kt`); barra di scorrimento a destra (`barraLaterale`): ogni vista nuova che scorre deve averla. Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Prove.kt` servizi e colori con il sito. Animazioni in `Moto.kt`: mentre il menu scorre elenco e cartelle non si ridisegnano (`inMoto` in `MainActivity.kt`), altrimenti lo scorrimento si perde; prima si disegna, poi si chiude.
 
+## Elenco e foto
+
+- La rotella in alto (`giro`, `mostraGiro` in `MainActivity.kt`) scende da sotto la testata con il dito e quando si aggiorna, poi risale; quella in fondo (`altre`) sta fra le righe, senza sfondo, finché ci sono mail più vecchie.
+- La ricerca chiede `fast=1`: finché il server dice `pending` si chiede subito la pagina dopo, e i risultati si rimettono in ordine di data.
+- Foto dei mittenti (`Foto` in `Vista.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
+- Tasti negli avvisi (`nota`): sempre affiancati (`Affiancati`), anche con l'interfaccia al 130%.
+- Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
+
 ## Regole
 
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.

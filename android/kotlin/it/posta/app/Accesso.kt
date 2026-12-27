@@ -50,7 +50,7 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
             s.fai({ Api.testo(s, "POST", if (nuovo) "/auth/password/register" else "/auth/password/login", j) }, { e ->
                 entra.isEnabled = true
                 if (e is Api.Errore && e.codice) { if (codice.visibility == View.VISIBLE) errore.text = e.message; codice.visibility = View.VISIBLE; codice.setText(""); codice.requestFocus() } else errore.text = Api.spiega(s, e)
-            }) { if (Dati.accesso(s) == null) { entra.isEnabled = true; errore.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Posta.dimentica(); dentro() } }
+            }) { if (Dati.accesso(s) == null) { entra.isEnabled = true; errore.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Posta.dimentica(s); dentro() } }
         }
         giu(errore, 4)
         entra = v.bottone(if (nuovo) s.tr("Crea utente") else s.tr("Entra"), fai = prova)
@@ -93,6 +93,6 @@ internal object DalBrowser {
         val codice = u.getQueryParameter("code") ?: return
         // Solo se l'accesso era partito da qui, e da poco.
         if (segreto == null || System.currentTimeMillis() - da !in 0..900_000 || Dati.accesso(s) != null) return
-        s.fai({ Api.testo(s, "POST", "/auth/app/token", JSONObject().put("code", codice).put("verifier", segreto)) }) { if (Dati.accesso(s) != null) { Posta.dimentica(); fatto() } else s.avviso(s.tr("Il server non ha confermato l'accesso. Riprova.")) }
+        s.fai({ Api.testo(s, "POST", "/auth/app/token", JSONObject().put("code", codice).put("verifier", segreto)) }) { if (Dati.accesso(s) != null) { Posta.dimentica(s); fatto() } else s.avviso(s.tr("Il server non ha confermato l'accesso. Riprova.")) }
     }
 }

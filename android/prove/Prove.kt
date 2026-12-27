@@ -201,6 +201,11 @@ private fun accessi() {
     ok(Api.irraggiungibile(Api.Errore("HTTP 502", 502)) && Api.irraggiungibile(java.net.ConnectException()) && Api.irraggiungibile(java.net.SocketTimeoutException()), "server che non risponde")
     ok(!Api.irraggiungibile(Api.Errore("La casella non risponde", 502)) && !Api.irraggiungibile(Api.Errore("HTTP 500", 500)) && !Api.irraggiungibile(Api.Uscito()) && !Api.irraggiungibile(javax.net.ssl.SSLException("x")), "gli errori che il server spiega restano")
     // A touched recipient shows the address the name was hiding, and the name again.
+    ok(Moto.rotella(0f, 60) == -60f && Moto.rotella(.5f, 60) == -30f && Moto.rotella(3f, 60) == 0f, "rotella: scende con il dito e si ferma al suo posto")
+    ok(Foto.nome("a@example.com", "1") == Foto.nome("a@example.com", "1") && Foto.nome("a@example.com", "1") != Foto.nome("a@example.com", "2") && Foto.nome("a@example.com", "1").matches(Regex("[0-9a-f]{32}")), "nome del file di una foto")
+    ok(Persona("", "a@example.com").foto == null, "foto di cui il server non dice niente")
+    // Buttons side by side: as they are, then narrower, and stacked only if a word doesn't fit.
+    ok(Affiancati.larghezze(listOf(100, 150), listOf(80, 90), 260) == listOf(100, 150) && Affiancati.larghezze(listOf(100, 150), listOf(80, 90), 210) == listOf(90, 120) && Affiancati.larghezze(listOf(100, 150), listOf(80, 90), 160) == null, "tasti affiancati")
     Persona("Anna", "anna@example.com").let { ok(Indirizzi.mostrato(it, false) == "Anna" && Indirizzi.mostrato(it, true) == "anna@example.com" && Indirizzi.nasconde(it) && !Indirizzi.nasconde(Persona("", "b@example.com")), "indirizzo dietro il nome") }
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
     ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")
