@@ -81,7 +81,7 @@ abstract class Schermata : Activity() {
         margini(bordi[0], bordi[1], bordi[2], bordi[3]); copri()
     }
     internal fun metti(f: Foglio) { nascondiTastiera(); fogli += f; radice.addView(f.vista, radice.indexOfChild(chiusa), FrameLayout.LayoutParams(PIENO, PIENO)); f.margini(bordi); copri() }
-    internal fun togli(f: Foglio) { if (fogli.remove(f)) { nascondiTastiera(); radice.removeView(f.vista) } }
+    internal fun togli(f: Foglio) { if (fogli.remove(f)) { nascondiTastiera(); f.scendi { radice.removeView(f.vista) } } }
     internal fun chiudiFogli() = fogli.toList().forEach { it.chiudi() }
     internal val foglioAperto get() = fogli.isNotEmpty()
 

@@ -695,7 +695,6 @@ internal object Testi {
         listOf("Ricontrolla", "Check again", "Erneut prüfen"),
         listOf("Acceso, manca Google Drive", "On, Google Drive missing", "An, Google Drive fehlt"),
         listOf("Aspetta un paio di minuti, poi premi qui sotto, scegli il tuo account e lascia tutte le spunte.", "Wait a couple of minutes, then press the button below, pick your account and leave every box ticked.", "Warte ein paar Minuten, klicke dann unten, wähle dein Konto und lass alle Häkchen gesetzt."),
-        listOf("Tutta la posta in arrivo", "All inboxes", "Alle Posteingänge"),
         listOf("con 1 allegato ({0})", "with 1 attachment ({0})", "mit 1 Anhang ({0})"),
         listOf("con {0} allegati ({1})", "with {0} attachments ({1})", "mit {0} Anhängen ({1})"),
         listOf("No, senza pixel", "No, without a pixel", "Nein, ohne Pixel"),

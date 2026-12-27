@@ -152,6 +152,7 @@ private fun accessi() {
     // The menu pulled in with the finger: sideways only, in the right direction, and a flick is enough.
     ok(Cassetto.verso(5f, 2f, 16, false) == null && Cassetto.verso(40f, 6f, 16, false) == true && Cassetto.verso(-40f, 6f, 16, false) == false && Cassetto.verso(10f, 40f, 16, false) == false, "menu: apre solo verso destra")
     ok(Cassetto.verso(-40f, 6f, 16, true) == true && Cassetto.verso(40f, 6f, 16, true) == false, "menu: chiude solo verso sinistra")
+    ok(Moto.durata(1f, false) == 280L && Moto.durata(-1f, false) == 280L && Moto.durata(.5f, true) == 160L && Moto.durata(0f, true) == 140L, "menu: quanto dura lo scorrimento")
     ok(Cassetto.resta(.6f, 0f) && !Cassetto.resta(.4f, 0f) && Cassetto.resta(.1f, 900f) && !Cassetto.resta(.9f, -900f), "menu: resta aperto o no")
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
     ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")

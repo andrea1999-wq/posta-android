@@ -14,7 +14,8 @@ internal class Foglio(val s: Schermata, titolo: String?, private val intero: Boo
     val testa = v.colonna(0).apply { setPadding(v.dp(20), 0, v.dp(20), 0) }
     private val nome = v.testo(titolo ?: "", 21, true, righe = 1)
     private val pannello = v.colonna(0)
-    val vista = FrameLayout(s)
+    /** While it goes down it no longer takes touches. */
+    val vista: FrameLayout = object : FrameLayout(s) { override fun dispatchTouchEvent(e: MotionEvent) = aperto && super.dispatchTouchEvent(e) }
     /** Se risponde vero, il foglio resta aperto (per esempio per chiedere se buttare le modifiche). */
     var primaDiChiudere: () -> Boolean = { false }
     var chiuso: () -> Unit = {}
@@ -38,8 +39,15 @@ internal class Foglio(val s: Schermata, titolo: String?, private val intero: Boo
     fun apri(): Foglio {
         aperto = true; s.metti(this)
         vista.background.alpha = 0; pannello.translationY = v.dp(500).toFloat()
-        pannello.animate().translationY(0f).setDuration(230).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { vista.background.alpha = (it.animatedFraction * 107).toInt() }
+        pannello.animate().translationY(0f).setDuration(300).setInterpolator(Moto.CURVA).withLayer().setUpdateListener { vista.background.alpha = (it.animatedFraction * 107).toInt() }
         return this
+    }
+    /** Goes back down where it came from, then `fine`. */
+    fun scendi(fine: () -> Unit) {
+        if (pannello.height == 0 || !vista.isAttachedToWindow) return fine()
+        val a = vista.background.alpha
+        pannello.animate().cancel()
+        pannello.animate().translationY(pannello.height.toFloat()).setDuration(230).setInterpolator(Moto.CURVA).withLayer().setUpdateListener { vista.background.alpha = ((1 - it.animatedFraction) * a).toInt() }.withEndAction(fine)
     }
     fun indietro() { if (!primaDiChiudere()) chiudi() }
     fun chiudi() {
