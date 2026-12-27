@@ -7,6 +7,8 @@ on:
     inputs:
       schermate: { type: boolean, default: false, description: "Apri e fotografa anche le schermate" }
 permissions: { contents: read }
+# Where the app looks for updates: the releases of the repo that builds it. Without the variable it never looks.
+env: { POSTA_AGG_BASE: "https://github.com/${{ github.repository }}/releases", POSTA_AGG_CHIAVE: "${{ vars.CHIAVE_PUBBLICA }}" }
 concurrency: { group: "app-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   compila:
@@ -19,13 +21,15 @@ jobs:
       - run: android/prove/prova.sh
       - run: node scripts/android.mjs compila
       - name: Firma
-        env: { P12: "${{ secrets.ANDROID_P12 }}", PASSWORD: "${{ secrets.ANDROID_PASSWORD }}" }
+        env: { P12: "${{ secrets.ANDROID_P12 }}", PASSWORD: "${{ secrets.ANDROID_PASSWORD }}", POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}" }
         run: |
           umask 077; mkdir -p android/firma; trap 'rm -rf android/firma' EXIT
           printf %s "$P12" | base64 -d > android/firma/posta.p12; printf %s "$PASSWORD" > android/firma/password.txt
           node scripts/android.mjs firma
+          # The signed notice the installed apps read: it goes in the release next to the APK.
+          [ -z "$POSTA_AGG_CHIAVE" ] || node scripts/avviso.mjs android uscita/Posta-*.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: apk, path: uscita/Posta-*.apk, retention-days: 14, if-no-files-found: error }
+        with: { name: apk, path: "uscita/Posta-*.apk\nuscita/ultima.txt", retention-days: 14, if-no-files-found: error }
   schermate:
     if: inputs.schermate
     runs-on: ubuntu-24.04

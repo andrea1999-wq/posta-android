@@ -39,6 +39,10 @@ private fun pacchetto() {
     ok(Pacchetto("1.0", "Posta-1.0.apk", s, 9).buono("0.22.6") && Pacchetto("1.1", "Posta-1.1.apk", s, 9).buono("1.0") && !Pacchetto("1.0", "x.apk", s, 9).buono("1.0.0"), "versioni con due numeri")
     for (p in listOf(Pacchetto("1.9.9", "x.apk", s, 9), Pacchetto("1.9.8", "x.apk", s, 9), Pacchetto("2.0.0", "../x.apk", s, 9), Pacchetto("2.0.0", "x.apk", "zz", 9), Pacchetto("2.0.0", "x.apk", s, 0), Pacchetto("2", "x.apk", s, 9), Pacchetto("2.0.0", null, null, 9))) ok(!p.buono("1.9.9"), "da rifiutare ${p.versione} ${p.file}")
     ok(!Pacchetto("2.0.0", "x.apk", s, 9).buono("boh"), "versione attuale strana")
+    for (t in listOf("anna/posta", " https://github.com/anna/posta/ ", "github.com/anna/posta.git", "https://github.com/anna/posta/releases", "https://www.github.com/anna/posta/releases/latest")) ok(Pacchetto.repo(t) == "anna/posta", "repo da: $t")
+    for (t in listOf("", "anna", "http://github.com/anna/posta", "https://evil.example/anna/posta", "https://github.com.evil.example/a/b", "anna/..", "anna/posta/altro", "anna/po sta", "anna@github.com/a/b", "github.com/anna")) ok(Pacchetto.repo(t) == null, "non è una repo: $t")
+    ok(Pacchetto.conGettone(java.net.URL("https://api.github.com/repos/a/b")), "token all'API")
+    for (t in listOf("http://api.github.com/x", "https://github.com/x", "https://api.github.com.evil.example/x", "https://api.github.com:8443/x", "https://a@api.github.com/x", "https://release-assets.githubusercontent.com/x")) ok(!Pacchetto.conGettone(java.net.URL(t)), "token mai a: $t")
 }
 private fun conversazioni() {
     fun m(uid: Long, id: String?, oggetto: String, cartella: String = "INBOX", casella: String = "a", risponde: String? = null, citati: List<String> = emptyList(), da: String = "anna@example.com", nome: String = "", letto: Boolean = true) =
