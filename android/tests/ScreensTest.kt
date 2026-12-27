@@ -356,7 +356,8 @@ class ScreensTest {
     /** Text size and theme changed in the settings reach a screen that was already open. */
     @Test fun zg_search_in_one_mailbox() {
         enter(); val x = list().get(); val own = Mail.mailboxes
-        fun field() = fields(x).first(); fun rest(ms: Long = 400) = thread.idleFor(java.time.Duration.ofMillis(ms))
+        fun field() = fields(x).first()
+        fun rest() = thread.idleFor(java.time.Duration.ofMillis(400))
         try {
             // With only one there is nothing to choose.
             touch(x, "Cerca"); rest(); assertFalse(c(x, "Casella"))

@@ -88,7 +88,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         }
         if (oldAll.isNotEmpty()) {
             l += "t:recenti:${q.isBlank()}" to { heading(s.tr("Ricerche recenti"), if (q.isBlank()) v.button(s.tr("Cancella tutto"), false, bare = true, tall = 36) { takeAway(null) }.apply { textSize = 13.5f } else null) }
-            for (x in oldAll) l += "r:$x" to { entry(R.drawable.i_clock, false, x, null, { go(x) }) { takeAway(x) } }
+            for (x in oldAll) l += "r:$x" to { entry(R.drawable.i_clock, false, x, null, { go(x) }, { takeAway(x) }) }
         }
         if (who.isNotEmpty()) {
             l += "t:contatti" to { heading(s.tr("Contatti"), null) }
