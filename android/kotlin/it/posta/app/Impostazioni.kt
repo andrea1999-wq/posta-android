@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
+import android.content.res.Configuration
 import android.os.*
 import android.provider.Settings
 import android.text.*
@@ -27,7 +28,7 @@ class Impostazioni : Schermata() {
         scheda = b?.getInt("scheda") ?: intent.getIntExtra("scheda", 0)
         val primo = Dati.base(this) == null
         corpo = v.colonna(0); linguette = FrameLayout(this)
-        scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(corpo) }
+        scorre = ScrollView(this).apply { barraLaterale(v); clipToPadding = false; addView(corpo) }
         sotto = { g -> scorre.setPadding(v.dp(16), v.dp(4), v.dp(16), g + v.dp(16)) }
         val testa = v.fila(v.testo(if (primo) tr("Collega il tuo server") else tr("Impostazioni"), 21, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }).apply { setPadding(v.dp(22), v.dp(12), v.dp(16), v.dp(10)); minimumHeight = v.dp(64) }
         if (!primo) testa.addView(v.icona(R.drawable.i_chiudi, tr("Chiudi"), fondo = v.col.velo) { indietro() })
@@ -113,6 +114,8 @@ class Impostazioni : Schermata() {
         riquadro(v.etichetta(tr("Tema")), v.temi(listOf(Triple("system", tr("Automatico"), null)) + Temi.TUTTI.map { (k, t) -> Triple(k, tr(t.nome), t) }, Posta.preferenze.optString("theme").ifEmpty { "system" }) { k -> Preferenze.cambia(this, "theme", k, rifai) })
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(v.etichetta(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Dati.DIMENSIONI.indexOf(Dati.dimensione(this)))) { Dati.di(this).edit().putFloat("dimensione", Dati.DIMENSIONI[it]).commit(); recreate() }, v.spiega(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
+        grandezza()
+        righe()
         riquadro(v.etichetta(tr("Menu")), v.fila(anteprimaMenu(false), anteprimaMenu(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.spiega(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
         riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
@@ -122,6 +125,40 @@ class Impostazioni : Schermata() {
         riquadro(*fra(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
         info()
     }
+    /** Preview lines in the list, with a made-up message that grows and shrinks with the choice. */
+    private fun righe() {
+        val testo = v.testo(tr("Ciao, ti scrivo per la cena di sabato: pensavo di trovarci alle otto da me, così abbiamo tempo di cucinare insieme. Porta pure chi vuoi, basta che me lo dici entro venerdì. Se preferisci un altro giorno va bene lo stesso, per esempio domenica a pranzo. Fammi sapere anche se c’è qualcosa che non mangi."), 14.5, colore = v.col.tenue).apply { setLineSpacing(0f, 1.06f); ellipsize = TextUtils.TruncateAt.END }
+        fun mostra(n: Int) { testo.visibility = if (n == 0) View.GONE else View.VISIBLE; testo.maxLines = maxOf(1, n) }
+        mostra(Dati.righe(this))
+        val prova = v.colonna(12, v.fila(v.testo("Anna Rossi", 16.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.testo("09:41", 13.5, colore = v.col.tenue)), v.testo(tr("Cena di sabato"), 15, righe = 1), testo)
+            .apply { background = v.tondo(v.col.superficie2, 16); layoutParams = posto(sopra = v.dp(10)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+        riquadro(v.etichetta(tr("Righe di anteprima nell'elenco")), v.segmenti((0..Dati.RIGHE_MAX).map { if (it == 0) tr("Nessuna") else it.toString() }, Dati.righe(this)) { Dati.di(this).edit().putInt("righe", it).commit(); mostra(it) }, prova, v.spiega(tr("Quanto testo di ogni mail si vede sotto l'oggetto, solo su questo dispositivo.")))
+    }
+    /** Size of the whole interface: the sample changes while the finger moves, the rest only when asked. */
+    private fun grandezza() {
+        val ora = Math.round(Dati.scala(this) * 100); var scelta = ora; val percento = v.testo("", 14, true, v.col.accento)
+        val vera = resources.configuration; val punti = vera.densityDpi * 100f / ora; val prova = FrameLayout(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS; layoutParams = posto(sotto = v.dp(10)) }
+        fun tieni(n: Int) { Dati.di(this).edit().putInt("scala", n).commit(); recreate() }
+        val usa = v.bottone(tr("Usa questa dimensione"), alto = 42) { tieni(scelta) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(4)) }
+        fun mostra() {
+            percento.text = "$scelta%"; usa.visibility = if (scelta == ora) View.GONE else View.VISIBLE
+            prova.removeAllViews(); prova.addView(anteprima(Vista(createConfigurationContext(Configuration(vera).apply { densityDpi = Math.round(punti * scelta / 100) }))))
+        }
+        val barra = SeekBar(this).apply {
+            max = (Dati.SCALA_MAX - Dati.SCALA_MIN) / Dati.SCALA_PASSO; progress = (ora - Dati.SCALA_MIN) / Dati.SCALA_PASSO; contentDescription = tr("Dimensione dell'interfaccia"); progressTintList = android.content.res.ColorStateList.valueOf(v.col.accento); thumbTintList = progressTintList; layoutParams = posto(PIENO, v.dp(44))
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(x: SeekBar?, p: Int, da: Boolean) { scelta = Dati.SCALA_MIN + p * Dati.SCALA_PASSO; mostra() }; override fun onStartTrackingTouch(x: SeekBar?) {}; override fun onStopTrackingTouch(x: SeekBar?) {} })
+        }
+        mostra()
+        val c = riquadro(v.fila(v.etichetta(tr("Dimensione dell'interfaccia")).apply { layoutParams = posto(0, peso = 1f) }, percento), barra, prova, usa)
+        if (ora != 100) c.addView(v.bottone(tr("Torna alla dimensione normale"), false, alto = 42) { tieni(100) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(8)) })
+        c.addView(v.spiega(tr("Rimpicciolisce o ingrandisce tutto insieme: icone, spazi e testo. Solo su questo dispositivo.")))
+    }
+    /** A made-up row of the list with two buttons, drawn at the size of `p`. */
+    private fun anteprima(p: Vista) = p.colonna(12,
+        p.fila(p.testo("A", 17, true, android.graphics.Color.WHITE).apply { gravity = android.view.Gravity.CENTER; background = p.tondo(p.col.pieno, 99); layoutParams = posto(p.dp(42), p.dp(42)) },
+            p.colonna(0, p.fila(p.testo("Anna Rossi", 16, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, p.testo("09:41", 13, colore = p.col.tenue)), p.testo(tr("Posta nuova"), 15, righe = 1), p.testo(tr("Mittente, oggetto e inizio del messaggio"), 14, colore = p.col.tenue, righe = 1)).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = p.dp(12) } }),
+        p.fila(p.bottone(tr("Rispondi"), alto = 40) {}.apply { isClickable = false; layoutParams = posto(GIUSTO) }, p.icona(R.drawable.i_archivia, "", fondo = p.col.velo) {}.apply { isClickable = false; (layoutParams as LinearLayout.LayoutParams).marginStart = p.dp(8) }).apply { layoutParams = posto(sopra = p.dp(10)) }
+    ).apply { background = p.tondo(p.col.superficie2, 16) }
     private fun info() {
         val novita = v.spiega("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
         riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO) }, novita,
@@ -231,12 +268,30 @@ class Impostazioni : Schermata() {
         fun tasto(n: String, fai: () -> Unit) = v.bottone(n, false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             riquadro(v.testo(tr("Android non lascia mostrare gli avvisi di Posta."), 15.5), tasto(tr("Permetti le notifiche")) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) })
+        disturbo(::tasto)
         riquadro(v.spiega(if (Avvisi.segno > 0) tr("Ultimo segno dal server alle {0}.", Quando.ora(this, Avvisi.segno)) else tr("In questo momento il server non risponde agli avvisi.")).apply { layoutParams = posto() })
         if (!Avvisi.libera(this))
             riquadro(v.spiega(tr("Per risparmiare batteria Android ferma il collegamento quando il telefono riposa, e gli avvisi arrivano solo riaprendo Posta. Se raggiungi il server con una VPN, togli il risparmio batteria anche alla sua app.")).apply { layoutParams = posto() }, tasto(tr("Lascia attivi gli avvisi a telefono fermo")) { Avvisi.chiediBatteria(this) })
         Avvisi.canali(this)
         if (getSystemService(NotificationManager::class.java).getNotificationChannel(Avvisi.CANALE_STATO).importance != NotificationManager.IMPORTANCE_NONE)
             riquadro(v.spiega(tr("Per questo Android mostra sempre la notifica “Avvisi attivi”. Puoi spegnere solo quella: la posta nuova continua ad arrivare.")).apply { layoutParams = posto() }, tasto(tr("Nascondi la notifica fissa")) { startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Avvisi.CANALE_STATO)) })
+    }
+
+    /** Alerts that get through "Do not disturb": Android wants its own permission, which only the user can give. */
+    private fun disturbo(tasto: (String, () -> Unit) -> View) {
+        Avvisi.canali(this)
+        val passa = Avvisi.passa(this); val vuole = Dati.di(this).getBoolean("disturba", false)
+        fun canale() = startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Avvisi.POSTA))
+        val c = riquadro(v.scelta(tr("Avvisami anche con “Non disturbare”"), vuole || passa) { si ->
+            Dati.di(this).edit().putBoolean("disturba", si).commit(); Avvisi.canali(this)
+            // Turned on by hand in Android's own settings: only there can it be turned off.
+            if (!si && Avvisi.passa(this)) canale()
+            disegna()
+        }, v.spiega(tr("La posta nuova suona e si vede anche quando il telefono è in “Non disturbare”. Nel silenzio totale Android tace comunque.")))
+        when (Avvisi.manca(vuole, Avvisi.permesso(this), passa)) {
+            "permesso" -> { c.addView(v.testo(tr("Manca il permesso di Android: cerca Posta nell'elenco e accendila."), 15).apply { layoutParams = posto(sopra = v.dp(10)) }); c.addView(tasto(tr("Dai il permesso")) { Avvisi.chiediPermesso(this) }) }
+            "canale" -> { c.addView(v.testo(tr("Hai cambiato tu questi avvisi nelle impostazioni di Android: accendi lì “Ignora Non disturbare”."), 15).apply { layoutParams = posto(sopra = v.dp(10)) }); c.addView(tasto(tr("Apri le impostazioni degli avvisi"), ::canale)) }
+        }
     }
 
     // ---- questo telefono ------------------------------------------------------------------------------

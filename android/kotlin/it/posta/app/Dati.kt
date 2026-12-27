@@ -15,6 +15,13 @@ internal object Dati {
     /** Text size on this phone, on top of the system's: as web/src/textSize.ts. */
     val DIMENSIONI = listOf(.9f, 1f, 1.15f, 1.3f)
     fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
+    /** How many lines of each message's text the list shows, on this phone only: as web/src/previewLines.ts. */
+    const val RIGHE_MAX = 5
+    fun righe(c: Context) = di(c).getInt("righe", 2).coerceIn(0, RIGHE_MAX)
+    /** Size of the whole interface on this phone, in hundredths: icons, spaces and text together. */
+    const val SCALA_MIN = 80; const val SCALA_MAX = 130; const val SCALA_PASSO = 5
+    fun scala(c: Context) = giusta(di(c).getInt("scala", 100)) / 100f
+    fun giusta(n: Int) = if (n in SCALA_MIN..SCALA_MAX) n else 100
     /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
     /** Copies a code without the system showing it in its preview. */
     fun copiaSegreto(c: Context, s: String) = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", s).apply {

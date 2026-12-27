@@ -165,7 +165,7 @@ class Avvisi : Service() {
     internal companion object {
         const val CANALE_STATO = "collegamento"
         const val CONTROLLO = "it.posta.app.CONTROLLO"
-        private const val POSTA = "posta"
+        const val POSTA = "posta"
         private const val N_STATO = 1
         const val N_POSTA = 2
         private const val N_GRUPPO = 3
@@ -181,6 +181,18 @@ class Avvisi : Service() {
         /** Android doesn't put the connection to sleep. */
         fun libera(c: Context) = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
         fun chiediBatteria(c: Context) = c.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.packageName)))
+
+        private fun posta(c: Context) = c.getSystemService(NotificationManager::class.java)
+        /** New mail gets through "Do not disturb", whoever decided it. */
+        fun passa(c: Context) = posta(c).getNotificationChannel(POSTA)?.canBypassDnd() == true
+        fun permesso(c: Context) = posta(c).isNotificationPolicyAccessGranted
+        /** What is still missing for alerts to get through: Android's permission or, once the user has touched the channel, their own hand. */
+        fun manca(vuole: Boolean, permesso: Boolean, passa: Boolean) = if (!vuole || passa) null else if (!permesso) "permesso" else "canale"
+        /** Straight to Posta's own page, or to the list of apps where there is none. */
+        fun chiediPermesso(c: Context) {
+            if (Build.VERSION.SDK_INT >= 30) try { c.startActivity(Intent("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS", Uri.parse("package:" + c.packageName))); return } catch (e: RuntimeException) { Log.i("Posta", "niente pagina del permesso: " + e.javaClass.simpleName) }
+            c.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+        }
 
         /** The message a notification is about, from the address it opens. */
         fun messaggio(url: String) = Regex("/\\?open=([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(url)?.groupValues?.let { Rif(it[1], "INBOX", it[3].toLong(), it[2]) }
@@ -214,7 +226,7 @@ class Avvisi : Service() {
         fun canali(c: Context) {
             val n = c.getSystemService(NotificationManager::class.java)
             n.createNotificationChannel(NotificationChannel(CANALE_STATO, Testi.di(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Testi.di(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
-            n.createNotificationChannel(NotificationChannel(POSTA, Testi.di(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
+            n.createNotificationChannel(NotificationChannel(POSTA, Testi.di(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE; setBypassDnd(Dati.di(c).getBoolean("disturba", false)) })
         }
     }
 }

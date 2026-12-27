@@ -147,6 +147,17 @@ internal class Vista(val c: Context) {
         voci.forEachIndexed { i, s -> f.addView(testo(s, 14, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(36); accessibilityDelegate = PULSANTE; setOnClickListener { if (!isSelected) { segna(i); scegli(i) } } }, posto(0, peso = 1f)) }
         segna(ora); return f
     }
+    /** Two or more versions of the same thing on one row, each with its icon; the current one stands out. */
+    fun versioni(voci: List<Triple<String, String, Int>>, ora: Int, scegli: (Int) -> Unit) = fila().apply {
+        layoutParams = posto(sopra = dp(6), lato = dp(12), sotto = dp(14))
+        voci.forEachIndexed { i, (nome, intero, icona) ->
+            val si = i == ora; val tinta = if (si) Color.WHITE else col.testo2
+            addView(fila(figura(icona, tinta, 21), testo(nome, 16, true, tinta, 1).apply { layoutParams = posto(GIUSTO).apply { marginStart = dp(8) } }).apply {
+                gravity = Gravity.CENTER; minimumHeight = dp(58); isSelected = si; contentDescription = intero; accessibilityDelegate = PULSANTE
+                background = tocco(tondo(if (si) col.pieno else col.velo, 18), 18); setOnClickListener { scegli(i) }
+            }, posto(0, peso = 1f).apply { if (i > 0) marginStart = dp(12) })
+        }
+    }
     /** Le linguette in alto, che scorrono di lato. */
     fun linguette(voci: List<String>, ora: Int, fondo: Int = col.superficie, icone: List<Int> = emptyList(), scegli: (Int) -> Unit): HorizontalScrollView {
         val f = fila(); val h = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false; addView(f) }
@@ -332,3 +343,8 @@ internal const val PIENO = ViewGroup.LayoutParams.MATCH_PARENT
 internal const val GIUSTO = ViewGroup.LayoutParams.WRAP_CONTENT
 /** Posizione dentro una colonna o una fila; i margini sono già in pixel. */
 internal fun posto(w: Int = PIENO, h: Int = GIUSTO, peso: Float = 0f, sopra: Int = 0, lato: Int = 0, sotto: Int = 0) = LinearLayout.LayoutParams(w, h, peso).apply { setMargins(lato, sopra, lato, sotto) }
+/** The thin bar on the right: it shows while scrolling and fades when it stops. In the theme's colour, since Android's own is lost on dark sheets. */
+internal fun View.barraLaterale(v: Vista) {
+    isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = true; scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY; scrollBarSize = v.dp(7)
+    verticalScrollbarThumbDrawable = android.graphics.drawable.InsetDrawable(v.tondo(v.col.tenue, 99), 0, 0, v.dp(3), 0)
+}

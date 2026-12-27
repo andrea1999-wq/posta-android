@@ -24,7 +24,7 @@ internal class Calendario(private val s: MainActivity) {
     private val giro = v.aspetta().apply { layoutParams = posto(v.dp(20), v.dp(20), lato = v.dp(8)); visibility = View.INVISIBLE }
     private val capo = v.colonna(0)
     private val dentro = v.colonna(0)
-    private val scorre = ScrollView(s).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; isFillViewport = true; addView(dentro) }
+    private val scorre = ScrollView(s).apply { barraLaterale(s.v); clipToPadding = false; isFillViewport = true; addView(dentro) }
     val vista = v.colonna(0, v.fila(v.icona(R.drawable.i_menu, s.tr("Cartelle"), v.col.testo) { s.apriMenu() }, titolo, giro, v.bottone(s.tr("Oggi"), false, alto = 42) { vai(LocalDate.now()) }.apply { layoutParams = posto(GIUSTO) }, v.icona(R.drawable.i_sinistra, s.tr("Indietro")) { sposta(-1) }, v.icona(R.drawable.i_destra, s.tr("Avanti")) { sposta(1) }).apply { setPadding(v.dp(8), v.dp(8), v.dp(12), v.dp(10)) },
         v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), vista1) { vista1 = it; Dati.di(s).edit().putInt("vistaCalendario", it).apply(); disegna(true); leggiEventi() }.apply { layoutParams = posto(lato = v.dp(12), sotto = v.dp(12)) }, capo, scorre.apply { layoutParams = posto(PIENO, 0, 1f) })
     init { disegna(true) }

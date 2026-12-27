@@ -24,7 +24,7 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
         disegna()
         val fuori = v.colonna(0, scheda.apply { layoutParams = posto(minOf(v.dp(400), s.resources.displayMetrics.widthPixels - v.dp(40))) },
             v.bottone(s.tr("Cambia server"), nudo = true, principale = false) { s.startActivity(Intent(s, Impostazioni::class.java)) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }).apply { gravity = Gravity.CENTER; v.dp(20).let { setPadding(it, it, it, it) } }
-        s.mostra(ScrollView(s).apply { background = Sfondo(v); isFillViewport = true; addView(fuori) })
+        s.mostra(ScrollView(s).apply { background = Sfondo(v); isFillViewport = true; barraLaterale(v); addView(fuori) })
         s.fai({ Api.ogg(s, "GET", "/auth/methods") }, {}) { modi = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) nuovo = true; if (it.optBoolean("passkey") || it.optBoolean("registration")) disegna() }
     }
     private fun disegna() {

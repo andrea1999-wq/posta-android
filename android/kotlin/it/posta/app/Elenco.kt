@@ -38,7 +38,8 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
     private val oggetto = v.testo("", 15, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
     /** All mailboxes together: whose service it is, in the colour of the mailbox. */
     private val casella = v.figura(R.drawable.i_non_letto, col.tenue, 15).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }
-    private val anteprima = v.testo("", 14.5, colore = col.tenue, righe = 2).apply { setLineSpacing(0f, 1.06f) }
+    private val righe = Dati.righe(s)
+    private val anteprima = v.testo("", 14.5, colore = col.tenue, righe = maxOf(1, righe)).apply { setLineSpacing(0f, 1.06f) }
     private fun segno(quale: Int, tinta: Int = col.tenue) = v.figura(quale, tinta, 15).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
     private val occhio = segno(R.drawable.i_occhio); private val risposta = segno(R.drawable.i_rispondi); private val clip = segno(R.drawable.i_allegato); private val stella = segno(R.drawable.i_stella_piena, col.stella)
     private val punto = View(s).apply { background = v.tondo(col.accento, 5) }
@@ -68,7 +69,7 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
         chi.text = nome; chi.typeface = forte; oggetto.typeface = forte
         oggetto.text = m.oggetto.ifBlank { s.tr("(senza oggetto)") }
         oggetto.setTextColor(if (r.letta) col.testo2 else col.testo)
-        anteprima.text = m.anteprima; anteprima.visibility = if (m.anteprima.isBlank()) GONE else VISIBLE
+        anteprima.text = m.anteprima; anteprima.visibility = if (righe == 0 || m.anteprima.isBlank()) GONE else VISIBLE
         quanti.text = r.filo.size.toString()
         fun View.se(si: Boolean) { visibility = if (si) VISIBLE else GONE }
         quanti.se(r.filo.size > 1); punto.se(!r.letta); clip.se(r.allegati); stella.se(r.stella); risposta.se(m.risposto); occhio.se(m.aperture != null); spam.se(m.sembraSpam)

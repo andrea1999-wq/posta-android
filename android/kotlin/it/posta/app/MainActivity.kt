@@ -104,7 +104,7 @@ class MainActivity : Schermata() {
     private fun costruisci() {
         pagPosta = paginaPosta()
         cartelleDentro = v.colonna(0)
-        val scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(cartelleDentro) }
+        val scorre = ScrollView(this).apply { barraLaterale(v); addView(cartelleDentro) }
         piedeMenu = v.fila().apply { minimumHeight = v.dp(56); setPadding(0, 0, v.dp(8), 0) }
         pannello = v.colonna(0, scorre.apply { layoutParams = posto(PIENO, 0, 1f) }, v.linea(), piedeMenu).apply { setBackgroundColor(v.col.menu); isClickable = true; elevation = v.dp(12).toFloat() }
         menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { chiudiMenu() }; addView(pannello, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), PIENO)) }
@@ -151,7 +151,7 @@ class MainActivity : Schermata() {
         tutti = v.icona(R.drawable.i_tutti_letti, tr("Segna tutto come letto"), v.col.tenue, misura = 46, dentro = 21) { tuttoLetto(Posta.dove) }
         val cima = v.colonna(0, v.fila(v.fila(v.figura(R.drawable.i_utente, v.col.tenue, 20), account.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(22) } }, daLeggere).apply { minimumHeight = v.dp(54); setPadding(v.dp(21), 0, v.dp(8), 0); background = v.tocco(null, 0); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apriMenu() }; layoutParams = posto(0, peso = 1f) }, tutti).apply { setPadding(0, 0, v.dp(6), 0) }, avvisi)
         val l = Scorrevole(this).apply {
-            divider = null; setBackgroundColor(Color.TRANSPARENT); selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); isVerticalScrollBarEnabled = false; clipToPadding = false; itemsCanFocus = true
+            divider = null; setBackgroundColor(Color.TRANSPARENT); selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); barraLaterale(v); clipToPadding = false; itemsCanFocus = true
             addHeaderView(cima, null, false); adapter = Righe()
             setOnItemClickListener { _, _, n, _ -> rigaA(n)?.let { if (scelti.isNotEmpty()) scegliRiga(it) else leggiRiga(it) } }
             setOnItemLongClickListener { _, _, n, _ -> rigaA(n)?.let { r -> Azioni.menu(this@MainActivity, r, { scegliRiga(r) }) { disegna() } }; true }

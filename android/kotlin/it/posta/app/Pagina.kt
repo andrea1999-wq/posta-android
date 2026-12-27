@@ -19,7 +19,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; cacheMode = WebSettings.LOAD_NO_CACHE
-            textZoom = (textZoom * Dati.dimensione(c)).toInt()
+            textZoom = (textZoom * Dati.dimensione(c) * Dati.scala(c)).toInt()
             useWideViewPort = true; loadWithOverviewMode = true; builtInZoomControls = true; displayZoomControls = false
             if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = true
         }
@@ -59,6 +59,10 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
             return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
                 (if (semplice) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (semplice) "<style>$base</style><style>$css</style><style>$fine</style>" else "<style>$base$fine</style><style>$css</style>") + "</head><body>$html</body></html>"
         }
+        /** Where the original starts: a quote, or the heading of a forwarded message. -1: there is none. */
+        fun doveCita(html: String) = Regex("<blockquote type=|(?<=</p>)<blockquote|<p>-{10} ").find(html)?.range?.first ?: -1
+        /** Neither words nor pictures are left. */
+        fun vuoto(html: String) = !html.contains("<img", true) && html.replace(Regex("<[^>]*>|&nbsp;|\\s"), "").isEmpty()
         /** Testo semplice come HTML, senza che possa contenere altro. */
         fun daTesto(s: String): String = TextUtils.htmlEncode(s).replace(Regex("\r?\n"), "<br>")
     }

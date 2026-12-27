@@ -114,6 +114,18 @@ private fun inviatiEPixel() {
     ok(Pagina.senzaBuio(":root { color-scheme: light dark; margin: 0 } a { Color-Scheme:dark }") == ":root {  margin: 0 } a { }", "la mail non dichiara di saper fare il tema scuro")
     ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
 }
+/** What the reply buttons, the interface size and "Do not disturb" decide. */
+private fun scelte() {
+    fun p(vararg x: String) = x.map { Persona("", it) }
+    val mio = { x: String -> x.lowercase() in setOf("io@example.com", "io2@example.com") }
+    ok(!aTutti(p("a@example.com"), p(), p("Io@example.com"), mio) && !aTutti(p("a@example.com"), p(), p("io@example.com", "io2@example.com", "A@example.com"), mio), "un solo indirizzo, i miei non contano")
+    ok(aTutti(p("a@example.com"), p(), p("io@example.com", "b@example.com"), mio) && aTutti(p("a@example.com"), p("b@example.com"), p("lista@example.com"), mio), "più di un indirizzo")
+    ok(!aTutti(p("io@example.com"), p("io@example.com"), p("a@example.com"), mio) && aTutti(p("io@example.com"), p(), p("a@example.com", "b@example.com"), mio) && !aTutti(p("no-reply@example.com"), p("aiuto@example.com"), p(), mio), "scritte da me, o con un altro indirizzo per rispondere")
+    ok(Pagina.doveCita("<p>Ciao</p><p>---------- Messaggio inoltrato ----------<br>Da: a</p><div>x</div>") == 11 && Pagina.doveCita("<p>Ciao</p><blockquote type=\"cite\">x</blockquote>") == 11 && Pagina.doveCita("<p>Ciao ---------- a tutti</p>") == -1, "una bozza inoltrata ritrova l'originale")
+    ok(Pagina.vuoto("<p><br></p> &nbsp;") && !Pagina.vuoto("<p>x</p>") && !Pagina.vuoto("<img alt=x>"), "originale cancellato tutto")
+    ok(listOf(80, 100, 130).all { Dati.giusta(it) == it } && listOf(0, 79, 131, -5).all { Dati.giusta(it) == 100 } && (Dati.SCALA_MAX - Dati.SCALA_MIN) % Dati.SCALA_PASSO == 0 && (100 - Dati.SCALA_MIN) % Dati.SCALA_PASSO == 0, "dimensione dell'interfaccia")
+    ok(Avvisi.manca(false, false, false) == null && Avvisi.manca(true, false, true) == null && Avvisi.manca(true, true, true) == null && Avvisi.manca(true, false, false) == "permesso" && Avvisi.manca(true, true, false) == "canale", "che cosa manca per il Non disturbare")
+}
 /** Mailbox colours: the suggested one is never already taken, and is far from the others. */
 private fun tinte(util: String?) {
     ok(Tinte.COLORI.size == 24 && Tinte.COLORI.toSet().size == 24 && Tinte.COLORI.all(Tinte::valido), "24 tonalità diverse")
@@ -170,7 +182,7 @@ private fun loghi() {
     ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
 }
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi()
+    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario(); temi(); scelte(); inviatiEPixel(); loghi(); accessi()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
     val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")

@@ -16,7 +16,7 @@ import org.json.*
 class Lettura : Schermata() {
     private lateinit var rif: Rif
     private var riga: Riga? = null
-    private lateinit var corpo: LinearLayout; private lateinit var oggetto: TextView; private lateinit var piede: LinearLayout; private lateinit var scorre: ScrollView
+    private lateinit var corpo: LinearLayout; private lateinit var oggetto: TextView; private lateinit var piede: LinearLayout; private lateinit var tutti: View; private lateinit var scorre: ScrollView
     private val aperti = HashSet<Rif>()
     /** L'icona dei pixel di ogni messaggio: si vede solo se ce ne sono. */
     private val occhi = HashMap<Rif, ImageButton>()
@@ -34,12 +34,15 @@ class Lettura : Schermata() {
         val alto = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie, 44) { indietro() }).apply { setPadding(v.dp(12), v.dp(8), v.dp(12), v.dp(8)) }
         oggetto = v.testo("", 26, true).apply { setTextIsSelectable(true); setPadding(v.dp(18), v.dp(10), v.dp(18), v.dp(14)) }
         corpo = v.colonna(0)
-        scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(v.colonna(0, oggetto, corpo)) }
+        scorre = ScrollView(this).apply { barraLaterale(v); clipToPadding = false; addView(v.colonna(0, oggetto, corpo)) }
         piede = v.fila().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }
         // Small, at the bottom right; keeping one pressed says its name.
         for ((n, i, m) in listOf(Triple(tr("Rispondi a tutti"), R.drawable.i_rispondi_tutti, "replyAll"), Triple(tr("Rispondi"), R.drawable.i_rispondi, "reply"))) {
             val primo = m == "reply"
-            piede.addView(v.icona(i, n, if (primo) android.graphics.Color.WHITE else v.col.testo, if (primo) v.col.pieno else v.col.superficie, 46, 20) { rispondi(m) }.apply { elevation = v.dp(3).toFloat(); (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) })
+            val tasto = v.icona(i, n, if (primo) android.graphics.Color.WHITE else v.col.testo, if (primo) v.col.pieno else v.col.superficie, 46, 20) { rispondi(m) }.apply { elevation = v.dp(3).toFloat(); (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }
+            // "Reply all" shows up once the message is read, if there is more than one address.
+            if (!primo) { tutti = tasto; tasto.visibility = View.GONE }
+            piede.addView(tasto)
         }
         val tutto = FrameLayout(this).apply { clipChildren = false; addView(scorre, FrameLayout.LayoutParams(PIENO, PIENO)); addView(piede, FrameLayout.LayoutParams(GIUSTO, GIUSTO, Gravity.BOTTOM or Gravity.END)) }
         sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(12), g + v.dp(8)); scorre.setPadding(0, 0, 0, g + v.dp(62)) }
@@ -172,6 +175,7 @@ class Lettura : Schermata() {
 
     private fun riempi(q: Rif, dove: LinearLayout, d: JSONObject) {
         dove.removeAllViews()
+        if (q == riga?.filo?.last()?.rif) tutti.visibility = if (aTutti(d, Posta::mio)) View.VISIBLE else View.GONE
         // What we wrote ourselves needs no check.
         if (Posta.uso(q.casella, q.cartella) !in MIE && !d.optBoolean("draft") && d.persone("from").none { Posta.mio(it.indirizzo) && Posta.uso(q.casella, q.cartella) == null }) controlla(q, false)
         fun tasto(n: String, nudo: Boolean = false, f: () -> Unit) = v.bottone(n, false, nudo = nudo, alto = 40, fai = f)
@@ -235,8 +239,7 @@ class Lettura : Schermata() {
             }
             sfondo.setOnClickListener { chiara = !chiara; segna(); mostra() }
             altro.tag = true; altro.visibility = View.VISIBLE
-            fun voce(nome: String, solo: Boolean) = Voce(nome, if (soloTesto == solo) R.drawable.i_fatto else 0) { soloTesto = solo; segna(); mostra() }
-            altro.setOnClickListener { scegli(null, comandi() + stampe { if (soloTesto) null else intero } + if (testo == null) emptyList() else listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true))) }
+            altro.setOnClickListener { scegli(null, comandi() + stampe { if (soloTesto) null else intero }, cima = if (testo == null) null else { chiudi -> v.versioni(listOf(Triple("HTML", tr("Versione HTML"), R.drawable.i_html), Triple(tr("Testo"), tr("Solo testo"), R.drawable.i_testo)), if (soloTesto) 1 else 0) { chiudi(); soloTesto = it == 1; segna(); mostra() } }) }
             segna()
         }
         dove.addView(posto); mostra()

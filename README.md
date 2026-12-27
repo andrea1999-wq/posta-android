@@ -14,6 +14,7 @@ The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal
 - Native, entirely in Kotlin, without other libraries and without Gradle. In English, German and Italian.
 - Swipe in from the left edge to open the menu. Attached messages (`.eml`) are read in the app; any message can be printed or saved as a PDF.
 - All mailboxes together, search, scheduled send and undo, calendar, subscriptions, virus and fraud check, blocked tracking pixels.
+- The whole interface can be made smaller or larger, with a preview, and the list shows from 0 to 5 preview lines. The original message can be edited when replying or forwarding. Notifications can also get through Do Not Disturb, if you allow it.
 
 ## Building your own
 
@@ -56,6 +57,7 @@ L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta p
 - Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.
 - Il menu si apre scorrendo dal bordo sinistro. I messaggi allegati (`.eml`) si leggono nell'app; ogni messaggio si stampa o si salva in PDF. I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
 - Tutte le caselle insieme, ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
+- Tutta l'interfaccia si rimpicciolisce o si ingrandisce, con un'anteprima, e l'elenco mostra da 0 a 5 righe di ogni mail. Rispondendo o inoltrando si modifica anche il messaggio originale. Gli avvisi possono passare anche con "Non disturbare", se lo permetti.
 
 ## Compilarla da sé
 

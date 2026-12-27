@@ -28,6 +28,9 @@ class Scrivi : Schermata() {
     private var caselle: List<Casella> = emptyList()
     /** L'originale sotto la risposta, così com'è. */
     private var citato = ""
+    /** The original as it will be sent, under what is written, and the page over everything to change it. */
+    private lateinit var vista: LinearLayout; private lateinit var tutto: FrameLayout; private lateinit var modifica: View
+    private var aperto: View? = null
     private var risponde: String? = null; private var catena = JSONArray()
     private var rispostaA: JSONObject? = null; private var bozza: JSONObject? = null; private var inoltrato: JSONObject? = null
     private val vecchi = ArrayList<JSONObject>()
@@ -48,18 +51,20 @@ class Scrivi : Schermata() {
         testo = Editore(v).apply { background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); setLinkTextColor(v.col.accento); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO; gravity = Gravity.TOP; minLines = 8; setLineSpacing(0f, 1.15f); setPadding(0, v.dp(10), 0, v.dp(14)); hint = tr("Scrivi qui…"); layoutParams = posto() }
         altri = v.colonna(0, riga("Cc", cc), v.linea(), riga(tr("Ccn"), ccn), v.linea()).apply { visibility = View.GONE }
         allegati = v.colonna(0)
-        citazione = v.scelta(tr("Aggiungi sotto il messaggio originale"), true) {}.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.testo2) }
+        citazione = v.scelta(tr("Aggiungi sotto il messaggio originale"), true) { mostraOriginale(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.testo2) }
+        vista = v.colonna(0); modifica = v.bottone(tr("Modifica il messaggio originale"), false, R.drawable.i_scrivi, alto = 40) { cambiaOriginale() }.apply { visibility = View.GONE; layoutParams = posto(GIUSTO, sopra = v.dp(4), sotto = v.dp(8)) }
         piu = v.testo("Cc/Ccn", 13.5, true, v.col.accento).apply { setPadding(v.dp(12), v.dp(12), 0, v.dp(12)); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { altri.visibility = View.VISIBLE; visibility = View.GONE } }
         val titolo = v.testo(tr("Nuovo messaggio"), 22, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }
         oggetto.quandoCambia { titolo.text = it.ifBlank { tr("Nuovo messaggio") } }
         val testa = v.fila(titolo, v.icona(R.drawable.i_elimina, tr("Butta via"), dentro = 19) { butta() }, v.icona(R.drawable.i_chiudi, tr("Chiudi"), dentro = 19) { indietro() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
-        val dentro = v.colonna(0, riga(tr("Da"), da), v.linea(), riga(tr("A"), a, piu), v.linea(), altri, riga(tr("Oggetto"), oggetto), v.linea(), formato(), testo, citazione, allegati).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        val dentro = v.colonna(0, riga(tr("Da"), da), v.linea(), riga(tr("A"), a, piu), v.linea(), altri, riga(tr("Oggetto"), oggetto), v.linea(), formato(), testo, allegati, citazione, modifica, vista).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         manda = v.bottone(tr("Invia"), icona = R.drawable.i_invia, alto = 44) { invia(null) }.apply { background = v.tocco(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         orologio = v.icona(R.drawable.i_calendario_ora, tr("Programma l'invio"), android.graphics.Color.WHITE, misura = 44, dentro = 18) { nascondiTastiera(); Azioni.quando(this, tr("Invia")) { invia(it) } }.apply { background = v.tocco(meta(false)); layoutParams = posto(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         salva = v.bottone(tr("Salva bozza"), false, alto = 44) { salvaBozza(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(7) } }
         occhio = v.icona(R.drawable.i_occhio_no, tr("Pixel di lettura: spento"), misura = 44, dentro = 19) { nascondiTastiera(); domandaPixel(tr("No, senza pixel"), R.drawable.i_occhio_no) { pixel = it; segnaPixel() } }.apply { visibility = View.GONE }
         val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, occhio, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
-        mostra(v.colonna(0, testa, ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) })
+        tutto = FrameLayout(this).apply { addView(v.colonna(0, testa, ScrollView(this@Scrivi).apply { isFillViewport = true; barraLaterale(v); layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) }) }
+        mostra(tutto)
         accendi(false)
         aScrivere = true
         b?.getString("salvataggio")?.let { intent.putExtra("ripresa", it) }
@@ -120,7 +125,7 @@ class Scrivi : Schermata() {
             when { ripresa != null -> { salvataggio = ripresa; riprendi(d!!) }; vecchia != null -> daBozza(d!!); verso != null -> rispondi(modo!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::daIndirizzo); metti(testo.text.toString()) } }
             for (x in listOf(a, cc, ccn)) x.chiudi()
             occhio.visibility = if (chiedePixel()) View.GONE else View.VISIBLE
-            citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
+            mostraOriginale(true)
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { altri.visibility = View.VISIBLE; piu.visibility = View.GONE }
             disegnaAllegati()
             chiediLimite()
@@ -179,9 +184,38 @@ class Scrivi : Schermata() {
     }
     /** La parte scritta si può ritoccare; quella citata resta intera, com'è. */
     private fun apriHtml(html: String) {
-        val n = Regex("<blockquote type=|(?<=</p>)<blockquote").find(html)?.range?.first ?: -1
+        val n = Pagina.doveCita(html)
         citato = if (n >= 0) html.substring(n) else ""
         testo.apri(if (n >= 0) html.substring(0, n) else html)
+    }
+    private fun mostraOriginale(nuovo: Boolean) {
+        val si = citato.isNotEmpty() && citazione.isChecked
+        citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
+        modifica.visibility = if (si) View.VISIBLE else View.GONE; vista.visibility = modifica.visibility
+        if (nuovo) { for (i in 0 until vista.childCount) (vista.getChildAt(i) as? Pagina)?.destroy(); vista.removeAllViews() }
+        // Without a system WebView there is nothing to show it with: it is sent all the same.
+        if (si && vista.childCount == 0) try { vista.addView(Pagina(this) {}.apply { mostra(citato, "", true, v.col) }, posto()) } catch (e: RuntimeException) { modifica.visibility = View.GONE }
+    }
+    /** The original on a page of its own: the message's scripts stay forbidden (CSP), only ours can read back what was written. */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun cambiaOriginale() {
+        if (aperto != null || inviando) return
+        nascondiTastiera()
+        var inizio: String? = null
+        val p = Pagina(this) {}
+        fun leggi(poi: (String) -> Unit) = p.evaluateJavascript("document.body.innerHTML") { r -> (JSONTokener(r ?: "null").nextValue() as? String)?.let(poi) }
+        p.settings.javaScriptEnabled = true; p.isVerticalScrollBarEnabled = true
+        p.pronta = { if (inizio == null) p.evaluateJavascript("document.body.contentEditable='true';document.body.style.minHeight='90vh';document.body.style.outline='none'") { leggi { inizio = it } } }
+        val fatto = v.bottone(tr("Fatto"), alto = 40) { if (inizio == null) chiudiOriginale() else leggi { dopo -> if (dopo != inizio) { citato = if (Pagina.vuoto(dopo)) "" else dopo; mostraOriginale(true) }; chiudiOriginale() } }
+        val testa = v.fila(v.testo(tr("Messaggio originale"), 20, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.bottone(tr("Annulla"), false, alto = 40) { chiudiOriginale() }.apply { layoutParams = posto(GIUSTO).apply { marginEnd = v.dp(8) } }, fatto.apply { layoutParams = posto(GIUSTO) }).apply { setPadding(v.dp(20), v.dp(8), v.dp(12), v.dp(8)) }
+        p.mostra(citato, "", true, v.col)
+        aperto = v.colonna(0, testa, p.apply { layoutParams = posto(PIENO, 0, 1f) }).apply { isClickable = true; setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo); tag = p }
+        tutto.getChildAt(0).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        tutto.addView(aperto, FrameLayout.LayoutParams(PIENO, PIENO)); p.requestFocus()
+    }
+    private fun chiudiOriginale() {
+        val x = aperto ?: return; aperto = null; nascondiTastiera(); tutto.removeView(x); (x.tag as Pagina).destroy()
+        tutto.getChildAt(0).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
     private fun riprendi(d: JSONObject) {
         a.setText(d.optString("to")); cc.setText(d.optString("cc")); ccn.setText(d.optString("bcc")); oggetto.setText(d.optString("subject")); risponde = d.str("inReplyTo"); catena = d.optJSONArray("references") ?: JSONArray()
@@ -326,13 +360,14 @@ class Scrivi : Schermata() {
             avviso(tr("Bozza salvata"))
         }
     }
-    private fun impronta() = listOf(a, cc, ccn, oggetto, testo).joinToString("\u0000") { if (it === testo) testo.html() else it.text.toString() } + vecchi.size + "," + nuovi.size
+    private fun impronta() = listOf(a, cc, ccn, oggetto, testo).joinToString("\u0000") { if (it === testo) testo.html() else it.text.toString() } + vecchi.size + "," + nuovi.size + "\u0000" + citazione.isChecked + citato
     private fun scartaSalvataggio() { val c = applicationContext; val id = salvataggio; FILI.execute { try { Api.testo(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
     // Nobody will get these links: the files must not stay there for nothing.
     private fun esci() { orfani.forEach { Grandi.togli(applicationContext, it) }; scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
     private fun toccato() = pronto && (impronta() != prima || intent.getStringExtra("ripresa") != null)
     private fun butta() { if (inviando) return; if (!toccato()) indietro() else chiedi(tr("Butta via"), tr("Buttare questo messaggio?"), tr("Butta via"), true, ::esci) }
     override fun indietro() {
+        if (aperto != null) { chiudiOriginale(); return }
         if (inviando) return
         if (!toccato()) { if (pronto) esci() else { aScrivere = false; finish() }; return }
         scegli(tr("Salvare la bozza?"), listOf(Voce(tr("Salva bozza"), R.drawable.i_bozze) { salvaBozza(true) }, Voce(tr("Continua a scrivere"), R.drawable.i_scrivi) {}, Voce(tr("Butta via"), R.drawable.i_elimina, rosso = true, fai = ::esci)))

@@ -11,6 +11,12 @@ internal class Persona(val nome: String, val indirizzo: String) {
     val intero get() = if (nome.isBlank()) indirizzo else "\"" + nome.replace("\\", "").replace("\"", "") + "\" <" + indirizzo + ">"
 }
 internal fun JSONObject.persone(k: String) = optJSONArray(k).oggetti().map(::Persona)
+/** "Reply all" would write to more than one address, ours aside: as `aTutti` in web/src/replies.ts. */
+internal fun aTutti(d: JSONObject, mio: (String) -> Boolean) = aTutti(d.persone("from"), d.persone("replyTo"), d.persone("to") + d.persone("cc"), mio)
+internal fun aTutti(da: List<Persona>, rispondi: List<Persona>, altri: List<Persona>, mio: (String) -> Boolean): Boolean {
+    val primi = if (da.any { mio(it.indirizzo) }) emptyList() else rispondi.ifEmpty { da }
+    return (primi + altri).filter { !mio(it.indirizzo) }.map { it.indirizzo.lowercase() }.toSet().size > 1
+}
 internal fun istante(s: String?): Long = try { if (s == null) 0 else Instant.parse(s).toEpochMilli() } catch (e: DateTimeParseException) { 0 }
 
 /** Dove sta un messaggio sul server. */

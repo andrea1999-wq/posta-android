@@ -8,7 +8,7 @@ import android.widget.*
 internal class Foglio(val s: Schermata, titolo: String?, private val intero: Boolean = false, grigio: Boolean = intero) {
     private val v = s.v
     val corpo = v.colonna(0).apply { setPadding(v.dp(if (titolo == null) 10 else 20), 0, v.dp(if (titolo == null) 10 else 20), v.dp(12)) }
-    private val scorre = ScrollView(s).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; addView(corpo) }
+    private val scorre = ScrollView(s).apply { barraLaterale(s.v); isFillViewport = true; addView(corpo) }
     private val piede = v.fila().apply { visibility = View.GONE; setPadding(v.dp(20), v.dp(8), v.dp(20), v.dp(8)) }
     /** Fra il titolo e ciò che scorre. */
     val testa = v.colonna(0).apply { setPadding(v.dp(20), 0, v.dp(20), 0) }
