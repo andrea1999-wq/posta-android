@@ -17,6 +17,9 @@ internal data class Argomento(val id: String, val nome: String, /** Not added by
         fun visibili(l: List<Argomento>) = l.filter { !it.nascosta && (it.tutti > 0 || !it.serie) }
         /** Everything the server has, even if empty; nothing if they are off. */
         fun tutti(j: JSONObject) = if (j.optBoolean("on")) j.optJSONArray("topics").oggetti().map(::Argomento) else emptyList()
+        /** While the server reads everything again it may not know the numbers yet: the last ones stay, or the menu would come and go. */
+        fun aggiorna(prima: List<Argomento>, ora: List<Argomento>, prepara: Boolean) = if (!prepara || ora.any { it.tutti > 0 }) ora else ora.map { a ->
+            prima.find { it.id == a.id }?.let { p -> a.copy(tutti = p.tutti, nuovi = p.nuovi).also { it.regole = a.regole } } ?: a }
         /** Corrects a message: first where it goes, then whether the sender's others go there too. */
         fun scegli(s: Schermata, r: Riga) {
             val m = r.membri.lastOrNull() ?: r.testa; val chi = m.da.firstOrNull()
@@ -41,7 +44,7 @@ internal class Categorie(private val s: Schermata, dove: LinearLayout) {
         // An older server has none, and one that doesn't keep the mail on disk can't: the card stays hidden.
         s.fai({ Api.ogg(s, "GET", "/api/topics", tempo = 60_000) }, {}) { arriva(it) }
     }
-    private fun arriva(x: JSONObject) { j = x; Posta.argomenti = Argomento.tutti(x); c.visibility = if (x.optBoolean("available")) View.VISIBLE else View.GONE; disegna() }
+    private fun arriva(x: JSONObject) { j = x; Posta.argomenti = Argomento.aggiorna(Posta.argomenti, Argomento.tutti(x), x.optBoolean("preparing")); Posta.prepara = x.optBoolean("preparing"); c.visibility = if (x.optBoolean("available")) View.VISIBLE else View.GONE; disegna() }
     private fun fai(metodo: String, via: String, corpo: JSONObject? = null) {
         if (occupato) return
         occupato = true; errore = null; s.nascondiTastiera(); disegna()

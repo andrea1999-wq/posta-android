@@ -127,7 +127,7 @@ internal object Posta {
     /** Starred messages still to read. */
     var stelle = 0
     /** The categories; none if they are off or the server is older. */
-    var argomenti: List<Argomento> = emptyList()
+    var argomenti: List<Argomento> = emptyList(); /** The server is still sorting the mail into categories. */ var prepara = false
     /** How many are still to read where they are counted; zero elsewhere. */
     fun daLeggere(d: Dove) = when {
         d.argomento != null -> argomenti.find { it.id == d.argomento }?.nuovi ?: 0
@@ -161,6 +161,6 @@ internal object Posta {
     val accessi: List<String> get() = io?.optJSONArray("oauth").stringhe()
     fun mio(indirizzo: String) = caselle.any { it.email.equals(indirizzo, true) }
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
-    fun dimentica() { io = null; Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); recente = true; svuota(Dove()) }
+    fun dimentica() { io = null; Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }

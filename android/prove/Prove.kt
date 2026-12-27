@@ -181,6 +181,9 @@ private fun accessi() {
     val temi = listOf(Argomento("bills", "Bollette", true, 3, 2), Argomento("travel", "Viaggi", true, 0, 0), Argomento("abc", "Casa", false, 0, 0))
     ok(Argomento.visibili(temi).map { it.id } == listOf("bills", "abc"), "categorie nel menu")
     ok(Argomento.visibili(temi.map { it.copy(nascosta = it.id == "bills") }).map { it.id } == listOf("abc"), "una categoria nascosta resta fuori dal menu")
+    temi.map { it.copy(tutti = 0, nuovi = 0) }.let { vuoti ->
+        ok(Argomento.aggiorna(temi, vuoti, true) == temi && Argomento.aggiorna(temi, vuoti, false) == vuoti && Argomento.aggiorna(emptyList(), vuoti, true) == vuoti, "mentre il server prepara restano gli ultimi numeri")
+    }
     ok(temi[0].icona == R.drawable.i_ricevuta && temi[2].icona == R.drawable.i_gruppo, "icona della categoria")
     Dove(cartella = Dove.ARGOMENTO + "bills").let { ok(it.argomento == "bills" && it.insieme && !it.unica && !it.arrivoUnico && it.uso == "topic", "elenco di una categoria") }
     ok(Dove().arrivoUnico && !Dove().insieme && Dove("a").argomento == null && Dove(cartella = Dove.SPAM).insieme, "gli altri elenchi")

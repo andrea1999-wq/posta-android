@@ -937,6 +937,7 @@ internal object Testi {
         listOf("Eliminare la categoria “{0}”?", "Delete the category “{0}”?", "Kategorie „{0}“ löschen?"),
         listOf("Le mail non si toccano: restano nelle loro cartelle.", "Messages aren’t touched: they stay in their folders.", "Die Nachrichten bleiben unberührt in ihren Ordnern."),
         listOf("Aggiungi una categoria", "Add a category", "Kategorie hinzufügen"),
+        listOf("Le sto preparando…", "Getting them ready…", "Wird vorbereitet…"),
         listOf("Mostra nel menu", "Show in the menu", "Im Menü zeigen"),
         listOf("Nascondi dal menu", "Hide from the menu", "Im Menü ausblenden"),
         listOf("Rimetti quelle di serie", "Restore the built-in ones", "Standardkategorien wiederherstellen"),

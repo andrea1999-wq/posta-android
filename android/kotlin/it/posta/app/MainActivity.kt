@@ -111,7 +111,7 @@ class MainActivity : Schermata() {
             }
         }
         fai({ Api.lista(this, "/api/outbox") }, {}) { Posta.uscita = it; disegnaCartelle() }
-        fai({ Api.ogg(this, "GET", "/api/topics", tempo = 60_000) }, { e -> if ((e as? Api.Errore)?.stato == 404 && Posta.argomenti.isNotEmpty()) { Posta.argomenti = emptyList(); disegnaCartelle(); disegna() } }) { j -> val l = Argomento.tutti(j); val nuovo = l != Posta.argomenti; Posta.argomenti = l; if (nuovo) { disegnaCartelle(); disegna() }
+        fai({ Api.ogg(this, "GET", "/api/topics", tempo = 60_000) }, { e -> if ((e as? Api.Errore)?.stato == 404 && Posta.argomenti.isNotEmpty()) { Posta.argomenti = emptyList(); disegnaCartelle(); disegna() } }) { j -> val p = j.optBoolean("preparing"); val l = Argomento.aggiorna(Posta.argomenti, Argomento.tutti(j), p); val nuovo = l != Posta.argomenti || p != Posta.prepara; Posta.argomenti = l; Posta.prepara = p; if (nuovo) { disegnaCartelle(); disegna() }
             // Still reading: the numbers come a little later.
             if (j.optBoolean("preparing")) { FILO.removeCallbacks(rinfresca); FILO.postDelayed(rinfresca, 15_000) } }
         fai({ Api.ogg(this, "GET", "/api/starred/unread", tempo = 60_000).optInt("unread") }, { e -> if ((e as? Api.Errore)?.stato == 404) { Posta.recente = false; Posta.stelle = 0; disegnaCartelle(); disegna() } }) { n -> val nuovo = n != Posta.stelle || !Posta.recente; Posta.stelle = n; Posta.recente = true; if (nuovo) { disegnaCartelle(); disegna() } }
@@ -329,12 +329,13 @@ class MainActivity : Schermata() {
         }
         /** The categories, in a box that opens and closes like a mailbox. */
         fun categorie() {
-            val temi = Argomento.visibili(Posta.argomenti); if (temi.isEmpty()) return
+            val temi = Argomento.visibili(Posta.argomenti); if (temi.isEmpty() && !(Posta.prepara && Posta.argomenti.isNotEmpty())) return
             val aperta = apertura[Dove.ARGOMENTO] ?: true
             nuovo(v.col.riquadro)
             riquadro.addView(v.fila(v.figura(R.drawable.i_categorie, v.col.testo2, 19), v.testo(tr("Categorie"), 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } },
                 v.icona(R.drawable.i_scrivi, tr("Aggiungi o cambia le categorie"), dentro = 18) { chiudiMenu { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("categorie", true)) } }, v.figura(R.drawable.i_destra, v.col.testo2, 22).apply { rotation = if (aperta) 90f else 0f }).apply {
                 setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(56); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apertura[Dove.ARGOMENTO] = !aperta; disegnaCartelle() } }, posto(lato = v.dp(4)))
+            if (aperta && temi.isEmpty()) riquadro.addView(v.testo(tr("Le sto preparando…"), 14, colore = v.col.tenue).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(12)) })
             if (aperta) for (a in temi) Dove(cartella = Dove.ARGOMENTO + a.id).let { x -> voce(a.icona, a.nome, a.nuovi, posta && d == x.copy(cerca = d.cerca, nonLetti = d.nonLetti), lungo = lette(x)) { passa(x) } }
         }
         val sotto = Dati.menuSotto(this)
