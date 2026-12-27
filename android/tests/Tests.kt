@@ -157,9 +157,9 @@ private fun signIns() {
     val well = { from: Long, n: Int -> Uploading.Point(from + n, if (from + n == 25L) "link" else null) }
     ok(uploadingState { _, from, n -> well(from, n) } == listOf(0L to 10, 10L to 10, 20L to 5) to "link", "file grande a pezzi")
     ok(uploadingState { k, from, n -> if (k == 2) throw java.io.IOException() else if (k == 3) Uploading.Point(14, null) else well(from, n) } == listOf(0L to 10, 10L to 10, 10L to 10, 14L to 10, 24L to 1) to "link", "file grande dopo una caduta")
-    ok(uploadingState { _, _, _ -> throw Api.Failure("spazio", 502, false, false) } == listOf(0L to 10) to "Errorespazio", "file grande rifiutato")
+    ok(uploadingState { _, _, _ -> throw Api.Failure("spazio", 502, false, false) } == listOf(0L to 10) to "Failurespazio", "file grande rifiutato")
     ok(uploadingState { _, _, _ -> throw java.io.IOException("rete") }.first.size == 6 && uploadingState { _, _, _ -> Uploading.Point(0, null) }.second.endsWith("blocco"), "file grande: non insiste per sempre")
-    var via = false; ok(uploadingState({ via }) { _, from, n -> via = true; well(from, n) } == listOf(0L to 10) to "Fermato", "file grande fermato")
+    var via = false; ok(uploadingState({ via }) { _, from, n -> via = true; well(from, n) } == listOf(0L to 10) to "Stopped", "file grande fermato")
     ok(Where().singleInbox && !Where("a").singleInbox && listOf(Where.SPAM, Where.TRASH, Where.STARS).none { Where(folder = it).singleInbox || Where(folder = it).usage == "inbox" } && Where().usage == "inbox", "posta in arrivo di tutte le caselle")
     // Recipients: commas in names don't divide, and each row stands by itself.
     val writtenAll = "\"Rossi, Anna\" <anna@example.com>, bruno@example.com; Carla"
