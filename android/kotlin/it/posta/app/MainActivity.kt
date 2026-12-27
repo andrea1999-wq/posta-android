@@ -576,8 +576,20 @@ class MainActivity : Schermata() {
         if (Dati.accesso(this) == null) { uscito(); return }
         disegna(); leggi(false); FILO.removeCallbacks(rinfresca); FILO.postDelayed(rinfresca, 1200)
     }
-    override fun onResume() { super.onResume(); Avvisi.raccogli(this); if (lista != null && Posta.io != null) { if (Dati.accesso(this) == null) { uscito(); return }; if (segui(this)) { recreate(); return }; disegna(); leggi(false); cartelle(); if (pagina == 1) calendario?.leggi() } }
-    override fun onPause() { super.onPause(); if (Dati.base(this) != null) Avvisi.sveglia(this); Aggiorna.cerca(this) }
+    override fun onResume() { super.onResume(); Avvisi.raccogli(this); if (Dati.accesso(this) != null) Aggiorna.guarda(this) { n -> runOnUiThread { proponi(n) } }; if (lista != null && Posta.io != null) { if (Dati.accesso(this) == null) { uscito(); return }; if (segui(this)) { recreate(); return }; disegna(); leggi(false); cartelle(); if (pagina == 1) calendario?.leggi() } }
+    override fun onPause() { super.onPause(); if (Dati.base(this) != null) Avvisi.sveglia(this) }
+    /** A new version, once the app is in front, unlocked and with nothing else open. */
+    private fun proponi(versione: String) {
+        if (isFinishing || isDestroyed || !davanti) { Aggiorna.ripeti(); return }
+        if (foglioAperto || Blocco.chiuso(this)) { FILO.postDelayed({ proponi(versione) }, 3000); return }
+        val f = Foglio(this, tr("Aggiornamento di Posta"))
+        val t = v.testo(tr("È uscita la versione {0}. Vuoi scaricarla e installarla adesso? L'app si chiude per aggiornarsi, poi la riapri.", versione), 15.5, colore = v.col.testo2).apply { setLineSpacing(0f, 1.1f); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        f.corpo.addView(t); var si = false
+        f.chiuso = { if (!si) Aggiorna.rimanda(this, versione) }
+        f.pulsanti(v.bottone(tr("Non ora"), false) { f.chiudi() }, v.bottone(tr("Scarica e installa")) {
+            si = true; f.pulsanti(); t.text = tr("Scarico la versione {0}…", versione); Aggiorna.cerca(this) { r -> runOnUiThread { t.text = r } }
+        }); f.apri()
+    }
     override fun indietro() {
         when {
             Blocco.chiuso(this) || lista == null -> moveTaskToBack(true)

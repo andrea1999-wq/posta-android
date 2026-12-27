@@ -53,7 +53,6 @@ class Avvisi : Service() {
         // Exact ones only for whom Android allows them: with battery saving lifted, it does.
         if (Build.VERSION.SDK_INT < 31 || sveglie.canScheduleExactAlarms()) sveglie.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quando, controllo())
         else sveglie.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quando, controllo())
-        Aggiorna.cerca(this)
         return START_STICKY
     }
     private fun controllo() = PendingIntent.getBroadcast(this, 0, Intent(this, Riavvio::class.java).setAction(CONTROLLO), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

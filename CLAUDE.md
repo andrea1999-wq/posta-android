@@ -1,4 +1,4 @@
-# Posta per Android (repo pubblica dal 27/12/2026)
+# Posta per Android (repo privata; pubblica per qualche ora il 27/12/2026)
 
 App nativa in Kotlin per il server Posta. **Non è una WebView**: le schermate sono scritte a mano e parlano con le API del server.
 
@@ -47,6 +47,6 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 ## Regole
 
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.
-- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 si aggiorna da sola dalle release (`Aggiorna.kt`): la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.
+- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 prende gli aggiornamenti dalle release (`Aggiorna.kt`) e dalla 1.10 li propone all'avvio, al massimo una volta l'ora; niente si scarica senza un sì: la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.
 - L'indirizzo del server si scrive a mano: non mostrare né suggerire quello in uso.
-- La repo è pubblica: release, artefatti e registri delle Action li vede chiunque. Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.
+- La repo può tornare pubblica: finché è privata l'app trova gli aggiornamenti solo con un token. Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.

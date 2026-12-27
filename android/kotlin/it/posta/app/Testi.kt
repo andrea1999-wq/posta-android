@@ -66,6 +66,10 @@ internal object Testi {
         listOf("Scrivi l'indirizzo di una repo di GitHub, per esempio utente/repo.", "Enter the address of a GitHub repo, for example user/repo.", "Gib die Adresse eines GitHub-Repos ein, zum Beispiel benutzer/repo."),
         listOf("Questo non sembra un token di GitHub.", "This doesn’t look like a GitHub token.", "Das sieht nicht nach einem GitHub-Token aus."),
         listOf("Salvato. Tocca “Cerca aggiornamenti” per provare.", "Saved. Tap “Check for updates” to try it.", "Gespeichert. Tippe auf „Nach Updates suchen“, um es zu testen."),
+        listOf("È uscita la versione {0}. Vuoi scaricarla e installarla adesso? L'app si chiude per aggiornarsi, poi la riapri.", "Version {0} is out. Download and install it now? The app closes to update, then you open it again.", "Version {0} ist da. Jetzt herunterladen und installieren? Die App schließt sich dafür, danach öffnest du sie wieder."),
+        listOf("Scarica e installa", "Download and install", "Laden und installieren"),
+        listOf("Scarico la versione {0}…", "Downloading version {0}…", "Lade Version {0}…"),
+        listOf("Non ora", "Not now", "Nicht jetzt"),
         // Api.kt
         listOf("Il certificato del server non è quello confermato: collegamento bloccato", "The server’s certificate isn’t the one you confirmed: connection blocked", "Das Zertifikat des Servers ist nicht das bestätigte: Verbindung blockiert"),
         listOf("Il server ci sta mettendo troppo. Riprova.", "The server is taking too long. Try again.", "Der Server braucht zu lange. Versuch es noch einmal."),

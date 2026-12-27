@@ -49,7 +49,7 @@ internal object Dati {
     /** Another GitHub repo to take updates from ("user/repo") and, if it is private, the token to read it. On this phone only. */
     fun daDove(c: Context): String? = di(c).getString("aggiornaDa", null)
     fun gettoneGitHub(c: Context): String? = di(c).getString("aggiornaGettone", null)
-    fun daDove(c: Context, repo: String?, gettone: String?) { di(c).edit().putString("aggiornaDa", repo).putString("aggiornaGettone", gettone).remove("proposta").apply() }
+    fun daDove(c: Context, repo: String?, gettone: String?) { di(c).edit().putString("aggiornaDa", repo).putString("aggiornaGettone", gettone).remove("rimandata").apply(); Aggiorna.ripeti() }
 
     fun versione(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
 }

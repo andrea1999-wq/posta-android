@@ -48,7 +48,7 @@ Some of these need server features that the original server may not have: the ap
 
 ## Updates
 
-**Settings → Check for updates**, or it does so by itself. It installs only what is signed with this project's key.
+When you open it, the app looks for a new version and asks before downloading it; **Settings → Check for updates** does it at any time. It installs only what is signed with this project's key.
 Hold the button to take updates from another GitHub repo; for a private one, add a token that can only read that repo. The token stays on the phone and is sent only to GitHub.
 
 ## Build it yourself
@@ -123,7 +123,7 @@ Alcune di queste cose richiedono funzioni che il server originale potrebbe non a
 
 ## Aggiornamenti
 
-**Impostazioni → Cerca aggiornamenti**, oppure lo fa da sola. Installa solo ciò che è firmato con la chiave di questo progetto.
+Quando la apri, l'app guarda se c'è una versione nuova e chiede prima di scaricarla; con **Impostazioni → Cerca aggiornamenti** lo si fa quando si vuole. Installa solo ciò che è firmato con la chiave di questo progetto.
 Tenendo premuto il pulsante si prendono gli aggiornamenti da un'altra repo di GitHub; se è privata si aggiunge un token che legga soltanto quella. Il token resta sul telefono e va solo a GitHub.
 
 ## Compilarla da sé

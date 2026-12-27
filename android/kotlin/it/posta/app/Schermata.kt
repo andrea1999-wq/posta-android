@@ -187,8 +187,6 @@ abstract class Schermata : Activity() {
         @Volatile var davanti = false
         /** C'è un messaggio lasciato a metà. */
         @Volatile var aScrivere = false
-        /** Si sta usando: non è il momento di aggiornarsi. */
-        fun occupata() = davanti || aScrivere
         /** Lo dice la prossima schermata che torna davanti. */
         var daDire: Detto? = null
         private var ora = WeakReference<Schermata>(null)
