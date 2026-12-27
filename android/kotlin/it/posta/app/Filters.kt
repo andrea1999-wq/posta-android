@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 /** The filters typed in the search ("da:anna@example.com oggetto:ciao"), in the three languages together: as webui/web/src/filters.ts. The server reads them; here they only become buttons. */
 internal enum class MailFilter(keyNames: String, valuesOf: String?, private val writtenAll: List<String>) {

@@ -14,17 +14,21 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 
 | Nell'app (`android/kotlin/it/posta/app/`) | Copia da `vinciraia99/posta-webui` |
 |---|---|
-| `Temi.kt`, `Colori` in `Vista.kt` | `webui/web/src/themes.ts`, `[data-tema]` in `styles.css` |
-| `Fornitori.kt` | `webui/web/src/accountForm.ts` |
-| `Loghi.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/monoLogos.ts`, `logos/` |
-| `Testi.kt` | `webui/web/src/i18n/en.json`, `de.json` |
-| `Api.kt`, `Modelli.kt` | `server/src/api.rs`, `webui/shared/types.ts` |
+| `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/themes.ts`, `[data-tema]` in `styles.css` |
+| `Providers.kt` | `webui/web/src/accountForm.ts` |
+| `Logos.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/monoLogos.ts`, `logos/` |
+| `Texts.kt` | `webui/web/src/i18n/en.json`, `de.json` |
+| `Api.kt`, `Models.kt` | `server/src/api.rs`, `webui/shared/types.ts` |
 
 Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
 
 ## Prendere le novità dalla madre
 
 `git fetch madre && git merge madre/main`. Nei conflitti restano le nostre scelte: menu a sinistra senza barra in basso, elenco piatto, temi, domanda sul pixel a ogni invio o occhio in fondo a chi scrive (`askTracking`), icona dei pixel in arrivo. `.github/workflows/versione.yml` della madre qui non serve: c'è `app.yml`.
+
+Dal 27/12/2026 nomi, file e commenti nuovi sono in inglese, mentre la madre li ha in italiano: nell'unione i file cambiano nome (`Lettura.kt` → `Reading.kt`, `Impostazioni.kt` → `SettingsScreen.kt`, `Dati.kt` → `Store.kt`, `Vista.kt` → `Ui.kt`, `Schermata.kt` → `Screen.kt`, `Scrivi.kt` → `Compose.kt`, `Elenco.kt` → `MessageList.kt`, `Rete.kt` → `Net.kt`, `Avvisi.kt` → `Notices.kt`) e le novità si riportano a mano. Restano in italiano, perché sono già sui telefoni, le chiavi salvate e i nomi passati fra le schermate (`"avvisi"`, `"rif"`, `"apri"`), i testi in `tr(...)` e le chiavi del formato `ultima.txt`.
+
+Nella mail aperta il tasto indietro è flottante: sta fermo sopra il testo, l'oggetto parte sotto e scorre via con la mail.
 
 ## Compilare e provare
 
@@ -42,21 +46,21 @@ Le versioni sono nella forma X.Y dalla 1.0; il codice interno di Android si calc
 
 ## Che cosa segue la pagina web dal 26/12/2026
 
-Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozze, spam, cestino, contrassegnate); regole che contrassegnano (`Contrassegni.kt`); categorie (`Categorie.kt`, `/api/topics`, elenco con `folder=\Topic:<id>`); pixel inviati (`Tracciate.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Destinatari.kt`); peso degli allegati controllato (`Peso.kt`); file grandi su Google Drive e OneDrive (`Grandi.kt`); in alto a destra il calendario, che fuori dalla posta in arrivo unificata diventa il tasto per tornarci (`angolo` in `MainActivity.kt`); accessi di Google e Microsoft (`Accessi.kt`); 24 colori con suggerimento (`Tinte.kt`); controllo automatico dei messaggi con lo scudo colorato (`Lettura.kt`); allegati e lettore degli `.eml` (`Allegati.kt`, i PDF si scaricano come prima); stampa e PDF (`Stampa.kt`); "Invia ora" con conto alla rovescia (`Attesa.kt`); menu che si apre dal bordo sinistro (`Cassetto.kt`, solo nell'app); dimensione del testo (`Dati.dimensione`); dimensione di tutta l'interfaccia (`Dati.scala`, vale anche per il testo delle mail in `Pagina.kt`); righe di anteprima (`Dati.righe`); avvisi con "Non disturbare" (`Avvisi.passa`); messaggio originale modificabile (`cambiaOriginale` in `Scrivi.kt`); HTML e Testo affiancati in cima ad "Altro" (`versioni` in `Vista.kt`); barra di scorrimento a destra (`barraLaterale`): ogni vista nuova che scorre deve averla. Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Prove.kt` servizi e colori con il sito. Animazioni in `Moto.kt`: mentre il menu scorre elenco e cartelle non si ridisegnano (`inMoto` in `MainActivity.kt`), altrimenti lo scorrimento si perde; prima si disegna, poi si chiude.
+Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozze, spam, cestino, contrassegnate); regole che contrassegnano (`StarRules.kt`); categorie (`Categories.kt`, `/api/topics`, elenco con `folder=\Topic:<id>`); pixel inviati (`Openings.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Recipients.kt`); peso degli allegati controllato (`Weight.kt`); file grandi su Google Drive e OneDrive (`BigFiles.kt`); in alto a destra il calendario, che fuori dalla posta in arrivo unificata diventa il tasto per tornarci (`cornerOf` in `MainActivity.kt`); accessi di Google e Microsoft (`ServerSignIns.kt`); 24 colori con suggerimento (`Tints.kt`); controllo automatico dei messaggi con lo scudo colorato (`Reading.kt`); allegati e lettore degli `.eml` (`Attachments.kt`, i PDF si scaricano come prima); stampa e PDF (`PrintOut.kt`); "Invia ora" con conto alla rovescia (`SendWait.kt`); menu che si apre dal bordo sinistro (`Drawer.kt`, solo nell'app); dimensione del testo (`Store.sizeOf`); dimensione di tutta l'interfaccia (`Store.zoom`, vale anche per il testo delle mail in `Page.kt`); righe di anteprima (`Store.rows`); avvisi con "Non disturbare" (`Notices.passes`); messaggio originale modificabile (`changeOriginal` in `Compose.kt`); HTML e Testo affiancati in cima ad "Altro" (`versions` in `Ui.kt`); barra di scorrimento a destra (`sideBar`): ogni vista nuova che scorre deve averla. Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Tests.kt` servizi e colori con il sito. Animazioni in `Motion.kt`: mentre il menu scorre elenco e cartelle non si ridisegnano (`inMotion` in `MainActivity.kt`), altrimenti lo scorrimento si perde; prima si disegna, poi si chiude.
 
 ## Elenco e foto
 
-- La rotella in alto (`giro`, `mostraGiro` in `MainActivity.kt`) scende da sotto la testata con il dito e quando si aggiorna, poi risale; quella in fondo (`altre`) sta fra le righe, senza sfondo, finché ci sono mail più vecchie.
+- La rotella in alto (`turn`, `showRound` in `MainActivity.kt`) scende da sotto la testata con il dito e quando si aggiorna, poi risale; quella in fondo (`others`) sta fra le righe, senza sfondo, finché ci sono mail più vecchie.
 - La ricerca chiede `fast=1`: finché il server dice `pending` si chiede subito la pagina dopo, e i risultati si rimettono in ordine di data.
-- Schermata di ricerca (`Ricerca.kt`): recenti da `/api/searches` (sul server, uguali ovunque), scrivendo anche i contatti, sempre sotto. I filtri (`Filtri.kt`) hanno le stesse parole di `query.rs` e `filters.ts`: si cambiano insieme, nelle tre lingue.
-- Mail su disco (`Scorta.kt`): messaggi aperti e prima pagina degli elenchi e delle ricerche, cifrati in `cacheDir/scorta` (80 MB, 7 giorni), per non richiederli al server. Fuori ciò che cambia da solo (`tenibile`). Chi cambia il modo in cui si vedono i messaggi chiama `Posta.scorda`, non `letti.clear()`; uscendo si svuota.
-- Foto dei mittenti (`Foto` in `Vista.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
-- Tasti negli avvisi (`nota`): sempre affiancati (`Affiancati`), anche con l'interfaccia al 130%.
+- Schermata di ricerca (`Search.kt`): recenti da `/api/searches` (sul server, uguali ovunque), scrivendo anche i contatti, sempre sotto. I filtri (`Filters.kt`) hanno le stesse parole di `query.rs` e `filters.ts`: si cambiano insieme, nelle tre lingue.
+- Mail su disco (`Stash.kt`): messaggi aperti e prima pagina degli elenchi e delle ricerche, cifrati in `cacheDir/scorta` (80 MB, 7 giorni), per non richiederli al server. Fuori ciò che cambia da solo (`keepable`). Chi cambia il modo in cui si vedono i messaggi chiama `Mail.forget`, non `readOnes.clear()`; uscendo si svuota.
+- Foto dei mittenti (`Foto` in `Ui.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
+- Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 
 ## Regole
 
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.
-- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 prende gli aggiornamenti dalle release (`Aggiorna.kt`) e dalla 1.10 li propone all'avvio, al massimo una volta l'ora; niente si scarica senza un sì: la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.
+- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 prende gli aggiornamenti dalle release (`Update.kt`) e dalla 1.10 li propone all'avvio, al massimo una volta l'ora; niente si scarica senza un sì: la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.
 - L'indirizzo del server si scrive a mano: non mostrare né suggerire quello in uso.
 - La repo è pubblica: commit, registri e artefatti li vede chiunque, e l'app trova gli aggiornamenti senza token. Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.

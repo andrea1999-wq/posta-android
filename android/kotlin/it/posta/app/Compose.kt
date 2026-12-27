@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Intent
 import android.net.Uri
@@ -22,7 +22,7 @@ class Compose : Screen() {
     private val limits = HashMap<String, Long>()
     private fun limit() = if (mailboxes.isEmpty()) -1 else limits[mailbox().id] ?: -1
     private fun bulk() = oldOnes.sumOf { maxOf(0L, it.optLong("size", 0)) } + new.sumOf { maxOf(0L, it.measured) }
-    private fun askLimit() { val c = mailbox().id; if (c !in limits) perform({ Api.ogg(this, "GET", "/api/send-limit?accountId=" + Api.q(c)) }, { }) { limits[c] = it.optLong("files", -1); drawAttachments() } }
+    private fun askLimit() { val c = mailbox().id; if (c !in limits) perform({ Api.obj(this, "GET", "/api/send-limit?accountId=" + Api.q(c)) }, { }) { limits[c] = it.optLong("files", -1); drawAttachments() } }
     private var chosen = 0
     override val noticeSpace get() = 74
     private var mailboxes: List<Mailbox> = emptyList()
@@ -56,14 +56,14 @@ class Compose : Screen() {
         more = v.caption("Cc/Ccn", 13.5, true, v.col.accent).apply { setPadding(v.dp(12), v.dp(12), 0, v.dp(12)); accessibilityDelegate = Ui.PUSH; setOnClickListener { rest.visibility = View.VISIBLE; visibility = View.GONE } }
         val heading = v.caption(tr("Nuovo messaggio"), 22, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }
         subjectLine.whenChanged { heading.text = it.ifBlank { tr("Nuovo messaggio") } }
-        val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), dentro = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), dentro = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
-        val dentro = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), formato(), caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
+        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), formato(), caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         submit = v.button(tr("Invia"), glyph = R.drawable.i_send, tall = 44) { send(null) }.apply { background = v.tap(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
-        clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, dentro = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
+        clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, inner = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         save = v.button(tr("Salva bozza"), false, tall = 44) { saveDraft(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = spot(CORRECT).apply { marginStart = v.dp(7) } }
-        eye = v.glyph(R.drawable.i_eye_off, tr("Pixel di lettura: spento"), measured = 44, dentro = 19) { hideKeyboard(); pixelQuestion(tr("No, senza pixel"), R.drawable.i_eye_off) { pixel = it; markPixel() } }.apply { visibility = View.GONE }
-        val footer = v.row(submit, clock, save, View(this).apply { layoutParams = spot(0, 1, 1f) }, eye, v.glyph(R.drawable.i_attachment, tr("Allega file"), measured = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
-        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(dentro) }, footer).apply { setBackgroundColor(v.col.sheet.takeIf { !v.col.dark } ?: v.col.bottomOf) }) }
+        eye = v.glyph(R.drawable.i_eye_off, tr("Pixel di lettura: spento"), measured = 44, inner = 19) { hideKeyboard(); pixelQuestion(tr("No, senza pixel"), R.drawable.i_eye_off) { pixel = it; markPixel() } }.apply { visibility = View.GONE }
+        val footer = v.row(submit, clock, save, View(this).apply { layoutParams = spot(0, 1, 1f) }, eye, v.glyph(R.drawable.i_attachment, tr("Allega file"), measured = 44, inner = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
+        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(inner) }, footer).apply { setBackgroundColor(v.col.sheet.takeIf { !v.col.dark } ?: v.col.bottomOf) }) }
         reveal(everything)
         turnOn(false)
         toCompose = true
@@ -75,11 +75,11 @@ class Compose : Screen() {
     private fun turnOn(yes: Boolean) { for (x in listOf(submit, clock, save)) { x.isEnabled = yes; x.alpha = if (yes) 1f else .55f } }
     private fun formato(): View {
         val f = v.row().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }; val marks = ArrayList<Pair<ImageButton, () -> Boolean>>()
-        fun iconButton(i: Int, n: String, lit: (() -> Boolean)?, perform: () -> Unit) { val b = v.glyph(i, n, dentro = 17, perform = perform).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (lit != null) marks += b to lit }
+        fun iconButton(i: Int, n: String, lit: (() -> Boolean)?, perform: () -> Unit) { val b = v.glyph(i, n, inner = 17, perform = perform).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (lit != null) marks += b to lit }
         fun mailRow() = f.addView(View(this).apply { setBackgroundColor(v.col.border) }, spot(v.dp(1), v.dp(22), side = v.dp(3)))
-        for ((i, n, k) in listOf(Triples(R.drawable.i_bold, tr("Grassetto"), Editore.Tick.BOLDFACE), Triples(R.drawable.i_italic, tr("Corsivo"), Editore.Tick.ITALICS), Triples(R.drawable.i_underline, tr("Sottolineato"), Editore.Tick.UNDERLINED), Triples(R.drawable.i_strike, tr("Barrato"), Editore.Tick.STRUCK))) iconButton(i, n, { caption.lit(k) }) { caption.requestFocus(); caption.change(k) }
+        for ((i, n, k) in listOf(Triple(R.drawable.i_bold, tr("Grassetto"), Editore.Tick.BOLDFACE), Triple(R.drawable.i_italic, tr("Corsivo"), Editore.Tick.ITALICS), Triple(R.drawable.i_underline, tr("Sottolineato"), Editore.Tick.UNDERLINED), Triple(R.drawable.i_strike, tr("Barrato"), Editore.Tick.STRUCK))) iconButton(i, n, { caption.lit(k) }) { caption.requestFocus(); caption.change(k) }
         mailRow()
-        for ((i, n, k) in listOf(Triples(R.drawable.i_dots, tr("Elenco puntato"), Editore.Row.POINTS), Triples(R.drawable.i_numbers, tr("Elenco numerato"), Editore.Row.NUMBERS), Triples(R.drawable.i_quote, tr("Citazione"), Editore.Row.QUOTATION))) iconButton(i, n, { caption.mailRow() == k }) { caption.requestFocus(); caption.change(k) }
+        for ((i, n, k) in listOf(Triple(R.drawable.i_dots, tr("Elenco puntato"), Editore.Row.POINTS), Triple(R.drawable.i_numbers, tr("Elenco numerato"), Editore.Row.NUMBERS), Triple(R.drawable.i_quote, tr("Citazione"), Editore.Row.QUOTATION))) iconButton(i, n, { caption.mailRow() == k }) { caption.requestFocus(); caption.change(k) }
         iconButton(R.drawable.i_link, tr("Link"), null) { link() }
         mailRow(); iconButton(R.drawable.i_clean, tr("Togli formattazione"), null) { caption.cleanUp() }
         caption.moved = { for ((b, lit) in marks) { val yes = lit(); if (yes != b.isSelected) { b.isSelected = yes; b.imageTintList = android.content.res.ColorStateList.valueOf(if (yes) v.col.accent else v.col.text2); b.background = v.tap(if (yes) v.rounded(v.col.active, 12) else null, 12) } } }
@@ -112,10 +112,10 @@ class Compose : Screen() {
     private fun prepare() {
         val way = intent.getStringExtra("modo"); val headingTo = intent.getStringExtra("a")?.let { MailRef(JSONObject(it)) }; val old = intent.getStringExtra("bozza")?.let { MailRef(JSONObject(it)) }; val resumed = intent.getStringExtra("ripresa")
         perform({
-            if (Mail.io == null) { val io = Api.ogg(this, "GET", "/api/me"); THREAD.post { if (Mail.io == null) Mail.io = io } }
+            if (Mail.io == null) { val io = Api.obj(this, "GET", "/api/me"); THREAD.post { if (Mail.io == null) Mail.io = io } }
             val c = Mail.mailboxes.ifEmpty { Api.listing(this, "/api/accounts").map(::Mailbox) }
             // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
-            val d = when { resumed != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> Api.ogg(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000); else -> null }
+            val d = when { resumed != null -> Api.obj(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> Api.obj(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000); else -> null }
             c to d
         }, { e -> toCompose = false; finish(); say(Api.explain(this, e)) }) { (c, d) ->
             if (c.isEmpty()) { toCompose = false; finish(); say(tr("Aggiungi una casella di posta per cominciare.")); return@perform }
@@ -322,7 +322,7 @@ class Compose : Screen() {
                     // A message with a time chosen has its own page for leaving earlier.
                     if (queue.optBoolean("scheduled")) null else tr("Invia ora") to { s: Screen -> s.perform({ Api.caption(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/send-now", timeSpan = 60_000) }) { news(); s.notice(s.tr("Invio…")) } },
                     // Never more than the chosen wait, even if the phone's clock is behind.
-                    if (queue.optBoolean("scheduled")) 0 else android.os.SystemClock.elapsedRealtime() + (instant(queue.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, maxOf(1, Mail.prefs.optInt("undoSendSeconds", 10)) * 1000L)) { s -> s.perform({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/cancel") }) { x -> news(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato")) } }
+                    if (queue.optBoolean("scheduled")) 0 else android.os.SystemClock.elapsedRealtime() + (instant(queue.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, maxOf(1, Mail.prefs.optInt("undoSendSeconds", 10)) * 1000L)) { s -> s.perform({ Api.obj(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/cancel") }) { x -> news(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato")) } }
                 else say(Weight.joinUp(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"), file))
                 news()
             }
@@ -348,7 +348,7 @@ class Compose : Screen() {
         if (!ready || sending) return
         sending = true; turnOn(false); save.text = tr("Salvo…"); val c = uploadingState(false); val doneOne = fingerprint()
         fun ending() { sending = false; turnOn(true); save.text = tr("Salva bozza") }
-        perform({ val r = form("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !leave && (new.isNotEmpty() || oldOnes.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + MailRef(r).asked + "&remote=0", timeSpan = 75_000) else null }, { e -> ending(); slip(e) }) { (r, d) ->
+        perform({ val r = form("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !leave && (new.isNotEmpty() || oldOnes.isNotEmpty())) Api.obj(this, "GET", "/api/message?" + MailRef(r).asked + "&remote=0", timeSpan = 75_000) else null }, { e -> ending(); slip(e) }) { (r, d) ->
             ending(); dropSaving(); news(); orphans.clear()
             if (leave) { ready = false; toCompose = false; finish(); say(tr("Bozza salvata")); return@perform }
             // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.

@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.app.Activity
 import android.app.KeyguardManager
@@ -56,7 +56,7 @@ class ScreensTest {
     private fun inRunning(n: Int) = Actions::class.java.getDeclaredField("inCorso").run { isAccessible = true; set(null, n) }
     private fun linkUp() { val e = Net.tryOut(base, null); Store.belongsTo(c).edit().putString("indirizzo", base).putString("chiave", e.keyName).putBoolean("avvisi", false).commit() }
     private fun enter() { linkUp(); Store.signIn(c, ""); Api.caption(c, "POST", "/auth/password/login", JSONObject().put("username", "anna").put("password", "una-password-lunga").put("code", "")); assertNotNull(Store.signIn(c)) }
-    private fun preference(k: String, v: Any) { val p = Api.ogg(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.caption(c, "PUT", "/api/preferences", p) }
+    private fun preference(k: String, v: Any) { val p = Api.obj(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.caption(c, "PUT", "/api/preferences", p) }
     private val openedOnes = mutableListOf<Activity>()
     @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(a: Activity, b: android.os.Bundle?) { openedOnes += a }
@@ -116,16 +116,16 @@ class ScreensTest {
         assertTrue(c(y, "Contenuti esterni bloccati (1)")); touch(y, "Pixel di tracciamento"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "6c-pixel"); assertTrue(c(y, "Pixel di tracciamento bloccato (Amazon)")); assertTrue(c(y, "Sempre a news@negozio.example.com")); @Suppress("DEPRECATION") y.onBackPressed(); thread.idle(); assertFalse("data:image/png" in html())
         touch(y, "Sempre, da tutti"); waitFor("immagini") { !c(y, "Contenuti esterni") && views(y.window.decorView).any { it is WebView } }
         assertTrue(Mail.readOnes.values.any { it.optBoolean("remoteContentLoaded") }); assertFalse("awstrack" in html()); foto(y, "6b-sempre")
-        assertTrue(Api.ogg(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages"))
+        assertTrue(Api.obj(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages"))
         // Nello spam restano bloccate anche così.
-        val s = Api.ogg(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Spam").getJSONArray("messages").getJSONObject(0)
+        val s = Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Spam").getJSONArray("messages").getJSONObject(0)
         val z = Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", MailRef(s).json().toString())).setup().get(); waitFor("spam") { c(z, "Contenuti esterni bloccati (1)") }
         assertFalse(c(z, "Sempre, da tutti"))
     }
     @Test fun e_actions() {
         enter(); val ctrl = list(); val x = ctrl.get()
         val r = (views(x.window.decorView).first { it is ListView } as ListView).getItemAtPosition(mailRow(x, "Messaggio vecchio 3")) as Row
-        Actions.archivia(x, r); x.repaint(); assertTrue(Mail.messages.none { it.mailRef == r.head.mailRef })
+        Actions.archive(x, r); x.repaint(); assertTrue(Mail.messages.none { it.mailRef == r.head.mailRef })
         waitFor("archiviato") { Actions.inRunning == 0 && c(x, "Archiviato") }; foto(x, "7-annulla")
         touch(x, "Annulla"); waitFor("tornato") { Mail.messages.any { it.subjectLine == r.head.subjectLine } }
         // Se il server rifiuta, il messaggio torna al suo posto.
@@ -140,18 +140,18 @@ class ScreensTest {
         assertTrue("studio@example.com" in fields[0].text); assertEquals("Re: Fattura di dicembre", fields[1].text.toString()); assertTrue(fields[2].text.trimEnd().endsWith("Anna"))
         fields[2].text.insert(0, "Grazie <mille> & a presto"); foto(s, "8-risposta")
         touch(s, "Invia"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8c-tracciamento"); assertTrue(c(s, "Vuoi sapere se viene aperto?")); assertFalse(s.isFinishing); touch(s, "Sì, con un avviso"); waitFor("spedito") { s.isFinishing }
-        waitFor("in Inviati") { Api.ogg(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
-        val m = MailRef(Api.ogg(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.ogg(c, "GET", "/api/message?" + m.asked)
+        waitFor("in Inviati") { Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
+        val m = MailRef(Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.obj(c, "GET", "/api/message?" + m.asked)
         assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html")); assertTrue(d.has("reads"))
     }
     @Test fun g_draft_e_saving() {
         enter(); val b = list().get(); val id = Mail.mailboxes[0].id
-        val j = Api.ogg(c, "GET", "/api/messages?accountId=$id&folder=Drafts").getJSONArray("messages").getJSONObject(0)
+        val j = Api.obj(c, "GET", "/api/messages?accountId=$id&folder=Drafts").getJSONArray("messages").getJSONObject(0)
         val k = Robolectric.buildActivity(Compose::class.java, Intent().putExtra("bozza", MailRef(j).json().toString())).setup(); val s = k.get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }
         val t = views(s.window.decorView).filter { it is EditText && it.isSeen() }.last() as EditText; assertEquals("Ciao Luca, pensavo a un libro.", t.text.toString()); t.append(" Che dici?")
         k.pause().stop()
         waitFor("salvato da solo") { Api.listing(c, "/api/autosaves").isNotEmpty() }
-        val a = Api.ogg(c, "GET", "/api/autosaves/" + Api.listing(c, "/api/autosaves")[0].getString("id")); assertTrue(a.getString("html"), "<b>pensavo</b>" in a.getString("html") && "Che dici?" in a.getString("html"))
+        val a = Api.obj(c, "GET", "/api/autosaves/" + Api.listing(c, "/api/autosaves")[0].getString("id")); assertTrue(a.getString("html"), "<b>pensavo</b>" in a.getString("html") && "Che dici?" in a.getString("html"))
         k.restart().start().resume(); @Suppress("DEPRECATION") s.onBackPressed(); thread.idle()
         foto(s, "8b-chiudi"); assertTrue(c(s, "Salvare la bozza?")); written(s, "Salva bozza"); waitFor("bozza salvata") { s.isFinishing }
         waitFor("salvataggio tolto") { Api.listing(c, "/api/autosaves").isEmpty() }
@@ -161,7 +161,7 @@ class ScreensTest {
         enter(); list()
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); touch(i, "Posta"); waitFor("posta") { c(i, "Mostra sempre le immagini") }
         val s = lookFor(i, "Mostra sempre le immagini").first { it is CompoundButton } as CompoundButton; val before = s.isChecked; s.isChecked = !before
-        waitFor("cambiata") { Api.ogg(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !before }
+        waitFor("cambiata") { Api.obj(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !before }
         preference("theme", "dark"); Mail.forgetIt(); Store.belongsTo(c).edit().putString("tema", "dark").commit()
         val x = list().get(); assertTrue(x.v.col.dark); foto(x, "10-scuro"); foto(openUp(x, "Offerte"), "11-lettura-scura")
         preference("theme", "system")
@@ -177,7 +177,7 @@ class ScreensTest {
     private fun passes(s: Long) = ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(s))
     private fun yes() { Fake.who!!.onAuthenticationSucceeded(null); thread.idle() }
     private fun no() { Fake.who!!.onAuthenticationError(10, "no"); thread.idle() }
-    private fun covered(a: Activity, dentro: String): Boolean { val up = c(a, "Posta è bloccata"); assertEquals("contenuto visibile solo se scoperto", !up, c(a, dentro)); return up }
+    private fun covered(a: Activity, inner: String): Boolean { val up = c(a, "Posta è bloccata"); assertEquals("contenuto visibile solo se scoperto", !up, c(a, inner)); return up }
     private fun withLock(lit: Boolean = true) {
         for ((k, v) in listOf("aperto" to false, "uscita" to 0L, "rifiuto" to -60_000L, "inCorso" to null, "chiesto" to 0L)) Lock::class.java.getDeclaredField(k).run { isAccessible = true; set(null, v) }
         Fake.repeats = 0; Fake.who = null
@@ -196,6 +196,16 @@ class ScreensTest {
         no(); assertTrue(covered(x, "Entra")); k.pause().stop(); k.restart().start().resume(); assertEquals(2, Fake.repeats)
         touch(x, "Sblocca"); assertEquals(3, Fake.repeats); val old = Fake.who!!; touch(x, "Sblocca")
         old.onAuthenticationSucceeded(null); assertTrue(covered(x, "Entra")); yes(); assertFalse(covered(x, "Entra"))
+    }
+    /** "Back" floats: the subject starts below it and scrolls away with the mail, the button stays. */
+    @Test fun d_back_floats() {
+        enter(); val y = openUp(list().get(), "Fattura di dicembre"); val all = views(y.window.decorView).toList()
+        fun top(x: View) = IntArray(2).also { x.getLocationInWindow(it) }[1]
+        val button = all.first { it.contentDescription == "Indietro" && it.isSeen() }; val title = all.first { it is TextView && it.text.contains("Fattura di dicembre") && it.isSeen() }
+        val scroll = generateSequence(title.parent) { it.parent }.first { it is android.widget.ScrollView } as View
+        assertTrue(top(title) + title.paddingTop >= top(button) + button.height); assertFalse(generateSequence(button.parent) { it.parent }.any { it === scroll })
+        val before = top(button); val was = top(title); scroll.scrollY = 40; assertEquals(before, top(button)); if (scroll.scrollY > 0) assertTrue(top(title) < was)
+        foto(y, "4-indietro")
     }
     @Test @Config(shadows = [Fake::class]) fun m_notice_is_covered() {
         withLock(); Store.signIn(c, "__Host-posta=finto"); val k = Robolectric.buildActivity(MainActivity::class.java).setup(); val x = k.get()
@@ -257,7 +267,7 @@ class ScreensTest {
         assertEquals("aperto da solo solo se pericoloso", heading == titles[2], isOpen()); val before = isOpen(); shield()!!.performClick(); thread.idle(); assertEquals(!before, isOpen()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
     }
     @Test fun w_pixel_in_the_app() {
-        enter(); list(); fun openHotel(): Reading { Mail.readOnes.clear(); val r = MailRef(Api.ogg(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Viaggi").getJSONArray("messages").getJSONObject(0)); return Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", r.json().toString())).setup().get().also { y -> waitFor("letto") { c(y, "La tua prenotazione") && still(y) } } }
+        enter(); list(); fun openHotel(): Reading { Mail.readOnes.clear(); val r = MailRef(Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Viaggi").getJSONArray("messages").getJSONObject(0)); return Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", r.json().toString())).setup().get().also { y -> waitFor("letto") { c(y, "La tua prenotazione") && still(y) } } }
         preference("alwaysShowImages", false); fun info(y: Reading) { touch(y, "Pixel di tracciamento"); thread.idle() }
         val z = openHotel(); info(z); assertTrue(c(z, "Pixel di tracciamento bloccato")); touch(z, "Sempre a hotel@example.com"); waitFor("permesso") { still(z) && Mail.readOnes.values.any { it.optJSONObject("trackers")?.str("allowedBy") == "hotel@example.com" } }
         info(z); touch(z, "Blocca di nuovo hotel@example.com"); waitFor("di nuovo fermo") { still(z) && Mail.readOnes.values.any { it.optJSONObject("trackers")?.optBoolean("blocked") == true } }
@@ -266,11 +276,11 @@ class ScreensTest {
     }
     @Test fun x_sign_in_from_the_browser() {
         enter(); val own = Store.signIn(c); val m = Robolectric.buildActivity(MainActivity::class.java).create().get(); FromTheBrowser.go(m)
-        fun codeOf(): String { val u = generateSequence { Shadows.shadowOf(m).nextStartedActivity }.first { "?app=" in it.dataString.orEmpty() }.dataString!!; Store.signIn(c, own); return Api.ogg(c, "POST", "/auth/app/code", JSONObject().put("challenge", u.substringAfter("?app="))).getString("code") }
+        fun codeOf(): String { val u = generateSequence { Shadows.shadowOf(m).nextStartedActivity }.first { "?app=" in it.dataString.orEmpty() }.dataString!!; Store.signIn(c, own); return Api.obj(c, "POST", "/auth/app/code", JSONObject().put("challenge", u.substringAfter("?app="))).getString("code") }
         fun comeBack(k: String) = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("it.posta.app:/accesso?code=$k"))).setup().get()
         val k = codeOf(); Store.signIn(c, ""); val x = comeBack(k); waitFor("entrata") { c(x, "Fattura di dicembre") }; assertNotEquals(own, Store.signIn(c))
         // Un codice arrivato senza averlo chiesto da qui non fa niente.
-        val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.ogg(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
+        val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.obj(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
     }
     @Test fun u_formatting() {
         enter(); val x = list().get(); val e = Editore(x.v)
@@ -330,8 +340,8 @@ class ScreensTest {
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun zc_two_fingers() {
         val c = Robolectric.buildActivity(android.app.Activity::class.java).setup().get(); var stopped = false
-        val dentro = object : android.widget.FrameLayout(c) { override fun requestDisallowInterceptTouchEvent(yes: Boolean) { stopped = yes } }
-        val p = Page(c) {}; dentro.addView(p)
+        val inner = object : android.widget.FrameLayout(c) { override fun requestDisallowInterceptTouchEvent(yes: Boolean) { stopped = yes } }
+        val p = Page(c) {}; inner.addView(p)
         fun tap(fingers: Int) = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_MOVE, fingers, Array(fingers) { i -> android.view.MotionEvent.PointerProperties().apply { id = i } }, Array(fingers) { i -> android.view.MotionEvent.PointerCoords().apply { x = 10f * i; y = 10f } }, 0, 0, 1f, 1f, 0, 0, 0, 0)
         p.onTouchEvent(tap(1)); if (stopped) throw AssertionError("un dito scorre la pagina")
         p.onTouchEvent(tap(2)); if (!stopped) throw AssertionError("due dita ingrandiscono la mail")

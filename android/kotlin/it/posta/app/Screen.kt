@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.app.*
 import android.content.Context
@@ -15,7 +15,7 @@ abstract class Screen : Activity() {
     internal lateinit var v: Ui
     private lateinit var rootOf: FrameLayout
     /** Il contenuto della schermata, dentro i margini del sistema. */
-    internal lateinit var dentro: FrameLayout
+    internal lateinit var inner: FrameLayout
     private lateinit var shutOne: LinearLayout
     private var thinBar: View? = null
     private val sheets = ArrayList<Sheet>()
@@ -53,12 +53,12 @@ abstract class Screen : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         v = Ui(this)
-        rootOf = FrameLayout(this); dentro = FrameLayout(this)
+        rootOf = FrameLayout(this); inner = FrameLayout(this)
         rootOf.setOnApplyWindowInsetsListener { _, i ->
             if (Build.VERSION.SDK_INT >= 30) { val m = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); edges(m.left, m.top, m.right, m.bottom); WindowInsets.CONSUMED }
             else @Suppress("DEPRECATION") { edges(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i.consumeSystemWindowInsets() }
         }
-        rootOf.addView(dentro, FrameLayout.LayoutParams(FULL, FULL))
+        rootOf.addView(inner, FrameLayout.LayoutParams(FULL, FULL))
         shutOne = v.stack(24, v.figure(R.drawable.i_padlock, v.col.accent, 34), v.caption(tr("Posta è bloccata"), 24, true).apply { layoutParams = spot(CORRECT, above = v.dp(14)) }, v.button(tr("Sblocca"), glyph = R.drawable.i_fingerprint, perform = ::unlock).apply { layoutParams = spot(CORRECT, above = v.dp(16)) })
         shutOne.gravity = Gravity.CENTER
         shutOne.isClickable = true
@@ -72,12 +72,12 @@ abstract class Screen : Activity() {
         borders = intArrayOf(s, a, d, g)
         // La tastiera è ben più alta della barra dei gesti: lì sotto non si disegna mai.
         val upTo = below != null && g < v.dp(120)
-        dentro.setPadding(s, a, d, if (upTo) 0 else g); shutOne.setPadding(s, a, d, g); below?.invoke(if (upTo) g else 0)
+        inner.setPadding(s, a, d, if (upTo) 0 else g); shutOne.setPadding(s, a, d, g); below?.invoke(if (upTo) g else 0)
         sheets.forEach { it.edges(borders) }
         (thinBar?.layoutParams as? FrameLayout.LayoutParams)?.let { it.bottomMargin = g + v.dp(noticeSpace); thinBar?.requestLayout() }
     }
     internal fun reveal(x: View) {
-        dentro.removeAllViews(); dentro.addView(x, FrameLayout.LayoutParams(FULL, FULL))
+        inner.removeAllViews(); inner.addView(x, FrameLayout.LayoutParams(FULL, FULL))
         edges(borders[0], borders[1], borders[2], borders[3]); cover()
     }
     internal fun putIn(f: Sheet) { hideKeyboard(); sheets += f; rootOf.addView(f.viewOf, rootOf.indexOfChild(shutOne), FrameLayout.LayoutParams(FULL, FULL)); f.edges(borders); cover() }
@@ -101,8 +101,8 @@ abstract class Screen : Activity() {
     private fun cover(): Boolean {
         val yes = Lock.closed(this)
         shutOne.visibility = if (yes) View.VISIBLE else View.GONE
-        dentro.visibility = if (yes) View.INVISIBLE else View.VISIBLE
-        sheets.forEach { it.viewOf.visibility = dentro.visibility }
+        inner.visibility = if (yes) View.INVISIBLE else View.VISIBLE
+        sheets.forEach { it.viewOf.visibility = inner.visibility }
         if (yes) windowOf?.dismiss()
         thinBar?.visibility = if (yes) View.INVISIBLE else View.VISIBLE
         return yes
@@ -114,7 +114,7 @@ abstract class Screen : Activity() {
         if (look != lookNow(this)) recreate()
         front = true; rightNow = WeakReference(this)
         Lock.hideAway(this)
-        if (!cover()) Lock.dentro() else if (Lock.byItself()) unlock()
+        if (!cover()) Lock.inner() else if (Lock.byItself()) unlock()
         toTell?.let { d -> toTell = null; notice(d.caption, d.pushButton, d.moreOf, d.part, d.perform) }
     }
     override fun onPause() { super.onPause(); front = false; Lock.outside(); if (isFinishing) hideKeyboard() }

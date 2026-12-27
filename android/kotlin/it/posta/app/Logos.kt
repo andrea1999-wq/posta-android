@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 /** I marchi dei servizi di posta: quelli a un colore per il menu (m_, presi da web/src/loghiMono.ts) e quelli a colori per scegliere (s_, da web/src/loghi). */
 internal object Logos {
@@ -8,7 +8,7 @@ internal object Logos {
     private val FULL_ALL = mapOf("aol" to R.drawable.s_aol, "aruba" to R.drawable.s_aruba, "arubapec" to R.drawable.s_arubapec, "fastmail" to R.drawable.s_fastmail, "freenet" to R.drawable.s_freenet, "gmail" to R.drawable.s_gmail, "gmx" to R.drawable.s_gmx, "google" to R.drawable.s_google, "icloud" to R.drawable.s_icloud, "infomaniak" to R.drawable.s_infomaniak, "ionos" to R.drawable.s_ionos, "libero" to R.drawable.s_libero, "mailbox" to R.drawable.s_mailbox, "microsoft" to R.drawable.s_microsoft, "nextcloud" to R.drawable.s_nextcloud, "outlook" to R.drawable.s_outlook, "ovh" to R.drawable.s_ovh, "posteo" to R.drawable.s_posteo, "proton" to R.drawable.s_proton, "strato" to R.drawable.s_strato, "tim" to R.drawable.s_tim, "tiscali" to R.drawable.s_tiscali, "tonline" to R.drawable.s_tonline, "virgilio" to R.drawable.s_virgilio, "webde" to R.drawable.s_webde, "yahoo" to R.drawable.s_yahoo, "zoho" to R.drawable.s_zoho)
     private val ALL by lazy { Providers.everyone { it } }
     /** Per una casella: una busta se il servizio non è fra quelli conosciuti. */
-    fun mono(c: Mailbox): Int = (Providers.belongsTo(ALL, c.email) ?: Providers.delServer(ALL, c.store.optJSONObject("imap")?.optString("host") ?: ""))?.let { MONO[HOW[it.id] ?: it.id] } ?: R.drawable.i_unread
+    fun mono(c: Mailbox): Int = (Providers.belongsTo(ALL, c.email) ?: Providers.fromServer(ALL, c.store.optJSONObject("imap")?.optString("host") ?: ""))?.let { MONO[HOW[it.id] ?: it.id] } ?: R.drawable.i_unread
     /** 0 se non c'è. */
     fun full(id: String): Int = FULL_ALL[HOW[id] ?: id] ?: 0
 }

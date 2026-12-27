@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Context
 import java.io.IOException
@@ -50,7 +50,7 @@ internal object Api {
     const val JSON = "application/json"
     fun caption(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000): String =
         openUp(c, methodOf, route, JSON, timeSpan, bodyOf?.let { j -> { o -> o.write(j.toString().toByteArray()) } }).inputStream.use { Net.readFrom(it, 64 shl 20) }
-    fun ogg(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000) = JSONObject(caption(c, methodOf, route, bodyOf, timeSpan))
+    fun obj(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000) = JSONObject(caption(c, methodOf, route, bodyOf, timeSpan))
     fun listing(c: Context, route: String) = JSONArray(caption(c, "GET", route)).subjects()
 
     /** Nobody answers, or only the proxy in front of the server does (it is restarting): not an error the server itself explains. */

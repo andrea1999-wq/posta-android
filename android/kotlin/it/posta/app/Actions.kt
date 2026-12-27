@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import org.json.*
 
@@ -17,7 +17,7 @@ internal object Actions {
         val c = s.applicationContext
         inRunning++; turn++
         Screen.THREADS.execute {
-            val r = try { Result.success(Api.ogg(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(mailRef.map { it.json() })).put("action", deed), 60_000)) } catch (e: Exception) { Result.failure(e) }
+            val r = try { Result.success(Api.obj(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(mailRef.map { it.json() })).put("action", deed), 60_000)) } catch (e: Exception) { Result.failure(e) }
             Screen.THREAD.post {
                 inRunning--
                 r.onSuccess { j ->
@@ -60,8 +60,8 @@ internal object Actions {
     }
     fun star(s: Screen, r: Row, yes: Boolean) = stars(s, listOf(r), yes)
     fun stars(s: Screen, l: List<Row>, yes: Boolean) = submit(s, l.flatMap { r -> if (yes) listOf(r.head) else r.members.filter { it.star } }.map { it.mailRef }, kind("flagged").put("value", yes), { it.copy(star = yes) }, null)
-    fun archivia(s: Screen, r: Row) = archivia(s, listOf(r))
-    fun archivia(s: Screen, l: List<Row>) = submit(s, l.everyone(), kind("archive"), { null }, s.tr("Archiviato"))
+    fun archive(s: Screen, r: Row) = archive(s, listOf(r))
+    fun archive(s: Screen, l: List<Row>) = submit(s, l.everyone(), kind("archive"), { null }, s.tr("Archiviato"))
     fun discard(s: Screen, r: Row) = discard(s, listOf(r))
     fun discard(s: Screen, l: List<Row>) {
         fun via() = submit(s, l.everyone(), kind("delete"), { null }, s.tr("Eliminato"))
@@ -97,7 +97,7 @@ internal object Actions {
         val choices = ArrayList<Screen.Entry>()
         choices += if (r.isRead) Screen.Entry(s.tr("Segna da leggere"), R.drawable.i_unread) { read(s, r, false); s.repaint() } else Screen.Entry(s.tr("Segna letto"), R.drawable.i_read) { read(s, r, true); s.repaint() }
         choices += Screen.Entry(if (r.star) s.tr("Togli il contrassegno") else s.tr("Contrassegna"), if (r.star) R.drawable.i_star_full else R.drawable.i_star, shade = if (r.star) s.v.col.star else 0) { star(s, r, !r.star); s.repaint() }
-        if (usage != "archive") choices += Screen.Entry(s.tr("Archivia"), R.drawable.i_archive) { archivia(s, r); after() }
+        if (usage != "archive") choices += Screen.Entry(s.tr("Archivia"), R.drawable.i_archive) { archive(s, r); after() }
         choices += if (usage == "snoozed") Screen.Entry(s.tr("Riporta ora"), R.drawable.i_inbox) { bringBack(s, r); after() } else Screen.Entry(s.tr("Posticipa"), R.drawable.i_alarm) { moment(s, s.tr("Posticipa")) { snooze(s, l, it); after() } }
         if (mailbox != null) choices += Screen.Entry(s.tr("Sposta in…"), R.drawable.i_move) { chooseFolder(s, l, after) }
         r.thread.last().from.firstOrNull()?.takeIf { !Mail.own(it.address) }?.let { who -> choices += Screen.Entry(s.tr("Gruppo del mittente"), R.drawable.i_group) { chooseGroup(s, who, r.cluster) } }

@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Intent
 import android.text.*
@@ -20,11 +20,11 @@ internal class ServerSignIns(private val s: SettingsScreen, private val place: L
     }
     private fun calendars() = s.perform({ Api.listing(s, "/api/calendars") }, {}) { sources = it; redraw() }
     /** An older server doesn't have it: nothing is said. */
-    private fun checkDrive(said: Boolean = false) = s.perform({ Api.ogg(s, "GET", "/api/drives/check").optString("google") }, {}) { drive = it; redraw(); if (said && it == "off") s.notice(s.tr("L’API di Google Drive è spenta.")) }
+    private fun checkDrive(said: Boolean = false) = s.perform({ Api.obj(s, "GET", "/api/drives/check").optString("google") }, {}) { drive = it; redraw(); if (said && it == "off") s.notice(s.tr("L’API di Google Drive è spenta.")) }
     private fun submit(methodOf: String, who: String, store: JSONObject? = null) {
         if (busy) return
         busy = true; mistake = null; s.hideKeyboard(); redraw()
-        s.perform({ JSONArray(Api.caption(s, methodOf, "/api/server/oauth/$who", store)).subjects() to Api.ogg(s, "GET", "/api/me") }, { busy = false; mistake = Api.explain(s, it); redraw() }) { (l, io) -> busy = false; Mail.io = io; everyone = l; isOpen = null; keyName = ""; secret = ""; if (who == "google") { drive = null; calendars(); checkDrive() }; s.signInsChanged() }
+        s.perform({ JSONArray(Api.caption(s, methodOf, "/api/server/oauth/$who", store)).subjects() to Api.obj(s, "GET", "/api/me") }, { busy = false; mistake = Api.explain(s, it); redraw() }) { (l, io) -> busy = false; Mail.io = io; everyone = l; isOpen = null; keyName = ""; secret = ""; if (who == "google") { drive = null; calendars(); checkDrive() }; s.signInsChanged() }
     }
     private fun redraw() {
         bodyOf.removeAllViews(); val l = everyone
@@ -36,7 +36,7 @@ internal class ServerSignIns(private val s: SettingsScreen, private val place: L
         val who = a.optString("provider"); val google = who == "google"; val client = a.str("clientId"); val label = FromTheSite.NAMES.getValue(who); val lacks = google && client != null && sources?.none { it.optString("kind") == "google" } == true
         val c = v.tab(v.row(ImageView(s).apply { setImageResource(if (google) R.drawable.i_google else R.drawable.i_microsoft); imageTintList = android.content.res.ColorStateList.valueOf(v.col.caption); layoutParams = spot(v.dp(22), v.dp(22)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, v.caption(if (google) s.tr("Google (Gmail e calendari)") else s.tr("Microsoft (Outlook, Hotmail, 365)"), 16, true).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } }))
         val lacksDrive = google && client != null && drive in listOf("off", "missing")
-        val (status, shade) = if (lacks) s.tr("Acceso, manca il calendario") to v.col.notificationOf else if (lacksDrive) s.tr("Acceso, manca Google Drive") to v.col.notificationOf else if (client != null) s.tr("Acceso") to v.col.successo else s.tr("Da configurare") to v.col.notificationOf
+        val (status, shade) = if (lacks) s.tr("Acceso, manca il calendario") to v.col.notificationOf else if (lacksDrive) s.tr("Acceso, manca Google Drive") to v.col.notificationOf else if (client != null) s.tr("Acceso") to v.col.success else s.tr("Da configurare") to v.col.notificationOf
         c.addView(v.row(v.figure(if (client != null && !lacks && !lacksDrive) R.drawable.i_done else R.drawable.i_warning, shade, 15), v.caption(status, 14, true, shade).apply { setPadding(v.dp(7), 0, 0, 0) }).apply { layoutParams = spot(above = v.dp(8)) })
         if (lacks) c.addView(calendarsNotice(s, client))
         if (lacksDrive) c.addView(driveNotice(s, client, drive == "off") { if (drive == "off") checkDrive(true) else BigFiles(s).linkUpGoogle { checkDrive() } })
@@ -63,7 +63,7 @@ internal class ServerSignIns(private val s: SettingsScreen, private val place: L
     private fun paces(c: LinearLayout, a: JSONObject, google: Boolean) {
         val wayBack = a.optString("redirect"); val base = wayBack.substringBefore("/auth/"); var n = 0
         fun pace(t: CharSequence) { n++; c.addView(pace(s, n, t)) }
-        fun toCopy(t: String) = c.addView(v.row(v.caption(t, 13).apply { typeface = android.graphics.Typeface.MONOSPACE; setTextIsSelectable(true); layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_copy, s.tr("Copia"), measured = 38, dentro = 17) { s.copyOut(t) }).apply { background = v.rounded(v.col.surface2, 12); setPadding(v.dp(12), v.dp(2), v.dp(2), v.dp(2)); layoutParams = spot(above = v.dp(6)).apply { marginStart = v.dp(24) } })
+        fun toCopy(t: String) = c.addView(v.row(v.caption(t, 13).apply { typeface = android.graphics.Typeface.MONOSPACE; setTextIsSelectable(true); layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_copy, s.tr("Copia"), measured = 38, inner = 17) { s.copyOut(t) }).apply { background = v.rounded(v.col.surface2, 12); setPadding(v.dp(12), v.dp(2), v.dp(2), v.dp(2)); layoutParams = spot(above = v.dp(6)).apply { marginStart = v.dp(24) } })
         if (!google) {
             pace(links(s, s.tr("Apri {0} e premi «Nuova registrazione»."), s.tr("Entra, Registrazioni app") to "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"))
             pace(s.tr("Compila il modulo così, poi premi «Registra»:"))

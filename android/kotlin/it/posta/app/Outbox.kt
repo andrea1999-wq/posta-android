@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Intent
 import org.json.*
@@ -33,7 +33,7 @@ internal class Outbox(private val s: Screen, private val changed: () -> Unit) {
             iconButton(if (departed) s.tr("Riprova la copia") else if (status == "failed") s.tr("Riprova") else s.tr("Invia ora"), true) { perform({ Api.caption(s, "POST", "/api/outbox/$id/send-now", timeSpan = 60_000) }) }
             if (!departed) iconButton(s.tr("Ferma e modifica")) {
                 var draft: JSONObject? = null
-                perform({ draft = Api.ogg(s, "POST", "/api/outbox/$id/cancel", timeSpan = 60_000).optJSONObject("draft") }) { draft?.let { f.shut(); s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato: il messaggio è in Bozze.")) }
+                perform({ draft = Api.obj(s, "POST", "/api/outbox/$id/cancel", timeSpan = 60_000).optJSONObject("draft") }) { draft?.let { f.shut(); s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato: il messaggio è in Bozze.")) }
             }
             iconButton(if (departed) s.tr("Rinuncia alla copia") else s.tr("Elimina"), redOne = true) {
                 val via = { perform({ Api.caption(s, "DELETE", "/api/outbox/$id") }) }

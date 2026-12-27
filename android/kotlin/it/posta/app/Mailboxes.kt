@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.graphics.Color
 import android.text.*
@@ -21,7 +21,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
         if (Mail.mailboxes.isEmpty()) f.bodyOf.addView(v.emptyOne(R.drawable.i_mailboxes, s.tr("Ancora nessuna casella.")))
         for (c in Mail.mailboxes) f.bodyOf.addView(v.tab(v.row(View(s).apply { background = v.rounded(c.hue, 99); layoutParams = spot(v.dp(14), v.dp(14)).apply { marginEnd = v.dp(13) } },
             v.stack(0, v.caption(c.label.ifBlank { c.email }, 17, true, rows = 1), v.caption(c.email + " · " + c.store.optJSONObject("imap")?.optString("host"), 13, hue = v.col.muted, rows = 1)).apply { layoutParams = spot(0, bulk = 1f) },
-            v.glyph(R.drawable.i_write, s.tr("Modifica"), dentro = 18) { EventForm(c) }, v.glyph(R.drawable.i_delete, s.tr("Togli"), dentro = 18) {
+            v.glyph(R.drawable.i_write, s.tr("Modifica"), inner = 18) { EventForm(c) }, v.glyph(R.drawable.i_delete, s.tr("Togli"), inner = 18) {
                 s.ask(s.tr("Togli"), s.tr("Togliere {0}? La posta sul server resta dov'è.", c.label.ifBlank { c.email }), s.tr("Togli"), true) {
                     // Con posta ancora in uscita il server rifiuta e dice che cosa fare.
                     s.perform({ Api.caption(s, "DELETE", "/api/accounts/" + Api.q(c.id)) }) { if (Mail.place.mailbox == c.id) Mail.emptyOut(Where()); readAgain(::list) }
@@ -41,7 +41,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             JSONObject().put("name", d.optString("name")).put("displayName", d.optString("displayName")).put("email", d.optString("email")).put("color", Tints.suggest(Mail.mailboxes.map { it.store.optString("color") })).put("imap", server("imap", 993)).put("smtp", server("smtp", 465)).put("appendSent", true)
         }
         private val email get() = m.optString("email").trim()
-        private var service: Provider? = old?.let { Providers.delServer(providers, m.getJSONObject("imap").optString("host")) }
+        private var service: Provider? = old?.let { Providers.fromServer(providers, m.getJSONObject("imap").optString("host")) }
         private var withPassword = old != null && site0 == null && service?.imap != null
         private var byHand = false; private var found: JSONObject? = null; private var confirmed = false
         private var turn = 0; private var details = old != null
@@ -77,12 +77,12 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             if (!Providers.ADDRESS.matches(email)) { s.notice(s.tr("Scrivi un indirizzo intero, come nome@example.com.")); return }
             Providers.belongsTo(providers, email)?.let { uses(it); return }
             val g = ++turn; ok.isEnabled = false; ok.text = s.tr("Cerco…"); s.hideKeyboard()
-            s.perform({ Api.ogg(s, "POST", "/api/accounts/discover", JSONObject().put("email", email), 60_000) }, { e -> if (g == turn) { ok.isEnabled = true; ok.text = s.tr("Continua"); s.slip(e) } }) { r ->
+            s.perform({ Api.obj(s, "POST", "/api/accounts/discover", JSONObject().put("email", email), 60_000) }, { e -> if (g == turn) { ok.isEnabled = true; ok.text = s.tr("Continua"); s.slip(e) } }) { r ->
                 // Nel frattempo l'indirizzo può essere cambiato: quel risultato non vale più.
                 if (g != turn || !f.isOpen) return@perform
                 val t = r.optJSONObject("found")
                 if (t == null) { hand(); s.notice(s.tr("Non ho trovato i server di questo indirizzo: di solito sono nella pagina di aiuto del tuo servizio.")); return@perform }
-                val x = Providers.delServer(providers, t.getJSONObject("imap").optString("host"))
+                val x = Providers.fromServer(providers, t.getJSONObject("imap").optString("host"))
                 if (x?.site != null || x?.closed != null) { uses(x); return@perform }
                 service = x; found = t; confirmed = !t.optBoolean("check"); byHand = false
                 Providers.withServer(m, t.getJSONObject("imap"), t.getJSONObject("smtp"), x?.copyOut ?: true); signIn()

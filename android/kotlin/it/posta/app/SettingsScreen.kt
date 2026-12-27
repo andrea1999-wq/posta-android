@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.Manifest
 import android.app.NotificationManager
@@ -34,7 +34,7 @@ class SettingsScreen : Screen() {
         if (!firstOne) head.addView(v.glyph(R.drawable.i_close, tr("Chiudi"), bottomOf = v.col.veil) { back() })
         reveal(v.stack(0, head, tabs, scrolls.apply { layoutParams = spot(FULL, 0, 1f) }))
         redraw()
-        if (Mail.io == null && Store.signIn(this) != null) perform({ Api.ogg(this, "GET", "/api/me") }) { Mail.io = it; redraw() }
+        if (Mail.io == null && Store.signIn(this) != null) perform({ Api.obj(this, "GET", "/api/me") }) { Mail.io = it; redraw() }
     }
     private val manager get() = Mail.io?.optBoolean("manager") == true
     /** The sign-ins the manager hasn't turned on yet. */
@@ -62,7 +62,7 @@ class SettingsScreen : Screen() {
         if (which !in names) tab = 0
         val writtenOnes = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "accessi" to tr("Accessi"))
         val icons = mapOf("aspetto" to R.drawable.i_palette, "posta" to R.drawable.i_unread, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "accessi" to R.drawable.i_key)
-        tabs.addView(v.tabCards(names.map { Triples(writtenOnes.getValue(it), icons.getValue(it), it == "accessi" && lacking.isNotEmpty()) }, names.indexOf(which), tr("Da configurare")) { go(names[it]) })
+        tabs.addView(v.tabCards(names.map { Triple(writtenOnes.getValue(it), icons.getValue(it), it == "accessi" && lacking.isNotEmpty()) }, names.indexOf(which), tr("Da configurare")) { go(names[it]) })
     }
     private val which get() = TAB.getOrElse(tab) { TAB[0] }
     private fun go(q: String) { tab = TAB.indexOf(q); tabs.tag = null; scrolls.scrollTo(0, 0); redraw() }
@@ -104,14 +104,14 @@ class SettingsScreen : Screen() {
     }
     private fun save(keyName: String, amount: Any, done: () -> Unit, no: () -> Unit) {
         val newOnes = JSONObject(Mail.prefs.toString()).put(keyName, amount)
-        perform({ Api.ogg(this, "PUT", "/api/preferences", newOnes) }, { e -> no(); slip(e) }) { Mail.io?.put("preferences", newOnes); done() }
+        perform({ Api.obj(this, "PUT", "/api/preferences", newOnes) }, { e -> no(); slip(e) }) { Mail.io?.put("preferences", newOnes); done() }
     }
 
     // ---- aspetto --------------------------------------------------------------------------------------
 
     private fun look() {
         val redo = { if (MainActivity.follow(this)) recreate() }
-        boxOf(v.labelOf(tr("Tema")), v.themes(listOf(Triples("system", tr("Automatico"), null)) + Themes.ALL.map { (k, t) -> Triples(k, tr(t.label), t) }, Mail.prefs.optString("theme").ifEmpty { "system" }) { k -> Preferences.change(this, "theme", k, redo) })
+        boxOf(v.labelOf(tr("Tema")), v.themes(listOf(Triple("system", tr("Automatico"), null)) + Themes.ALL.map { (k, t) -> Triple(k, tr(t.label), t) }, Mail.prefs.optString("theme").ifEmpty { "system" }) { k -> Preferences.change(this, "theme", k, redo) })
         boxOf(v.labelOf(tr("Colore")), v.dots(Colors.TINTS.map { it.key to it.value.first.toInt() }, Mail.prefs.optString("accent").ifEmpty { "blue" }) { k -> Preferences.change(this, "accent", k, redo) })
         boxOf(v.labelOf(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Store.SIZES.indexOf(Store.sizeOf(this)))) { Store.belongsTo(this).edit().putFloat("dimensione", Store.SIZES[it]).commit(); recreate() }, v.explain(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
         scaleOf()
@@ -223,36 +223,36 @@ class SettingsScreen : Screen() {
         fun call(how: String, via: String) {
             learn.isEnabled = false; forget.isEnabled = false; learn.text = tr("Un momento…")
             fun ready() { learn.isEnabled = true; forget.isEnabled = true; learn.text = tr("Impara dalla posta che ho già") }
-            perform({ Api.ogg(this, how, via, timeSpan = 120_000) }, { e -> ready(); slip(e) }) { j -> ready(); reveal(j); Mail.forget(this) }
+            perform({ Api.obj(this, how, via, timeSpan = 120_000) }, { e -> ready(); slip(e) }) { j -> ready(); reveal(j); Mail.forget(this) }
         }
         learn = v.button(tr("Impara dalla posta che ho già"), false, tall = 42) { call("POST", "/api/spam/learn") }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) }
         forget = v.button(tr("Dimentica tutto"), false, bare = true, tall = 42) { ask(tr("Dimentica tutto"), tr("Dimenticare tutto quello che il filtro ha imparato?"), tr("Dimentica tutto"), true) { call("DELETE", "/api/spam") } }.apply { layoutParams = spot(CORRECT, above = v.dp(4)); visibility = View.GONE }
         c.addView(learn); c.addView(forget); c.addView(howMany)
-        perform({ Api.ogg(this, "GET", "/api/spam") }, { }) { reveal(it) }
+        perform({ Api.obj(this, "GET", "/api/spam") }, { }) { reveal(it) }
         return c
     }
     private fun waitName(n: Int) = when { n == 0 -> tr("Non aspettare: parte subito"); n < 60 -> tr("{0} secondi", n); n == 60 -> tr("1 minuto"); else -> tr("{0} minuti", n / 60) }
 
     /** La firma di tutte le caselle e, per chi ne ha più di una, quelle diverse. */
     private fun signatures(): View {
-        val c = v.tab(v.labelOf(tr("Firma"))); val dentro = v.stack(0); var mailbox: String? = null
+        val c = v.tab(v.labelOf(tr("Firma"))); val inner = v.stack(0); var mailbox: String? = null
         fun its() = Mail.prefs.optJSONObject("signatures") ?: JSONObject()
         fun label(id: String?) = if (id == null) tr("Tutte le caselle") else (Mail.mailboxes.find { it.id == id }?.label ?: "") + if (its().has(id)) " " + tr("(diversa)") else ""
         fun putIn(s: String?, then: () -> Unit = {}) { val id = mailbox; if (id == null) Preferences.change(this, "signature", s ?: "", then) else Preferences.change(this, "signatures", JSONObject(its().toString()).apply { if (s == null) remove(id) else put(id, s) }, then) }
         lateinit var which: TextView
         fun reveal() {
-            dentro.removeAllViews(); which.text = label(mailbox); val id = mailbox; val itsOwn = id != null && its().has(id)
-            if (id != null) dentro.addView(v.chosen(tr("Firma diversa per questa casella"), itsOwn) { yes -> putIn(if (yes) Mail.prefs.optString("signature") else null) { reveal() } })
+            inner.removeAllViews(); which.text = label(mailbox); val id = mailbox; val itsOwn = id != null && its().has(id)
+            if (id != null) inner.addView(v.chosen(tr("Firma diversa per questa casella"), itsOwn) { yes -> putIn(if (yes) Mail.prefs.optString("signature") else null) { reveal() } })
             if (id != null && !itsOwn) return
             val saved = if (id == null) Mail.prefs.optString("signature") else its().optString(id)
             val ok = v.button(tr("Salva"), tall = 42) {}.apply { visibility = View.GONE; layoutParams = spot(CORRECT, above = v.dp(10)) }
             val t = v.inputField(tr("Nessuna firma"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES).apply { setText(saved); minLines = 3; gravity = Gravity.TOP; filters = arrayOf(InputFilter.LengthFilter(2000)); whenChanged { ok.visibility = if (it == saved) View.GONE else View.VISIBLE } }
             ok.setOnClickListener { hideKeyboard(); putIn(t.text.toString()) { notice(tr("Firma salvata")); reveal() } }
-            dentro.addView(t); dentro.addView(ok)
+            inner.addView(t); inner.addView(ok)
         }
         which = v.dropdown("", tr("Casella della firma")) { choose(tr("Casella della firma"), (listOf<String?>(null) + Mail.mailboxes.map { it.id }).map { id -> Entry(label(id), chosen = id == mailbox) { mailbox = id; reveal() } }) }
         if (Mail.mailboxes.size > 1) c.addView(which, spot(below = v.dp(9)))
-        c.addView(dentro); reveal(); return c
+        c.addView(inner); reveal(); return c
     }
     /** A chi si è permesso di sapere quando si aprono i suoi messaggi. Si aggiungono dal messaggio; senza, il riquadro non c'è. */
     private fun grants(): View {
@@ -260,7 +260,7 @@ class SettingsScreen : Screen() {
         fun reveal(l: List<String>) {
             c.removeAllViews(); c.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
             c.addView(v.labelOf(tr("Possono sapere quando apri i loro messaggi")))
-            c.addView(v.listing(l.map { n -> v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), dentro = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).strings() }) { Mail.forget(this); reveal(it) } }) }))
+            c.addView(v.listing(l.map { n -> v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).strings() }) { Mail.forget(this); reveal(it) } }) }))
         }
         // Un server non ancora aggiornato non ha l'elenco.
         perform({ org.json.JSONArray(Api.caption(this, "GET", "/api/pixel-allowed")).strings() }, {}) { reveal(it) }
@@ -273,7 +273,7 @@ class SettingsScreen : Screen() {
         fun reveal(l: List<JSONObject>) {
             list.removeAllViews()
             if (l.isEmpty()) list.addView(v.explain(tr("Nessuno: le immagini restano bloccate finché non le chiedi tu.")).apply { layoutParams = spot(below = v.dp(10)) })
-            else list.addView(v.listing(l.map { d -> val n = d.optString("display"); v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), dentro = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).subjects() }) { Mail.forget(this); reveal(it) } }) }))
+            else list.addView(v.listing(l.map { d -> val n = d.optString("display"); v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).subjects() }) { Mail.forget(this); reveal(it) } }) }))
         }
         c.addView(list)
         c.addView(v.row(inputField.apply { layoutParams = spot(0, bulk = 1f) }, v.button(tr("Aggiungi"), false) { val d = inputField.text.toString().trim(); if (d.isNotEmpty()) { hideKeyboard(); perform({ org.json.JSONArray(Api.caption(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).subjects() }) { Mail.forget(this); inputField.setText(""); reveal(it) } } }.apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } }))

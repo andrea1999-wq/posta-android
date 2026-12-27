@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import org.json.JSONObject
 
@@ -51,7 +51,7 @@ internal object Providers {
         if (f.imap != null) f.closed else s.tr("{0} fa entrare solo dal sito di {1}, e su questo server non è ancora possibile.", f.label, FromTheSite.NAMES.getValue(f.site))) }
     fun belongsTo(l: List<Provider>, email: String) = email.substringAfter('@', "").trim().lowercase().let { d -> l.find { d in it.domains } }
     /** Il servizio che usa questo server: lo si riconosce anche dietro un dominio proprio. */
-    fun delServer(l: List<Provider>, host: String): Provider? { val h = host.lowercase(); return if (Regex("(^|\\.)(outlook|office365|office|hotmail|live)\\.com$").containsMatchIn(h)) l.find { it.id == "m365" } else l.find { it.imap?.host == h } }
+    fun fromServer(l: List<Provider>, host: String): Provider? { val h = host.lowercase(); return if (Regex("(^|\\.)(outlook|office365|office|hotmail|live)\\.com$").containsMatchIn(h)) l.find { it.id == "m365" } else l.find { it.imap?.host == h } }
     val ADDRESS = Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@.]{2,}")
     fun bring(kind: String, tls: String) = if (kind == "imap") (if (tls == "tls") 993 else 143) else when (tls) { "tls" -> 465; "starttls" -> 587; else -> 25 }
 

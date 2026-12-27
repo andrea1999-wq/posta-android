@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Context
 import android.content.Intent
@@ -15,7 +15,7 @@ import java.security.SecureRandom
 import org.json.JSONObject
 
 /** Entrare: nome utente e password qui, oppure impronta, volto o PIN nel browser. */
-internal class SignIn(private val s: MainActivity, private val dentro: () -> Unit) {
+internal class SignIn(private val s: MainActivity, private val inner: () -> Unit) {
     private val v = s.v
     private val tab = v.stack(28).apply { background = v.rounded(v.col.veiled(v.col.surface, .91f), 36, v.col.edging); elevation = v.dp(if (v.col.dark) 0 else 10).toFloat() }
     private var ways = JSONObject(); private var newer = false
@@ -25,7 +25,7 @@ internal class SignIn(private val s: MainActivity, private val dentro: () -> Uni
         val outside = v.stack(0, tab.apply { layoutParams = spot(minOf(v.dp(400), s.resources.displayMetrics.widthPixels - v.dp(40))) },
             v.button(s.tr("Cambia server"), bare = true, primary = false) { s.startActivity(Intent(s, SettingsScreen::class.java)) }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) }).apply { gravity = Gravity.CENTER; v.dp(20).let { setPadding(it, it, it, it) } }
         s.reveal(ScrollView(s).apply { background = Backdrop(v); isFillViewport = true; sideBar(v); addView(outside) })
-        s.perform({ Api.ogg(s, "GET", "/auth/methods") }, {}) { ways = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) newer = true; if (it.optBoolean("passkey") || it.optBoolean("registration")) redraw() }
+        s.perform({ Api.obj(s, "GET", "/auth/methods") }, {}) { ways = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) newer = true; if (it.optBoolean("passkey") || it.optBoolean("registration")) redraw() }
     }
     private fun redraw() {
         val texts = tab.writtenAll(); tab.removeAllViews()
@@ -50,7 +50,7 @@ internal class SignIn(private val s: MainActivity, private val dentro: () -> Uni
             s.perform({ Api.caption(s, "POST", if (newer) "/auth/password/register" else "/auth/password/login", j) }, { e ->
                 enter.isEnabled = true
                 if (e is Api.Failure && e.codeOf) { if (codeOf.visibility == View.VISIBLE) mistake.text = e.message; codeOf.visibility = View.VISIBLE; codeOf.setText(""); codeOf.requestFocus() } else mistake.text = Api.explain(s, e)
-            }) { if (Store.signIn(s) == null) { enter.isEnabled = true; mistake.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Mail.forgetIt(s); dentro() } }
+            }) { if (Store.signIn(s) == null) { enter.isEnabled = true; mistake.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Mail.forgetIt(s); inner() } }
         }
         down(mistake, 4)
         enter = v.button(if (newer) s.tr("Crea utente") else s.tr("Entra"), perform = tryOut)

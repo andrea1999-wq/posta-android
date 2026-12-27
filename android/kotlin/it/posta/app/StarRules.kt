@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.text.*
 import android.view.*
@@ -20,7 +20,7 @@ internal class StarRules(private val s: Screen, private val place: LinearLayout)
     private fun perform(job: () -> JSONObject?, done: (JSONObject?) -> Unit) { if (busy) return; busy = true; outcome = null; s.hideKeyboard(); redraw(); s.perform(job, { busy = false; outcome = Api.explain(s, it) to true; redraw() }) { busy = false; done(it); redraw() } }
     private fun redraw() {
         c.removeAllViews(); c.addView(v.labelOf(s.tr("Contrassegna da sola le mail con queste parole")))
-        if (ruleList.isNotEmpty()) c.addView(v.listing(ruleList.map { r -> v.row(v.caption(descrivi(r, names, s.tr(" e "), s.tr(" oppure ")), 15).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Togli questa regola"), dentro = 17) {
+        if (ruleList.isNotEmpty()) c.addView(v.listing(ruleList.map { r -> v.row(v.caption(descrivi(r, names, s.tr(" e "), s.tr(" oppure ")), 15).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Togli questa regola"), inner = 17) {
             perform({ JSONObject().put("rules", JSONArray(Api.caption(s, "DELETE", "/api/star-rules/" + Api.q(r.getString("id"))))) }) { ruleList = it!!.getJSONArray("rules").subjects() } }) }))
         lateinit var save: TextView
         fun readyOne() { val fullOnes = rows.filter { it.caption.isNotBlank() }; val yes = !busy && fullOnes.isNotEmpty() && fullOnes.all { it.caption.trim().length >= 2 }; save.isEnabled = yes; save.alpha = if (yes) 1f else .45f }
@@ -28,7 +28,7 @@ internal class StarRules(private val s: Screen, private val place: LinearLayout)
             val inputField = v.inputField(if (p.spot == "from") "@example.com" else s.tr("Parola o frase"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { setText(p.caption); isSingleLine = true; contentDescription = s.tr("Parola o frase"); filters = arrayOf(InputFilter.LengthFilter(100)); whenChanged { p.caption = it; readyOne() } }
             val which = v.dropdown(names.getValue(p.spot), s.tr("Dove cercare")) { t -> s.choose(s.tr("Dove cercare"), names.map { (k, n) -> Screen.Entry(n, chosen = k == p.spot) { p.spot = k; t.text = n; inputField.hint = if (k == "from") "@example.com" else s.tr("Parola o frase") } }) }
             val f = v.row(inputField.apply { layoutParams = spot(0, bulk = 1f) })
-            if (rows.size > 1) f.addView(v.glyph(R.drawable.i_close, s.tr("Togli questa parola"), dentro = 17) { rows.remove(p); redraw() })
+            if (rows.size > 1) f.addView(v.glyph(R.drawable.i_close, s.tr("Togli questa parola"), inner = 17) { rows.remove(p); redraw() })
             c.addView(v.stack(0, which.apply { layoutParams = spot(below = v.dp(6)) }, f).apply { layoutParams = spot(below = v.dp(12)) })
         }
         if (rows.size > 1) c.addView(v.segmenti(listOf(s.tr("Ci sono tutte"), s.tr("Ne basta una")), if (all) 0 else 1) { all = it == 0 }.apply { layoutParams = spot(below = v.dp(8)) })
@@ -41,7 +41,7 @@ internal class StarRules(private val s: Screen, private val place: LinearLayout)
     }
     private fun save() {
         val j = JSONObject().put("all", all).put("existing", already).put("conditions", JSONArray(rows.filter { it.caption.isNotBlank() }.map { JSONObject().put("in", it.spot).put("words", it.caption.trim()) }))
-        perform({ Api.ogg(s, "POST", "/api/star-rules", j, 95_000) }) { r ->
+        perform({ Api.obj(s, "POST", "/api/star-rules", j, 95_000) }) { r ->
             ruleList = r!!.optJSONArray("rules").subjects(); rows = arrayListOf(Word()); val n = r.optInt("starred"); val silentOnes = r.optJSONArray("unreachable").strings()
             outcome = (if (n > 0) s.tr("Regola salvata. Mail contrassegnate adesso: {0}.", n) else s.tr("Regola salvata: vale per le mail che arrivano da ora.")) + (if (silentOnes.isEmpty()) "" else " " + s.tr("Queste caselle non hanno risposto: {0}.", silentOnes.joinToString(", "))) to false
             Actions.altered()

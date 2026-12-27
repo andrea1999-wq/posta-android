@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import java.time.*
 import java.time.temporal.ChronoUnit

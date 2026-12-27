@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -48,7 +48,7 @@ internal object Stash {
         if (rightNow - moment !in 0..HOLDS) null else InflaterInputStream(d).readBytes().toString(Charsets.UTF_8)
     } catch (e: GeneralSecurityException) { null } catch (e: IOException) { null } catch (e: IllegalArgumentException) { null }
     /** Used least recently first (name, size, last use), until a tenth is free. */
-    fun via(l: List<Triples<String, Long, Long>>, maximum: Long): List<String> {
+    fun via(l: List<Triple<String, Long, Long>>, maximum: Long): List<String> {
         var tot = l.sumOf { it.second }
         return if (tot <= maximum) emptyList() else l.sortedBy { it.third }.takeWhile { val yes = tot > maximum / 10 * 9; tot -= it.second; yes }.map { it.first }
     }
@@ -98,7 +98,7 @@ internal object Stash {
                 val t = File.createTempFile("nuova", null, place); t.writeBytes(b); t.renameTo(File(place, label(k, whatIs)))
                 if (bulk < 0) bulk = place.listFiles().orEmpty().sumOf { it.length() } else bulk += b.size
                 if (bulk > MAXIMUM) {
-                    val l = place.listFiles().orEmpty().filter { it.name != "chiave" }.map { Triples(it.name, it.length(), it.lastModified()) }
+                    val l = place.listFiles().orEmpty().filter { it.name != "chiave" }.map { Triple(it.name, it.length(), it.lastModified()) }
                     via(l, MAXIMUM).forEach { File(place, it).delete() }
                     bulk = -1
                 }

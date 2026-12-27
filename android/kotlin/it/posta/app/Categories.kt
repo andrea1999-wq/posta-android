@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.text.InputType
 import android.view.*
@@ -23,7 +23,7 @@ internal data class Topic(val id: String, val label: String, /** Not added by ha
         /** Corrects a message: first where it goes, then whether the sender's others go there too. */
         fun choose(s: Screen, r: Row) {
             val m = r.members.lastOrNull() ?: r.head; val who = m.from.firstOrNull()
-            fun submit(id: String?, all: Boolean) = s.perform({ Api.ogg(s, "POST", "/api/topics/said", JSONObject().put("messages", JSONArray(r.members.map { it.mailRef.json() })).put("topic", id ?: JSONObject.NULL).put("sender", all), 60_000) }) { j ->
+            fun submit(id: String?, all: Boolean) = s.perform({ Api.obj(s, "POST", "/api/topics/said", JSONObject().put("messages", JSONArray(r.members.map { it.mailRef.json() })).put("topic", id ?: JSONObject.NULL).put("sender", all), 60_000) }) { j ->
                 Mail.topics = everyone(j); Actions.altered(); s.notice(Mail.topics.find { it.id == id }?.let { s.tr("Spostata nella categoria “{0}”.", it.label) } ?: s.tr("Tolta dalle categorie.")) }
             fun then(id: String?) = if (who == null) submit(id, false) else s.choose(s.tr("Per quali mail?"), listOf(Screen.Entry(s.tr("Tutte quelle di {0}", who.viewOf), R.drawable.i_user) { submit(id, true) }, Screen.Entry(s.tr("Solo questa"), R.drawable.i_read) { submit(id, false) }))
             s.choose(s.tr("Categoria"), Mail.topics.map { a -> Screen.Entry(a.label, a.glyph, a.id == m.topic) { then(a.id) } } + Screen.Entry(s.tr("Nessuna categoria"), R.drawable.i_close, m.topic == null) { then(null) })
@@ -42,13 +42,13 @@ internal class Categories(private val s: Screen, place: LinearLayout) {
     init {
         place.addView(c)
         // An older server has none, and one that doesn't keep the mail on disk can't: the card stays hidden.
-        s.perform({ Api.ogg(s, "GET", "/api/topics", timeSpan = 60_000) }, {}) { arrives(it) }
+        s.perform({ Api.obj(s, "GET", "/api/topics", timeSpan = 60_000) }, {}) { arrives(it) }
     }
     private fun arrives(x: JSONObject) { j = x; Mail.topics = Topic.renew(Mail.topics, Topic.everyone(x), x.optBoolean("preparing")); Mail.prepare = x.optBoolean("preparing"); c.visibility = if (x.optBoolean("available")) View.VISIBLE else View.GONE; redraw() }
     private fun perform(methodOf: String, via: String, bodyOf: JSONObject? = null) {
         if (busy) return
         busy = true; mistake = null; s.hideKeyboard(); redraw()
-        s.perform({ Api.ogg(s, methodOf, "/api/topics$via", bodyOf, 95_000) }, { busy = false; mistake = Api.explain(s, it); redraw() }) { busy = false; opens = null; arrives(it); Actions.altered() }
+        s.perform({ Api.obj(s, methodOf, "/api/topics$via", bodyOf, 95_000) }, { busy = false; mistake = Api.explain(s, it); redraw() }) { busy = false; opens = null; arrives(it); Actions.altered() }
     }
     private fun openUp(a: Topic?) { opens = a?.id ?: ""; label = a?.label ?: ""; ruleList = ArrayList(a?.ruleList.orEmpty()); word = StarRules.Word(); redraw() }
     private fun redraw() {
@@ -60,7 +60,7 @@ internal class Categories(private val s: Screen, place: LinearLayout) {
             if (x.optBoolean("preparing")) c.addView(v.explain(s.tr("Sto leggendo le mail per dividerle: fra poco compaiono anche i numeri.")))
             val everyone = Topic.everyone(x)
             if (everyone.isNotEmpty()) c.addView(v.listing(everyone.map { a -> if (opens == a.id) form() else v.row(v.figure(a.glyph, v.col.text2, 19), v.caption(a.label, 15.5, hue = if (a.hidden) v.col.muted else v.col.caption).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } },
-                v.caption(if (a.everyone > 0) a.everyone.toString() else "", 13.5, hue = v.col.muted), v.glyph(if (a.hidden) R.drawable.i_eye_off else R.drawable.i_eye, s.tr(if (a.hidden) "Mostra nel menu" else "Nascondi dal menu") + ": " + a.label, dentro = 17) { perform("PUT", "/" + Api.q(a.id) + "/menu", JSONObject().put("on", a.hidden)) }, v.glyph(R.drawable.i_write, s.tr("Modifica") + ": " + a.label, dentro = 17) { openUp(a) }, v.glyph(R.drawable.i_delete, s.tr("Elimina") + ": " + a.label, dentro = 17) {
+                v.caption(if (a.everyone > 0) a.everyone.toString() else "", 13.5, hue = v.col.muted), v.glyph(if (a.hidden) R.drawable.i_eye_off else R.drawable.i_eye, s.tr(if (a.hidden) "Mostra nel menu" else "Nascondi dal menu") + ": " + a.label, inner = 17) { perform("PUT", "/" + Api.q(a.id) + "/menu", JSONObject().put("on", a.hidden)) }, v.glyph(R.drawable.i_write, s.tr("Modifica") + ": " + a.label, inner = 17) { openUp(a) }, v.glyph(R.drawable.i_delete, s.tr("Elimina") + ": " + a.label, inner = 17) {
                     s.ask(s.tr("Eliminare la categoria “{0}”?", a.label), s.tr("Le mail non si toccano: restano nelle loro cartelle."), s.tr("Elimina"), true) { perform("DELETE", "/" + Api.q(a.id)) } }) }).apply { layoutParams = spot(above = v.dp(10), below = v.dp(10)) })
             if (opens == "") c.addView(form()) else c.addView(v.button(s.tr("Aggiungi una categoria"), false, R.drawable.i_plus, tall = 42) { openUp(null) })
             if (x.optInt("removed") > 0) c.addView(v.button(s.tr("Rimetti quelle di serie"), false, bare = true, tall = 42) { perform("POST", "/defaults") })
@@ -77,7 +77,7 @@ internal class Categories(private val s: Screen, place: LinearLayout) {
         fun inputField(help: String, rightNow: String, change: (String) -> Unit) = v.inputField(help, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES).apply { setText(rightNow); isSingleLine = true; contentDescription = help
             addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}; override fun afterTextChanged(t: android.text.Editable) { change(t.toString()); readyOne() } }) }
         m.addView(inputField(s.tr("Nome della categoria"), label) { label = it }.apply { filters = arrayOf(android.text.InputFilter.LengthFilter(40)) })
-        for (r in ruleList.toList()) m.addView(v.row(v.caption(StarRules.descrivi(r, names, s.tr(" e "), s.tr(" oppure ")), 15).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Togli questa regola"), dentro = 17) { ruleList.remove(r); redraw() }))
+        for (r in ruleList.toList()) m.addView(v.row(v.caption(StarRules.descrivi(r, names, s.tr(" e "), s.tr(" oppure ")), 15).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Togli questa regola"), inner = 17) { ruleList.remove(r); redraw() }))
         m.addView(v.explain(s.tr("Regola precisa, se vuoi: le mail con queste parole vanno sempre qui.")))
         m.addView(v.dropdown(names.getValue(word.spot), s.tr("Dove cercare")) { t -> s.choose(s.tr("Dove cercare"), names.map { (k, n) -> Screen.Entry(n, chosen = k == word.spot) { word.spot = k; t.text = n } }) }.apply { layoutParams = spot(above = v.dp(8), below = v.dp(6)) })
         m.addView(inputField(s.tr("Parola o frase"), word.caption) { word.caption = it })

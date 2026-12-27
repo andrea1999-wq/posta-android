@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import kotlin.math.cbrt
 import kotlin.math.pow

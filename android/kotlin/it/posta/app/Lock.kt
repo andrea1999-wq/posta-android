@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.app.Activity
 import android.app.KeyguardManager
@@ -29,7 +29,7 @@ internal object Lock {
         return !isOpen
     }
     /** Una schermata dell'app è davanti e aperta: il conto dell'assenza riparte da quando la si lascia. */
-    fun dentro() { if (isOpen) outbox = 0 }
+    fun inner() { if (isOpen) outbox = 0 }
     fun outside() { if (isOpen) outbox = SystemClock.elapsedRealtime() }
     /** La richiesta del sistema è aperta. Se non risponde per un minuto si considera persa. */
     fun inWaiting() = inRunning != null && SystemClock.elapsedRealtime() - askedFor < PAUSE

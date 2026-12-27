@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.view.View
 import org.json.JSONObject
@@ -18,7 +18,7 @@ internal class FromTheSite(private val f: Sheet, private val who: String, privat
             else s.tr("Si apre il sito di Microsoft: Posta non vede la tua password. Con una casella di lavoro può servire il via libera di chi gestisce l’azienda.")))
         if (!short && who == "google") viewOf.addView(ServerSignIns.googleNotice(s))
     }
-    private fun parts() = s.perform({ Api.ogg(s, "POST", "/api/oauth/$who/start", store().apply { if (calendars) put("calendar", true); if (file) put("files", true) }) }, { pushButton(Api.explain(s, it)) }) { r ->
+    private fun parts() = s.perform({ Api.obj(s, "POST", "/api/oauth/$who/start", store().apply { if (calendars) put("calendar", true); if (file) put("files", true) }) }, { pushButton(Api.explain(s, it)) }) { r ->
         waiting = r.getString("id"); viewOf.removeAllViews()
         viewOf.addView(v.note(R.drawable.i_clock, s.tr("Ti aspetto: finisci l'accesso nella pagina di {0}.", label), v.button(s.tr("Ricomincia"), false, tall = 40) { pushButton(null) }))
         if (who == "google") viewOf.addView(ServerSignIns.googleNotice(s))
@@ -26,7 +26,7 @@ internal class FromTheSite(private val f: Sheet, private val who: String, privat
     }
     private fun watch(id: String) { Screen.THREAD.postDelayed({
         if (waiting != id || !f.isOpen || s.isDestroyed) return@postDelayed
-        s.perform({ Api.ogg(s, "GET", "/api/oauth/$who/start/" + Api.q(id)) }, { watch(id) }) { r ->
+        s.perform({ Api.obj(s, "GET", "/api/oauth/$who/start/" + Api.q(id)) }, { watch(id) }) { r ->
             if (waiting == id) when (r.optString("state")) { "done" -> { waiting = null; done(r.str("warning")) }; "error" -> pushButton(r.str("error") ?: s.tr("Accesso non riuscito.")); else -> watch(id) }
         }
     }, 2000) }

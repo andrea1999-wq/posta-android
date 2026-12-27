@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -61,10 +61,10 @@ internal object Conversations {
         val l = everyone.values.toList()
         val up = IntArray(l.size) { it }
         fun rootOf(x: Int): Int { var i = x; while (up[i] != i) { up[i] = up[up[i]]; i = up[i] }; return i }
-        val forWhom = HashMap<Triples<String, String, String>, Int>()
+        val forWhom = HashMap<Triple<String, String, String>, Int>()
         l.forEachIndexed { i, m ->
             val o = baseSubject(m.subjectLine)
-            for (id in (listOfNotNull(m.id, m.answers) + m.quotedOnes)) { val moreOf = forWhom.putIfAbsent(Triples(m.mailRef.mailbox, o, id), i); if (moreOf != null) up[rootOf(i)] = rootOf(moreOf) }
+            for (id in (listOfNotNull(m.id, m.answers) + m.quotedOnes)) { val moreOf = forWhom.putIfAbsent(Triple(m.mailRef.mailbox, o, id), i); if (moreOf != null) up[rootOf(i)] = rootOf(moreOf) }
         }
         val groups = l.indices.groupBy(::rootOf)
         val doneAll = HashSet<Int>()
@@ -86,7 +86,7 @@ internal object Conversations {
     }
 }
 
-internal class Folder(j: JSONObject) { val route: String = j.getString("path"); val label: String = j.optString("name"); val usage = j.str("specialUse"); val openable = j.optBoolean("selectable", true); val notRead = j.optInt("unread"); val dentro = j.optString("parentPath").let { if (it.isEmpty()) 0 else 1 + it.count { c -> c.toString() == j.optString("delimiter") } } }
+internal class Folder(j: JSONObject) { val route: String = j.getString("path"); val label: String = j.optString("name"); val usage = j.str("specialUse"); val openable = j.optBoolean("selectable", true); val notRead = j.optInt("unread"); val inner = j.optString("parentPath").let { if (it.isEmpty()) 0 else 1 + it.count { c -> c.toString() == j.optString("delimiter") } } }
 internal class Mailbox(/** Così com'è sul server, per modificarla. */ val store: JSONObject) {
     val id: String = store.getString("id"); val label: String = store.optString("name"); val email: String = store.optString("email"); var folders: List<Folder>? = null; var mistake: String? = null
     val hue = try { android.graphics.Color.parseColor(store.optString("color")) } catch (e: IllegalArgumentException) { Ui.BLU }

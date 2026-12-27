@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.graphics.*
 import android.text.InputType
@@ -28,16 +28,16 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
 
     // ---- due passaggi ---------------------------------------------------------------------------------
 
-    private fun twoSteps(): Unit = upload(two, s.tr("Verifica in due passaggi"), { Api.ogg(s, "GET", "/api/2fa") }) { j ->
+    private fun twoSteps(): Unit = upload(two, s.tr("Verifica in due passaggi"), { Api.obj(s, "GET", "/api/2fa") }) { j ->
         heading(two, s.tr("Verifica in due passaggi")); val yes = j.optBoolean("enabled"); val stay = j.optInt("recoveryCodes"); withCode = yes
-        val shade = if (yes) v.col.successo else v.col.danger
+        val shade = if (yes) v.col.success else v.col.danger
         two.addView(v.row(v.figure(if (yes) R.drawable.i_shield else R.drawable.i_shield_warning, shade, 21), v.caption((if (yes) s.tr("Attiva. Codici di recupero rimasti: {0}.", stay) else s.tr("Non attiva: chi scopre la password entra nella tua posta.")) + if (yes && stay <= 2) " " + s.tr("Per averne di nuovi disattivala e riattivala.") else "", 14.5).apply { layoutParams = spot(0, bulk = 1f, side = v.dp(12)) },
             v.button(if (yes) s.tr("Disattiva") else s.tr("Attiva"), !yes, tall = 42) { if (yes) turnOff() else turnOn() }).apply { background = v.rounded(v.col.veiled(shade, .1f), 18); setPadding(v.dp(14), v.dp(12), v.dp(12), v.dp(12)) })
     }
     private fun changed() { twoSteps(); linked(); events(); Mail.io?.put("twoFactor", !withCode) }
     private fun turnOn() {
         val f = Sheet(s, s.tr("Verifica in due passaggi")); val p = word(s.tr("La tua password")); f.bodyOf.addView(p)
-        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Continua")) { s.hideKeyboard(); s.perform({ Api.ogg(s, "POST", "/api/2fa/setup", JSONObject().put("password", p.text.toString())) }) { if (f.isOpen) frameIt(f, it) } }); f.openUp(); p.requestFocus()
+        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Continua")) { s.hideKeyboard(); s.perform({ Api.obj(s, "POST", "/api/2fa/setup", JSONObject().put("password", p.text.toString())) }) { if (f.isOpen) frameIt(f, it) } }); f.openUp(); p.requestFocus()
     }
     private fun frameIt(f: Sheet, j: JSONObject) {
         f.emptyOut(); val secret = j.optString("secret")
@@ -47,7 +47,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
         f.bodyOf.addView(v.explain(s.tr("Oppure copia lì questo codice:")))
         f.bodyOf.addView(v.row(v.caption(secret.chunked(4).joinToString(" "), 14.5).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true); layoutParams = spot(0, bulk = 1f) }, v.button(s.tr("Copia"), false, tall = 40) { s.copyOut(secret) }).apply { layoutParams = spot(above = v.dp(6), below = v.dp(14)) })
         val c = codeOf(s.tr("Codice a sei cifre"), InputType.TYPE_CLASS_NUMBER); f.bodyOf.addView(c)
-        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Attiva")) { s.hideKeyboard(); s.perform({ Api.ogg(s, "POST", "/api/2fa/enable", JSONObject().put("code", c.text.toString().trim())) }) { r -> withCode = false; changed(); recovery(f, r.optJSONArray("recoveryCodes").strings()) } })
+        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Attiva")) { s.hideKeyboard(); s.perform({ Api.obj(s, "POST", "/api/2fa/enable", JSONObject().put("code", c.text.toString().trim())) }) { r -> withCode = false; changed(); recovery(f, r.optJSONArray("recoveryCodes").strings()) } })
     }
     private fun recovery(f: Sheet, l: List<String>) {
         f.emptyOut(); f.beforeClosing = { s.notice(s.tr("Prima salva i codici, poi tocca “Li ho salvati”.")); true }
@@ -62,7 +62,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
 
     // ---- passkey --------------------------------------------------------------------------------------
 
-    private fun keyNames(): Unit = s.perform({ Api.ogg(s, "GET", "/api/passkeys") }, {}) { j ->
+    private fun keyNames(): Unit = s.perform({ Api.obj(s, "GET", "/api/passkeys") }, {}) { j ->
         if (!j.optBoolean("available")) return@perform
         passkey.visibility = View.VISIBLE
         heading(passkey, s.tr("Impronta, volto o PIN (passkey)"), s.tr("Entri dal browser senza scrivere la password: con Face ID su iPhone, l'impronta sul telefono, Windows Hello sul PC. Vale anche al posto del codice di verifica."))
@@ -111,8 +111,8 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
 /** Gli assistenti (Claude e altri) che possono usare Posta, ognuno con i suoi permessi: come web/src/components/AssistantSettings.tsx. */
 internal class Assistants(private val s: Screen, private val bodyOf: LinearLayout) {
     private val v = s.v
-    private val grants = listOf(Triples("mail:read", s.tr("Leggere la posta"), null), Triples("mail:organize", s.tr("Riordinarla"), s.tr("segna, archivia, sposta, cestina; mai elimina per sempre")), Triples("mail:draft", s.tr("Preparare bozze"), s.tr("le rileggi e le spedisci tu")),
-        Triples("mail:send", s.tr("Spedire da solo"), s.tr("ricevi un avviso e hai un minuto per fermarlo")), Triples("calendar:read", s.tr("Leggere i calendari"), null), Triples("calendar:write", s.tr("Creare e cambiare eventi"), null))
+    private val grants = listOf(Triple("mail:read", s.tr("Leggere la posta"), null), Triple("mail:organize", s.tr("Riordinarla"), s.tr("segna, archivia, sposta, cestina; mai elimina per sempre")), Triple("mail:draft", s.tr("Preparare bozze"), s.tr("le rileggi e le spedisci tu")),
+        Triple("mail:send", s.tr("Spedire da solo"), s.tr("ricevi un avviso e hai un minuto per fermarlo")), Triple("calendar:read", s.tr("Leggere i calendari"), null), Triple("calendar:write", s.tr("Creare e cambiare eventi"), null))
     private val who = v.tab(); private val doneAll = v.tab().apply { visibility = View.GONE }
     init {
         bodyOf.addView(v.explain(s.tr("Un assistente come Claude può leggere la tua posta e i calendari, solo con i permessi che scegli tu. Quello che legge arriva a chi lo gestisce: per Claude, ad Anthropic.")).apply { layoutParams = spot(side = v.dp(8), below = v.dp(12)) })
@@ -120,7 +120,7 @@ internal class Assistants(private val s: Screen, private val bodyOf: LinearLayou
     }
     private fun label(id: String) = Mail.mailboxes.find { it.id == id }?.label ?: s.tr("casella tolta")
     private fun readFrom() {
-        s.perform({ Api.ogg(s, "GET", "/api/assistants") }, { who.removeAllViews(); who.addView(v.caption(Api.explain(s, it), 14, hue = v.col.danger)) }) { j ->
+        s.perform({ Api.obj(s, "GET", "/api/assistants") }, { who.removeAllViews(); who.addView(v.caption(Api.explain(s, it), 14, hue = v.col.danger)) }) { j ->
             who.removeAllViews(); val url = j.optString("url")
             for ((i, t) in j.optJSONArray("tokens").subjects().withIndex()) {
                 if (i > 0) who.addView(v.line().apply { layoutParams = spot(FULL, 1, above = v.dp(12), below = v.dp(12)) })
@@ -150,7 +150,7 @@ internal class Assistants(private val s: Screen, private val bodyOf: LinearLayou
             if (chosenOnes.isEmpty() || !all && mailboxes.isEmpty()) { s.notice(s.tr("Scegli almeno un permesso e una casella.")); return@button }
             s.hideKeyboard()
             val j = JSONObject().put("name", label.text.toString().trim()).put("scopes", JSONArray(chosenOnes.toList())).put("accounts", if (all) JSONObject.NULL else JSONArray(mailboxes.toList())).put("days", days ?: JSONObject.NULL).put("password", p.text.toString())
-            s.perform({ Api.ogg(s, "POST", "/api/assistants", j) }) { r -> readFrom(); keyName(f, r.optString("token"), url) }
+            s.perform({ Api.obj(s, "POST", "/api/assistants", j) }) { r -> readFrom(); keyName(f, r.optString("token"), url) }
         }); f.openUp()
     }
     private fun keyName(f: Sheet, ticket: String, url: String) {

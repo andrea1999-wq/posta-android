@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.Manifest
 import android.content.Intent
@@ -78,7 +78,7 @@ class MainActivity : Screen() {
     private fun waitForServer() { THREAD.removeCallbacks(retryLater); THREAD.postDelayed(retryLater, 5_000) }
     private fun retryServer() {
         THREAD.removeCallbacks(retryLater)
-        perform({ Api.ogg(this, "GET", "/api/me") }, { e -> if (Api.unreachable(e)) waitForServer() else { viaStill(); slip(e) } }) { viaStill(); launch() }
+        perform({ Api.obj(this, "GET", "/api/me") }, { e -> if (Api.unreachable(e)) waitForServer() else { viaStill(); slip(e) } }) { viaStill(); launch() }
     }
     private fun viaStill() { THREAD.removeCallbacks(retryLater); still?.let { (it.parent as? ViewGroup)?.removeView(it) }; still = null }
     private fun withoutServer() {
@@ -86,11 +86,11 @@ class MainActivity : Screen() {
         val f = v.stack(28, v.figure(R.drawable.i_refresh, v.col.muted, 44), v.caption(tr("Il server non risponde"), 21, true).apply { gravity = Gravity.CENTER; layoutParams = spot(above = v.dp(16)) },
             v.caption(tr("Forse si sta riavviando, oppure manca la rete o la VPN. Riprovo da sola ogni pochi secondi."), 15.5, hue = v.col.text2).apply { gravity = Gravity.CENTER; layoutParams = spot(above = v.dp(8), below = v.dp(20)) },
             v.button(tr("Riprova")) { retryServer() }).apply { gravity = Gravity.CENTER; setBackgroundColor(v.col.bottomOf); isClickable = true }
-        still = f; dentro.addView(f, FrameLayout.LayoutParams(FULL, FULL)); waitForServer()
+        still = f; inner.addView(f, FrameLayout.LayoutParams(FULL, FULL)); waitForServer()
     }
     private fun inizia() {
         readFrom(true)
-        perform({ Api.ogg(this, "GET", "/api/me") }, { e -> if (Mail.io == null && Api.unreachable(e)) withoutServer() else slip(e) }) { io ->
+        perform({ Api.obj(this, "GET", "/api/me") }, { e -> if (Mail.io == null && Api.unreachable(e)) withoutServer() else slip(e) }) { io ->
             Mail.io = io
             val change = follow(this)
             if (change) { recreate(); return@perform }
@@ -111,10 +111,10 @@ class MainActivity : Screen() {
             }
         }
         perform({ Api.listing(this, "/api/outbox") }, {}) { Mail.outbox = it; drawFolders() }
-        perform({ Api.ogg(this, "GET", "/api/topics", timeSpan = 60_000) }, { e -> if ((e as? Api.Failure)?.status == 404 && Mail.topics.isNotEmpty()) { Mail.topics = emptyList(); drawFolders(); redraw() } }) { j -> val p = j.optBoolean("preparing"); val l = Topic.renew(Mail.topics, Topic.everyone(j), p); val newer = l != Mail.topics || p != Mail.prepare; Mail.topics = l; Mail.prepare = p; if (newer) { drawFolders(); redraw() }
+        perform({ Api.obj(this, "GET", "/api/topics", timeSpan = 60_000) }, { e -> if ((e as? Api.Failure)?.status == 404 && Mail.topics.isNotEmpty()) { Mail.topics = emptyList(); drawFolders(); redraw() } }) { j -> val p = j.optBoolean("preparing"); val l = Topic.renew(Mail.topics, Topic.everyone(j), p); val newer = l != Mail.topics || p != Mail.prepare; Mail.topics = l; Mail.prepare = p; if (newer) { drawFolders(); redraw() }
             // Still reading: the numbers come a little later.
             if (j.optBoolean("preparing")) { THREAD.removeCallbacks(refresh); THREAD.postDelayed(refresh, 15_000) } }
-        perform({ Api.ogg(this, "GET", "/api/starred/unread", timeSpan = 60_000).optInt("unread") }, { e -> if ((e as? Api.Failure)?.status == 404) { Mail.recent = false; Mail.stars = 0; drawFolders(); redraw() } }) { n -> val newer = n != Mail.stars || !Mail.recent; Mail.stars = n; Mail.recent = true; if (newer) { drawFolders(); redraw() } }
+        perform({ Api.obj(this, "GET", "/api/starred/unread", timeSpan = 60_000).optInt("unread") }, { e -> if ((e as? Api.Failure)?.status == 404) { Mail.recent = false; Mail.stars = 0; drawFolders(); redraw() } }) { n -> val newer = n != Mail.stars || !Mail.recent; Mail.stars = n; Mail.recent = true; if (newer) { drawFolders(); redraw() } }
     }
     private val refresh = Runnable { if (listing != null && !isDestroyed) folders() }
 
@@ -128,7 +128,7 @@ class MainActivity : Screen() {
         menuFooter = v.row().apply { minimumHeight = v.dp(56); setPadding(0, 0, v.dp(8), 0) }
         panel = v.stack(0, scrolls.apply { layoutParams = spot(FULL, 0, 1f) }, v.line(), menuFooter).apply { setBackgroundColor(v.col.menu); isClickable = true; elevation = v.dp(12).toFloat() }
         menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { closeMenu() }; addView(panel, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), FULL)) }
-        writeOut = v.glyph(R.drawable.i_write, tr("Scrivi"), Color.WHITE, measured = 62, dentro = 24) { if (pageOf == 1) calendar?.newer() else startActivity(Intent(this, Compose::class.java)) }.apply { background = v.tap(v.rounded(v.col.full, 20), 20); elevation = v.dp(8).toFloat() }
+        writeOut = v.glyph(R.drawable.i_write, tr("Scrivi"), Color.WHITE, measured = 62, inner = 24) { if (pageOf == 1) calendar?.newer() else startActivity(Intent(this, Compose::class.java)) }.apply { background = v.tap(v.rounded(v.col.full, 20), 20); elevation = v.dp(8).toFloat() }
         pages = FrameLayout(this)
         drawer = Drawer(this, menu, panel, ::prepareMenu, ::menuSettle)
         val everything = drawer.apply {
@@ -166,7 +166,7 @@ class MainActivity : Screen() {
         notices = v.stack(0).apply { setPadding(v.dp(12), 0, v.dp(12), 0) }
         account = v.caption("", 16, hue = v.col.text2, rows = 1).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }
         unreadOnly = v.caption("", 13.5, hue = v.col.muted, rows = 1)
-        everyone = v.glyph(R.drawable.i_all_read, tr("Segna tutto come letto"), v.col.muted, measured = 46, dentro = 21) { everythingRead(Mail.place) }
+        everyone = v.glyph(R.drawable.i_all_read, tr("Segna tutto come letto"), v.col.muted, measured = 46, inner = 21) { everythingRead(Mail.place) }
         val topOf = v.stack(0, v.row(v.row(v.figure(R.drawable.i_user, v.col.muted, 20), account.apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(22) } }, unreadOnly).apply { minimumHeight = v.dp(54); setPadding(v.dp(21), 0, v.dp(8), 0); background = v.tap(null, 0); accessibilityDelegate = Ui.PUSH; setOnClickListener { openMenu() }; layoutParams = spot(0, bulk = 1f) }, everyone).apply { setPadding(0, 0, v.dp(6), 0) }, notices)
         // Older mail on its way: among the rows, with nothing behind it.
         others = v.waitFor().apply { visibility = View.GONE; contentDescription = tr("Carico…") }
@@ -189,11 +189,11 @@ class MainActivity : Screen() {
         listing = l
         val label = v.stack(0, v.row(heading, v.figure(R.drawable.i_down, v.col.caption, 18).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(4) }), viewOf).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)); background = v.tap(null, 14); accessibilityDelegate = Ui.PUSH; tooltipText = tr("Come vedere l'elenco"); setOnClickListener { views() }; layoutParams = spot(0, FULL, 1f) }
         howManyStars = v.caption("", 10.5, true, Color.WHITE).apply { gravity = Gravity.CENTER; minWidth = v.dp(18); minHeight = v.dp(17); setPadding(v.dp(4), 0, v.dp(4), 0); background = v.rounded(v.col.full, 99); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-        stars = FrameLayout(this).apply { visibility = View.GONE; addView(v.glyph(R.drawable.i_star_full, "", v.col.accent, measured = 46, dentro = 22) { passes(Where(folder = Where.STARS)) }, FrameLayout.LayoutParams(v.dp(46), v.dp(46))); addView(howManyStars, FrameLayout.LayoutParams(CORRECT, CORRECT, Gravity.TOP or Gravity.END).apply { topMargin = v.dp(2) }) }
-        slow = v.glyph(R.drawable.i_search, tr("Cerca"), measured = 42, dentro = 24) { openSearch() }
-        val calendar = v.glyph(R.drawable.i_calendar, tr("Calendario"), measured = 42, dentro = 24) { pageOf(1) }
-        allThe = v.glyph(R.drawable.i_all, tr("Tutte le caselle"), v.col.accent, v.col.active, measured = 42, dentro = 22) { passes(Where()) }
-        header = v.row(v.glyph(R.drawable.i_menu, tr("Cartelle"), measured = 46, dentro = 25) { openMenu() }, label, stars, slow, allThe, calendar).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
+        stars = FrameLayout(this).apply { visibility = View.GONE; addView(v.glyph(R.drawable.i_star_full, "", v.col.accent, measured = 46, inner = 22) { passes(Where(folder = Where.STARS)) }, FrameLayout.LayoutParams(v.dp(46), v.dp(46))); addView(howManyStars, FrameLayout.LayoutParams(CORRECT, CORRECT, Gravity.TOP or Gravity.END).apply { topMargin = v.dp(2) }) }
+        slow = v.glyph(R.drawable.i_search, tr("Cerca"), measured = 42, inner = 24) { openSearch() }
+        val calendar = v.glyph(R.drawable.i_calendar, tr("Calendario"), measured = 42, inner = 24) { pageOf(1) }
+        allThe = v.glyph(R.drawable.i_all, tr("Tutte le caselle"), v.col.accent, v.col.active, measured = 42, inner = 22) { passes(Where()) }
+        header = v.row(v.glyph(R.drawable.i_menu, tr("Cartelle"), measured = 46, inner = 25) { openMenu() }, label, stars, slow, allThe, calendar).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
         searchPlace = FrameLayout(this).apply { visibility = View.GONE; setPadding(v.dp(14), v.dp(2), v.dp(14), v.dp(8)); addView(search, FrameLayout.LayoutParams(FULL, CORRECT)) }
         chosen = v.row().apply { background = v.rounded(v.col.surface, 99, v.col.border); elevation = v.dp(10).toFloat(); isClickable = true; setPadding(v.dp(18), 0, v.dp(6), 0); visibility = View.GONE }
         placeholderText = v.caption("", 15.5, hue = v.col.muted).apply { gravity = Gravity.CENTER; layoutParams = spot(above = v.dp(10)) }
@@ -241,10 +241,10 @@ class MainActivity : Screen() {
         fun via(f: () -> Unit) = { f(); chosenOnes.clear(); redraw() }
         chosen.removeAllViews()
         chosen.addView(v.caption(l.size.toString(), 16, true, rows = 1).apply { contentDescription = if (l.size == 1) tr("{0} scelto", 1) else tr("{0} scelti", l.size) }, spot(CORRECT).apply { marginEnd = v.dp(6) })
-        fun una(i: Int, n: String, f: () -> Unit) = chosen.addView(v.glyph(i, n, measured = 40, dentro = 19, perform = f).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(46), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE })
+        fun una(i: Int, n: String, f: () -> Unit) = chosen.addView(v.glyph(i, n, measured = 40, inner = 19, perform = f).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(46), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE })
         una(if (unreadOnly) R.drawable.i_read else R.drawable.i_unread, if (unreadOnly) tr("Segna letti") else tr("Segna da leggere"), via { Actions.readOnes(this, l, unreadOnly) })
         una(if (without) R.drawable.i_star else R.drawable.i_star_full, if (without) tr("Contrassegna") else tr("Togli il contrassegno"), via { Actions.stars(this, l, without) })
-        una(R.drawable.i_archive, tr("Archivia"), via { Actions.archivia(this, l) })
+        una(R.drawable.i_archive, tr("Archivia"), via { Actions.archive(this, l) })
         una(R.drawable.i_alarm, tr("Posticipa")) { Actions.moment(this, tr("Posticipa")) { via { Actions.snooze(this, l, it) }() } }
         if (l.all { it.head.mailRef.mailbox == l[0].head.mailRef.mailbox }) una(R.drawable.i_move, tr("Sposta in…")) { Actions.chooseFolder(this, l, via { }) }
         val spam = l.all { Mail.usage(it.head.mailRef.mailbox, it.head.mailRef.folder) == "junk" }
@@ -259,13 +259,13 @@ class MainActivity : Screen() {
     /** With thousands of messages the server goes on by itself: the page gets an event at the end, here we look at the numbers. */
     private fun waitForRead(d: Where, before: Int, stillOnes: Int = 0) { THREAD.postDelayed({
         if (isDestroyed || listing == null || stillOnes > 11) return@postDelayed
-        perform({ if (d.folder == Where.STARS) Mail.stars = Api.ogg(this, "GET", "/api/starred/unread", timeSpan = 60_000).optInt("unread"); Api.listing(this, "/api/folders").associateBy { it.getString("accountId") } }, { waitForRead(d, before, stillOnes + 1) }) { f ->
+        perform({ if (d.folder == Where.STARS) Mail.stars = Api.obj(this, "GET", "/api/starred/unread", timeSpan = 60_000).optInt("unread"); Api.listing(this, "/api/folders").associateBy { it.getString("accountId") } }, { waitForRead(d, before, stillOnes + 1) }) { f ->
             for (c in Mail.mailboxes) f[c.id]?.let { x -> if (x.str("error") == null) c.folders = x.optJSONArray("folders").subjects().map(::Folder) }
             val n = Mail.unreadOnly(d); drawFolders(); redraw()
             if (n == 0) { notice(tr("Fatto: hai letto tutto")); newMail() } else waitForRead(d, n, if (n < before) 0 else stillOnes + 1)
         }
     }, 10_000) }
-    private fun markEverything(d: Where) { notice(tr("Segno tutto come letto: ti avviso quando ho finito")); perform({ Api.ogg(this, "POST", "/api/folders/read", JSONObject().put("accountId", d.mailbox ?: JSONObject.NULL).put("folder", d.folder), 60_000) }) { j ->
+    private fun markEverything(d: Where) { notice(tr("Segno tutto come letto: ti avviso quando ho finito")); perform({ Api.obj(this, "POST", "/api/folders/read", JSONObject().put("accountId", d.mailbox ?: JSONObject.NULL).put("folder", d.folder), 60_000) }) { j ->
         if (j.optBoolean("pending")) { waitForRead(d, Mail.unreadOnly(d)); return@perform }
         val doneAll = j.optJSONArray("marked").subjects().flatMap { m -> val u = m.getJSONArray("uids"); (0 until u.length()).map { MailRef(m.getString("accountId"), m.getString("folder"), u.getLong(it), m.getString("uidValidity")).json() } }
         val mistake = j.optJSONArray("errors").subjects().firstOrNull()
@@ -336,7 +336,7 @@ class MainActivity : Screen() {
             val opened = opening[Where.TOPIC] ?: true
             newer(v.col.boxOf)
             boxOf.addView(v.row(v.figure(R.drawable.i_categories, v.col.text2, 19), v.caption(tr("Categorie"), 15, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(16) } },
-                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), dentro = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", 1).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.text2, 22).apply { rotation = if (opened) 90f else 0f }).apply {
+                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), inner = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", 1).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.text2, 22).apply { rotation = if (opened) 90f else 0f }).apply {
                 setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(56); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH; setOnClickListener { opening[Where.TOPIC] = !opened; drawFolders() } }, spot(side = v.dp(4)))
             if (opened && themes.isEmpty()) boxOf.addView(v.caption(tr("Le sto preparando…"), 14, hue = v.col.muted).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(12)) })
             if (opened) for (a in themes) Where(folder = Where.TOPIC + a.id).let { x -> entry(a.glyph, a.label, a.new, mail && d == x.copy(search = d.search, notRead = d.notRead), longOne = lette(x)) { passes(x) } }
@@ -347,12 +347,12 @@ class MainActivity : Screen() {
             // Con più caselle si vedono prima tutte: le cartelle solo di quella aperta, o di quelle aperte a mano.
             val opened = opening[c.id] ?: (!many || d.mailbox == c.id)
             newer(v.col.boxOf(c.hue), v.col.edge(c.hue))
-            val dentro = v.stack(0)
+            val inner = v.stack(0)
             fun fill() {
-                val before = boxOf; boxOf = dentro; dentro.removeAllViews()
-                c.mistake?.let { e -> dentro.addView(v.caption(e, 14, hue = v.col.danger).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(10)) }) }
-                if (c.folders == null) { if (c.mistake == null) dentro.addView(v.spin()) }
-                else for (f in c.inOrder()) if (f.openable) entry(Actions.glyph(f.usage), folderName(f), if (f.usage in listOf("sent", "drafts", "trash", "snoozed")) 0 else f.notRead, mail && (d.mailbox == c.id || d.mailbox == null && !many) && d.folder == f.route, if (f.usage == null) f.dentro * 16 else 0, longOne = lette(Where(c.id, f.route))) { passes(Where(c.id, f.route)) }
+                val before = boxOf; boxOf = inner; inner.removeAllViews()
+                c.mistake?.let { e -> inner.addView(v.caption(e, 14, hue = v.col.danger).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(10)) }) }
+                if (c.folders == null) { if (c.mistake == null) inner.addView(v.spin()) }
+                else for (f in c.inOrder()) if (f.openable) entry(Actions.glyph(f.usage), folderName(f), if (f.usage in listOf("sent", "drafts", "trash", "snoozed")) 0 else f.notRead, mail && (d.mailbox == c.id || d.mailbox == null && !many) && d.folder == f.route, if (f.usage == null) f.inner * 16 else 0, longOne = lette(Where(c.id, f.route))) { passes(Where(c.id, f.route)) }
                 boxOf = before
             }
             val howMany = v.caption("", 13.5, true, v.col.text2)
@@ -364,13 +364,13 @@ class MainActivity : Screen() {
                 val yes = !(opening[c.id] ?: opened); opening[c.id] = yes; status(yes)
                 arrow.animate().rotation(if (yes) 90f else 0f).setDuration(Motion.DROPDOWN).setInterpolator(Motion.CURVE)
                 if (yes) fill()
-                Motion.dropdown(dentro, yes)
+                Motion.dropdown(inner, yes)
             }
             status(opened); if (opened) { arrow.rotation = 90f; fill() }
             boxOf.addView(v.row(v.figure(Logos.mono(c), v.col.logo(c.hue), 19), v.caption(c.label.ifBlank { c.email }, 15, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(16); marginEnd = v.dp(8) } }, dropdown).apply {
                 setPadding(v.dp(12), 0, 0, 0); minimumHeight = v.dp(56); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH; setOnClickListener { passes(Where(c.id)) }; setOnLongClickListener { lette(Where(c.id))(); true }
             }, spot(side = v.dp(4)))
-            boxOf.addView(dentro, spot())
+            boxOf.addView(inner, spot())
         }
         if (below) { topicList(); shared() }
         menuFooter.removeAllViews()
@@ -425,7 +425,7 @@ class MainActivity : Screen() {
         // Searching, the slower mailboxes don't hold up the others: they come with the next pages.
         if (d.search.isNotEmpty() && !together) p += "fast=1"
         if (fresh) p += "fresh=1"
-        return Api.ogg(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000)
+        return Api.obj(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000)
     }
     private fun messages(j: JSONObject, k: String) = j.optJSONArray(k).subjects().map(::Message)
     /** La prima pagina. `svelta`: prima ciò che il server ricorda già, poi quella vera. */
@@ -441,7 +441,7 @@ class MainActivity : Screen() {
             // The list as it was last time, from the phone; the real one is asked for right after.
             val ready = if (quick) Stash.readFrom(app, Stash.list(d))?.put("stale", true) else null
             val j = ready ?: asked(d, null, quick, fresh, fullOne).also { if (Stash.wholeOne(it)) THREADS.execute { Stash.writeOut(app, Stash.list(d), it, from) } }
-            Triples(j, messages(j, "messages"), messages(j, "related")) }, { e -> ending(); if (d == Mail.place) { if (Mail.messages.isEmpty()) { placeholderText.text = Api.explain(this, e); placeholder.visibility = View.VISIBLE } else slip(e) } }) { (j, new, rest) ->
+            Triple(j, messages(j, "messages"), messages(j, "related")) }, { e -> ending(); if (d == Mail.place) { if (Mail.messages.isEmpty()) { placeholderText.text = Api.explain(this, e); placeholder.visibility = View.VISIBLE } else slip(e) } }) { (j, new, rest) ->
             if (d != Mail.place) return@perform
             // Un'azione partita nel frattempo rende vecchia questa risposta.
             if (Mail.arrival && (g != Actions.turn || Actions.inRunning > 0)) { toReload = Actions.inRunning == 0; ending(); return@perform }
@@ -462,7 +462,7 @@ class MainActivity : Screen() {
         val c = Mail.caret ?: return; val d = Mail.place; val g = Actions.turn
         if (uploading) return
         uploading = true
-        perform({ val j = asked(d, c, false, false); Triples(j, messages(j, "messages"), messages(j, "related")) }, { e -> if (d == Mail.place) { uploading = false; lookUp = false; Mail.caret = null; redraw(); slip(e); thenReload() } }) { (j, new, rest) ->
+        perform({ val j = asked(d, c, false, false); Triple(j, messages(j, "messages"), messages(j, "related")) }, { e -> if (d == Mail.place) { uploading = false; lookUp = false; Mail.caret = null; redraw(); slip(e); thenReload() } }) { (j, new, rest) ->
             if (d != Mail.place) return@perform
             uploading = false
             if (toReload) { thenReload(); return@perform }
@@ -556,7 +556,7 @@ class MainActivity : Screen() {
                 is Head -> Card(s).apply {
                     if (n > 0) card.addView(v.line(), FrameLayout.LayoutParams(FULL, 1, Gravity.TOP)); val shade = when (r.which) { "person" -> v.col.person; "notification" -> v.col.notificationOf; "newsletter" -> v.col.newsletter; else -> v.col.muted }
                     val f = v.row(v.figure(when (r.which) { "person" -> R.drawable.i_people; "notification" -> R.drawable.i_bell; "newsletter" -> R.drawable.i_newsletter; else -> R.drawable.i_read }, shade, 16), v.caption(r.label, 16, true, shade).apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } }).apply { setPadding(v.dp(19), v.dp(6), v.dp(9), 0); minimumHeight = v.dp(50) }
-                    if (r.which != "seen") { f.addView(v.caption(r.rows.size.toString(), 13, true, v.col.muted), spot(0, bulk = 1f).apply { marginStart = v.dp(8) }); f.addView(v.glyph(R.drawable.i_mark_read, tr("Segna tutti letti"), dentro = 18) { Actions.readOnes(s, r.rows, true); r.rows.forEach { Mail.keep -= it.head.mailRef }; redraw() }); f.addView(v.glyph(R.drawable.i_archive, tr("Archivia tutti"), dentro = 18) { Actions.archivia(s, r.rows); redraw() }) }
+                    if (r.which != "seen") { f.addView(v.caption(r.rows.size.toString(), 13, true, v.col.muted), spot(0, bulk = 1f).apply { marginStart = v.dp(8) }); f.addView(v.glyph(R.drawable.i_mark_read, tr("Segna tutti letti"), inner = 18) { Actions.readOnes(s, r.rows, true); r.rows.forEach { Mail.keep -= it.head.mailRef }; redraw() }); f.addView(v.glyph(R.drawable.i_archive, tr("Archivia tutti"), inner = 18) { Actions.archive(s, r.rows); redraw() }) }
                     card.addView(f)
                 }
                 else -> Card(s).apply { card.addView(v.caption(v.withIcon(tr("Mostra altri {0}", (r as Rest).howMany), R.drawable.i_down, v.col.accent, 15), 14.5, true, v.col.accent).apply { gravity = Gravity.CENTER; minHeight = v.dp(48); background = v.tap(null); accessibilityDelegate = Ui.PUSH; setOnClickListener { openedOnes += r.which; redraw() } }) }
@@ -576,7 +576,7 @@ class MainActivity : Screen() {
     private fun act(a: String, r: Row): Boolean {
         val via = when (a) {
             "delete" -> { Actions.discard(this, r); Mail.messages.none { it.mailRef == r.head.mailRef } }
-            "archive" -> { Actions.archivia(this, r); true }
+            "archive" -> { Actions.archive(this, r); true }
             "toggleRead" -> { Actions.read(this, r, !r.isRead); false }
             "toggleFlag" -> { Actions.star(this, r, !r.star); false }
             "snooze" -> { Actions.snooze(this, listOf(r), java.time.LocalDate.now().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()); true }

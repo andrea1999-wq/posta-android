@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 /** How much attachments can weigh, as web/src/attachmentLimit.ts. */
 internal object Weight {

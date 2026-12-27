@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.annotation.SuppressLint
 import android.transition.*
@@ -18,7 +18,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
     private val rows = HashMap<String, View>()
     private val scrolls = ScrollView(s).apply { sideBar(v); addView(bodyOf) }
     val viewOf: LinearLayout = v.stack(0,
-        v.row(v.glyph(R.drawable.i_back, s.tr("Indietro"), v.col.caption, measured = 46, dentro = 22) { shut() }, inputField.apply { layoutParams = spot(0, bulk = 1f) }).apply { setPadding(v.dp(6), v.dp(9), v.dp(14), v.dp(9)) },
+        v.row(v.glyph(R.drawable.i_back, s.tr("Indietro"), v.col.caption, measured = 46, inner = 22) { shut() }, inputField.apply { layoutParams = spot(0, bulk = 1f) }).apply { setPadding(v.dp(6), v.dp(9), v.dp(14), v.dp(9)) },
         HorizontalScrollView(s).apply { isHorizontalScrollBarEnabled = false; addView(filterList) },
         scrolls.apply { layoutParams = spot(FULL, 0, 1f) }).apply { setBackgroundColor(v.col.surface); isClickable = true; visibility = View.GONE }
     private val ask = Runnable { suggest() }
@@ -99,6 +99,6 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         FrameLayout(s).apply { background = v.rounded(if (contact) v.col.active else v.col.veil, 99); addView(v.figure(glyph, if (contact) v.col.accent else v.col.muted, 18), FrameLayout.LayoutParams(v.dp(18), v.dp(18), Gravity.CENTER)); layoutParams = spot(v.dp(36), v.dp(36)) },
         v.stack(0, v.caption(t, 16, rows = 1)).apply { if (below != null) addView(v.caption(below, 13, hue = v.col.muted, rows = 1)); layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(13) } }).apply {
         minimumHeight = v.dp(54); setPadding(v.dp(8), v.dp(5), v.dp(4), v.dp(5)); background = v.tap(null, 14); accessibilityDelegate = Ui.PUSH; setOnClickListener { perform() }; layoutParams = spot()
-        if (via != null) addView(v.glyph(R.drawable.i_close, s.tr("Togli dalle ricerche recenti"), v.col.muted, dentro = 16) { via() })
+        if (via != null) addView(v.glyph(R.drawable.i_close, s.tr("Togli dalle ricerche recenti"), v.col.muted, inner = 16) { via() })
     }
 }

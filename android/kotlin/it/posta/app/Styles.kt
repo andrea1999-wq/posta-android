@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -102,7 +102,7 @@ internal class Editore(private val v: Ui) : EditText(v.c) {
     /** Ogni riga ha il suo segno, uno solo, e i numeri vanno in fila. */
     private fun sortOut(t: Spannable) {
         val everyone = t.getSpans(0, t.length, LeadingMarginSpan::class.java); if (everyone.isEmpty()) return
-        val forWhom = everyone.map { Triples(it, t.getSpanStart(it), t.getSpanEnd(it)) }.sortedBy { it.second }
+        val forWhom = everyone.map { Triple(it, t.getSpanStart(it), t.getSpanEnd(it)) }.sortedBy { it.second }
         var n = 0
         for (r in rows(t, 0, t.length)) {
             val here = forWhom.filter { (_, a, b) -> a <= r.last && b >= r.first && (a >= r.first || b > r.first || a == b) }

@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.annotation.SuppressLint
 import android.content.Context

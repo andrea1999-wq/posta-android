@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import java.io.File
 import java.security.KeyPairGenerator
@@ -69,8 +69,8 @@ private fun texts(folder: String) {
     fun spots(s: String) = Regex("\\{\\d\\}").findAll(s).map { it.value }.sorted().toList()
     val everyone = HashSet<String>()
     for (t in Texts.ALL) { ok(t.size == 3 && everyone.add(t[0]), "riga doppia o incompleta: ${t[0]}"); for (x in t) ok(x.isNotBlank() && spots(x) == spots(t[0]), "${t[0]} -> $x") }
-    val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && it.name != "Testi.kt" }.associate { it.name to it.readText() }
-    val p = Regex("(?:\\btr\\(|\\bdi\\((?:c|a|this), |errore = |detto = )\"((?:[^\"\\\\]|\\\\.)*)\"")
+    val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && it.name != "Texts.kt" }.associate { it.name to it.readText() }
+    val p = Regex("(?:\\btr\\(|\\bbelongsTo\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
     for ((f, s) in codeOf) for (m in p.findAll(s)) { val k = m.groupValues[1].replace("\\\"", "\""); ok(k in everyone, "da tradurre in $f: $k") }
     for (k in everyone) ok(codeOf.values.any { "\"" + k.replace("\"", "\\\"") + "\"" in it }, "non serve più: $k")
     ok(Texts.inThe("de", "Scarico {0}…", "{0}\$1.pdf") == "Lade {0}\$1.pdf herunter…", "i valori non si rileggono")
@@ -88,7 +88,7 @@ private fun providers(ts: String) {
         for ((k, x) in listOf("principale: true" to f.firstOne, "appendSent: true" to f.copyOut, "perApp: true" to f.forApp, "senzaDominio: true" to f.withoutDomain, "chiuso: " to (f.closed != null), "nota: " to (f.note != null))) ok((k in t) == x, "${f.id} $k")
         ok(Regex("""oauth: '(\w+)'""").find(t)?.groupValues?.get(1) == f.site && Regex("""link: '([^']+)'""").find(t)?.groupValues?.get(1) == f.link, "${f.id} sito o link")
     }
-    ok(Providers.delServer(l, "smtp.office365.com")?.id == "m365" && Providers.delServer(l, "imap.gmail.com")?.id == "gmail" && Providers.delServer(l, "x.example.com") == null, "dal server")
+    ok(Providers.fromServer(l, "smtp.office365.com")?.id == "m365" && Providers.fromServer(l, "imap.gmail.com")?.id == "gmail" && Providers.fromServer(l, "x.example.com") == null, "dal server")
     ok(Providers.belongsTo(l, "a@Libero.it ")?.id == "libero" && Providers.belongsTo(l, "libero.it") == null, "dall'indirizzo")
 }
 /** YAHOO is built from pieces: the full names, then the countries of each ending. */
@@ -231,7 +231,7 @@ private fun stash() {
     ok("perch" !in String(b, Charsets.ISO_8859_1) && Stash.reopen(k, "m uno", b, g + 1) == "{\"a\":\"perché\"}", "scorta: andata e ritorno")
     ok(Stash.reopen(k, "m due", b, g + 1) == null && Stash.reopen(k, "m uno", b, 9 * g) == null && Stash.reopen(k, "m uno", b.copyOf(20), g) == null && Stash.reopen(k, "m uno", ByteArray(3), g) == null, "scorta: di altri, vecchia o rotta")
     ok(Stash.label(k, "a").length == 32 && Stash.label(k, "a") != Stash.label(k, "b"), "scorta: nomi")
-    ok(Stash.via(listOf(Triples("a", 40L, 3L), Triples("b", 40L, 1L), Triples("c", 40L, 2L)), 100) == listOf("b") && Stash.via(listOf(Triples("a", 40L, 1L)), 100).isEmpty(), "scorta: escono le meno usate")
+    ok(Stash.via(listOf(Triple("a", 40L, 3L), Triple("b", 40L, 1L), Triple("c", 40L, 2L)), 100) == listOf("b") && Stash.via(listOf(Triple("a", 40L, 1L)), 100).isEmpty(), "scorta: escono le meno usate")
     ok(Stash.list(Where(search = " Ciao")) == Stash.list(Where(search = "ciao")) && Stash.list(Where()) != Stash.list(Where(notRead = true)), "scorta: elenchi diversi")
 }
 fun main(a: Array<String>) {

@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.text.InputType
 import android.view.View
@@ -16,8 +16,8 @@ internal class Calendars(private val s: Screen, private var sources: List<JSONOb
         for (x in sources) {
             val id = Api.q(x.getString("id")); val kind = x.optString("kind"); val user = x.optString("user"); val label = x.optString("name")
             val place = (if (kind == "google") user else x.optString("host") + if (user.isEmpty()) "" else " · $user") + if (kind == "ics") " · " + s.tr("sola lettura") else ""
-            val c = v.tab(v.row(v.stack(0, v.caption(label, 17, true, rows = 1), v.caption(place, 13, hue = v.col.muted, rows = 1)).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_refresh, s.tr("Cerca calendari nuovi"), dentro = 18) { perform("POST", "/api/calendar-sources/$id/refresh") },
-                v.glyph(R.drawable.i_delete, s.tr("Scollega"), dentro = 18) { s.ask(s.tr("Scollega"), s.tr("Scollegare {0}? Gli eventi restano dove sono, qui non si vedranno più.", label), s.tr("Scollega"), true) { perform("DELETE", "/api/calendar-sources/$id") } }))
+            val c = v.tab(v.row(v.stack(0, v.caption(label, 17, true, rows = 1), v.caption(place, 13, hue = v.col.muted, rows = 1)).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_refresh, s.tr("Cerca calendari nuovi"), inner = 18) { perform("POST", "/api/calendar-sources/$id/refresh") },
+                v.glyph(R.drawable.i_delete, s.tr("Scollega"), inner = 18) { s.ask(s.tr("Scollega"), s.tr("Scollegare {0}? Gli eventi restano dove sono, qui non si vedranno più.", label), s.tr("Scollega"), true) { perform("DELETE", "/api/calendar-sources/$id") } }))
             val l = x.optJSONArray("calendars").subjects().map(::Agenda)
             if (l.isEmpty()) c.addView(v.explain(s.tr("Nessun calendario.")))
             for (a in l) c.addView(v.row(View(s).apply { background = v.rounded(a.hue, 99); layoutParams = spot(v.dp(22), v.dp(22)); contentDescription = s.tr("Colore di {0}", a.label); setOnClickListener { editIt(a) } }, v.caption(a.label, 16, rows = 1).apply { layoutParams = spot(0, bulk = 1f, side = v.dp(12)); setOnClickListener { editIt(a) } }).apply {

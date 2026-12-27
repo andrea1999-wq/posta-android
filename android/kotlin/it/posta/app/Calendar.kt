@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.annotation.SuppressLint
 import android.graphics.*
@@ -23,8 +23,8 @@ internal class Calendar(private val s: MainActivity) {
     private val heading = v.caption("", 22, true, rows = 1).apply { layoutParams = spot(0, v.dp(34), 1f); gravity = android.view.Gravity.CENTER_VERTICAL; setAutoSizeTextTypeUniformWithConfiguration(13, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
     private val turn = v.waitFor().apply { layoutParams = spot(v.dp(20), v.dp(20), side = v.dp(8)); visibility = View.INVISIBLE }
     private val headOf = v.stack(0)
-    private val dentro = v.stack(0)
-    private val scrolls = ScrollView(s).apply { sideBar(s.v); clipToPadding = false; isFillViewport = true; addView(dentro) }
+    private val inner = v.stack(0)
+    private val scrolls = ScrollView(s).apply { sideBar(s.v); clipToPadding = false; isFillViewport = true; addView(inner) }
     val viewOf = v.stack(0, v.row(v.glyph(R.drawable.i_menu, s.tr("Cartelle"), v.col.caption) { s.openMenu() }, heading, turn, v.button(s.tr("Oggi"), false, tall = 42) { go(LocalDate.now()) }.apply { layoutParams = spot(CORRECT) }, v.glyph(R.drawable.i_left, s.tr("Indietro")) { moveTo(-1) }, v.glyph(R.drawable.i_right, s.tr("Avanti")) { moveTo(1) }).apply { setPadding(v.dp(8), v.dp(8), v.dp(12), v.dp(10)) },
         v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), view1) { view1 = it; Store.belongsTo(s).edit().putInt("vistaCalendario", it).apply(); redraw(true); readEvents() }.apply { layoutParams = spot(side = v.dp(12), below = v.dp(12)) }, headOf, scrolls.apply { layoutParams = spot(FULL, 0, 1f) })
     init { redraw(true) }
@@ -46,7 +46,7 @@ internal class Calendar(private val s: MainActivity) {
         if (which == read) return
         read = which; am++; turn.visibility = View.VISIBLE
         fun ending() { if (--am == 0) turn.visibility = View.INVISIBLE }
-        s.perform({ Api.ogg(s, "GET", "/api/events?from=${Api.q(from)}&to=${Api.q(a)}&tz=${Api.q(z.id)}" + (if (soon) "&fast=1" else ""), timeSpan = 60_000) }, { e -> ending(); if (read == which) { read = ""; errors = listOf(Api.explain(s, e)); redraw(false) } }) { j ->
+        s.perform({ Api.obj(s, "GET", "/api/events?from=${Api.q(from)}&to=${Api.q(a)}&tz=${Api.q(z.id)}" + (if (soon) "&fast=1" else ""), timeSpan = 60_000) }, { e -> ending(); if (read == which) { read = ""; errors = listOf(Api.explain(s, e)); redraw(false) } }) { j ->
             ending()
             if (read == which) { events = j.optJSONArray("events").subjects().map(::Event); errors = j.optJSONArray("errors").subjects().map { it.optString("name") + ": " + it.optString("error") }; redraw(false); if (soon && j.optBoolean("stale")) readAgain() }
         }
@@ -72,17 +72,17 @@ internal class Calendar(private val s: MainActivity) {
     private fun redraw(fromScratch: Boolean) {
         val g = days()
         heading.text = big(when (view1) { 0 -> label(day, "MMMMyyyy"); 1 -> label(g[0], "dMMM") + " – " + label(g[6], "dMMM"); else -> label(g.first(), "dMMM") + " – " + label(g.last(), "dMMM") })
-        headOf.removeAllViews(); dentro.removeAllViews()
-        for (e in errors) dentro.addView(v.note(R.drawable.i_warning, e, hue = col.danger, bottomOf = col.veiled(col.danger, .1f)), spot(side = v.dp(12), below = v.dp(10)))
-        if (sources == null) { if (errors.isEmpty()) dentro.addView(v.spin()); return }
-        if (agendas.isEmpty()) { dentro.gravity = Gravity.CENTER; dentro.addView(v.emptyOne(R.drawable.i_calendar_add, s.tr("Ancora nessun calendario."), v.button(s.tr("Collega un calendario")) { handle() }.apply { layoutParams = spot(CORRECT) })); return }
-        dentro.gravity = Gravity.TOP
-        when (view1) { 0 -> dentro.addView(monthOf(g), spot(side = v.dp(12), below = v.dp(12))); 1 -> week(g, fromScratch); else -> list(g) }
+        headOf.removeAllViews(); inner.removeAllViews()
+        for (e in errors) inner.addView(v.note(R.drawable.i_warning, e, hue = col.danger, bottomOf = col.veiled(col.danger, .1f)), spot(side = v.dp(12), below = v.dp(10)))
+        if (sources == null) { if (errors.isEmpty()) inner.addView(v.spin()); return }
+        if (agendas.isEmpty()) { inner.gravity = Gravity.CENTER; inner.addView(v.emptyOne(R.drawable.i_calendar_add, s.tr("Ancora nessun calendario."), v.button(s.tr("Collega un calendario")) { handle() }.apply { layoutParams = spot(CORRECT) })); return }
+        inner.gravity = Gravity.TOP
+        when (view1) { 0 -> inner.addView(monthOf(g), spot(side = v.dp(12), below = v.dp(12))); 1 -> week(g, fromScratch); else -> list(g) }
         if (view1 != 2) {
             val l = Days.events(events, day)
-            dentro.addView(v.tab(v.caption(if (day == today) s.tr("Oggi, {0}", label(day)) else big(label(day)), 17, true).apply { layoutParams = spot(below = v.dp(10)) }).apply { l.forEach { addView(entry(it)) }; if (l.isEmpty()) addView(v.caption(s.tr("Niente in programma."), 15, hue = col.muted)) }, spot(side = v.dp(12), below = v.dp(12)))
+            inner.addView(v.tab(v.caption(if (day == today) s.tr("Oggi, {0}", label(day)) else big(label(day)), 17, true).apply { layoutParams = spot(below = v.dp(10)) }).apply { l.forEach { addView(entry(it)) }; if (l.isEmpty()) addView(v.caption(s.tr("Niente in programma."), 15, hue = col.muted)) }, spot(side = v.dp(12), below = v.dp(12)))
         }
-        dentro.addView(v.tab(v.row(v.caption(s.tr("Calendari"), 17, true).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_settings, s.tr("Gestisci i calendari"), measured = 38, dentro = 18) { handle() })).apply {
+        inner.addView(v.tab(v.row(v.caption(s.tr("Calendari"), 17, true).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_settings, s.tr("Gestisci i calendari"), measured = 38, inner = 18) { handle() })).apply {
             for (a in agendas) addView(v.row(mailbox(a.isSeen, a.hue), v.caption(a.label, 16, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } }).apply {
                 if (!a.writes) addView(v.figure(R.drawable.i_padlock, col.muted, 14)); minimumHeight = v.dp(44); background = v.tap(null, 12); contentDescription = s.tr("Mostra {0}", a.label); isSelected = a.isSeen
                 setOnClickListener { save(a, JSONObject(a.store.toString()).put("visible", !a.isSeen)) }
@@ -103,8 +103,8 @@ internal class Calendar(private val s: MainActivity) {
             }, spot(0, v.dp(54), 1f)) } }) }
     }
     private fun list(g: List<LocalDate>) {
-        for (d in g) { val l = Days.events(events, d); if (l.isNotEmpty()) dentro.addView(v.tab(v.caption(if (d == today) s.tr("Oggi, {0}", label(d)) else big(label(d)), 16, true, if (d == today) col.accent else col.caption).apply { layoutParams = spot(below = v.dp(9)) }).apply { l.forEach { addView(entry(it)) } }, spot(side = v.dp(12), below = v.dp(12))) }
-        if (events.isEmpty() && am == 0) dentro.addView(v.tab(v.caption(s.tr("Niente in programma nelle prossime sei settimane."), 15, hue = col.muted)), spot(side = v.dp(12), below = v.dp(12)))
+        for (d in g) { val l = Days.events(events, d); if (l.isNotEmpty()) inner.addView(v.tab(v.caption(if (d == today) s.tr("Oggi, {0}", label(d)) else big(label(d)), 16, true, if (d == today) col.accent else col.caption).apply { layoutParams = spot(below = v.dp(9)) }).apply { l.forEach { addView(entry(it)) } }, spot(side = v.dp(12), below = v.dp(12))) }
+        if (events.isEmpty() && am == 0) inner.addView(v.tab(v.caption(s.tr("Niente in programma nelle prossime sei settimane."), 15, hue = col.muted)), spot(side = v.dp(12), below = v.dp(12)))
     }
     private fun week(g: List<LocalDate>, fromScratch: Boolean) {
         headOf.addView(v.row().apply { setPadding(v.dp(12 + HOURS), 0, v.dp(12), v.dp(8)); gravity = Gravity.TOP; g.forEach { d ->
@@ -112,7 +112,7 @@ internal class Calendar(private val s: MainActivity) {
                 background = v.tap(if (d == day) v.rounded(col.active, 12) else null, 12); setPadding(0, v.dp(5), 0, v.dp(5)); contentDescription = label(d); setOnClickListener { day = d; redraw(false) }
                 Days.events(events, d).filter { it.whole }.take(3).forEach { e -> addView(v.caption(without(e.heading), 10, true, rows = 1).apply { background = v.rounded(col.veiled(hue(e), .3f), 5); setPadding(v.dp(3), v.dp(1), v.dp(2), v.dp(1)); setOnClickListener { openUp(e) } }, spot(above = v.dp(2), side = v.dp(1))) }
             }, spot(0, bulk = 1f)) } })
-        dentro.addView(Hours(g), spot(FULL, v.dp(24 * NOW), side = v.dp(12), below = v.dp(12)))
+        inner.addView(Hours(g), spot(FULL, v.dp(24 * NOW), side = v.dp(12), below = v.dp(12)))
         if (fromScratch) scrolls.post { scrolls.scrollTo(0, v.dp(7 * NOW)) }
     }
     /** La griglia delle ore, con i blocchi degli eventi. Si apre sulle ore di lavoro, non a mezzanotte. */

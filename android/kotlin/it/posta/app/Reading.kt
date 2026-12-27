@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.*
 import android.net.Uri
@@ -31,27 +31,28 @@ class Reading : Screen() {
         super.onCreate(b)
         mailRef = MailRef(JSONObject(intent.getStringExtra("rif") ?: run { finish(); return }))
         mailRow = Mail.opened?.takeIf { r -> r.thread.any { it.mailRef == mailRef } }
-        // Next to "Back", on two lines at most: touched it shows whole, kept pressed it is copied.
+        // Above the messages, and it scrolls away with them: touched it shows whole, kept pressed it is copied.
         subjectLine = v.caption("", 17.5, true, rows = 2).apply {
-            layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(4) }
+            setPadding(v.dp(17), v.dp(BACK + 14), v.dp(17), v.dp(10))
             setOnClickListener { maxLines = if (maxLines == 2) 12 else 2 }
             setOnLongClickListener { mailRow?.let { copyOut(it.head.subjectLine) }; true }
         }
-        val tall = v.row(v.glyph(R.drawable.i_back, tr("Indietro"), v.col.caption, 0, 44) { back() }, subjectLine).apply { setPadding(v.dp(6), v.dp(6), v.dp(16), v.dp(6)); setBackgroundColor(v.col.surface) }
+        // Floating: it stays above the mail while the subject and the messages scroll below it.
+        val goBack = v.glyph(R.drawable.i_back, tr("Indietro"), v.col.caption, v.col.surface, BACK) { back() }.apply { elevation = v.dp(4).toFloat() }
         bodyOf = v.stack(0)
-        scrolls = ScrollView(this).apply { sideBar(v); clipToPadding = false; setBackgroundColor(v.col.surface); addView(bodyOf) }
+        scrolls = ScrollView(this).apply { sideBar(v); clipToPadding = false; setBackgroundColor(v.col.surface); addView(v.stack(0, subjectLine, bodyOf)) }
         footer = v.row().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }
         // Small, at the bottom right; keeping one pressed says its name.
-        for ((n, i, m) in listOf(Triples(tr("Rispondi a tutti"), R.drawable.i_reply_all, "replyAll"), Triples(tr("Rispondi"), R.drawable.i_reply, "reply"))) {
+        for ((n, i, m) in listOf(Triple(tr("Rispondi a tutti"), R.drawable.i_reply_all, "replyAll"), Triple(tr("Rispondi"), R.drawable.i_reply, "reply"))) {
             val firstOne = m == "reply"
             val iconButton = v.glyph(i, n, if (firstOne) android.graphics.Color.WHITE else v.col.caption, if (firstOne) v.col.full else v.col.surface, 58, 25) { reply(m) }.apply { elevation = v.dp(4).toFloat(); (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }
             // "Reply all" shows up once the message is read, if there is more than one address.
             if (!firstOne) { everyone = iconButton; iconButton.visibility = View.GONE }
             footer.addView(iconButton)
         }
-        val everything = FrameLayout(this).apply { clipChildren = false; addView(scrolls, FrameLayout.LayoutParams(FULL, FULL)); addView(footer, FrameLayout.LayoutParams(CORRECT, CORRECT, Gravity.BOTTOM or Gravity.END)) }
+        val everything = FrameLayout(this).apply { clipChildren = false; addView(scrolls, FrameLayout.LayoutParams(FULL, FULL)); addView(footer, FrameLayout.LayoutParams(CORRECT, CORRECT, Gravity.BOTTOM or Gravity.END)); addView(goBack, FrameLayout.LayoutParams(v.dp(BACK), v.dp(BACK), Gravity.TOP or Gravity.START).apply { topMargin = v.dp(8); marginStart = v.dp(10) }) }
         below = { g -> footer.setPadding(v.dp(12), v.dp(8), v.dp(14), g + v.dp(12)); scrolls.setPadding(0, 0, 0, g + v.dp(82)) }
-        reveal(v.stack(0, tall, v.line(), everything.apply { layoutParams = spot(FULL, 0, 1f) }))
+        reveal(everything)
         val r = mailRow
         if (r != null) {
             // Aperti di serie: l'ultimo e quelli non ancora letti.
@@ -74,7 +75,7 @@ class Reading : Screen() {
             Entry(tr("Inoltra"), R.drawable.i_forward) { reply("forward") },
             if (r.isRead) Entry(tr("Segna da leggere"), R.drawable.i_unread) { Actions.read(this, r, false); finish() } else Entry(tr("Segna letto"), R.drawable.i_read) { Actions.read(this, r, true); renew() },
             if (r.star) Entry(tr("Togli il contrassegno"), R.drawable.i_star_full, shade = v.col.star) { Actions.star(this, r, false); renew() } else Entry(tr("Contrassegna"), R.drawable.i_star) { Actions.star(this, r, true); renew() },
-            Entry(tr("Archivia"), R.drawable.i_archive) { Actions.archivia(this, r); finish() },
+            Entry(tr("Archivia"), R.drawable.i_archive) { Actions.archive(this, r); finish() },
             Entry(tr("Posticipa"), R.drawable.i_alarm) { Actions.moment(this, tr("Posticipa")) { Actions.snooze(this, listOf(r), it); finish() } },
             Entry(tr("Sposta in…"), R.drawable.i_move) { Actions.chooseFolder(this, listOf(r)) { finish() } },
             if (usage in MY || Mail.topics.isEmpty()) null else Entry(tr("Categoria"), R.drawable.i_categories) { Topic.choose(this, r) },
@@ -94,7 +95,7 @@ class Reading : Screen() {
     }
     private fun tab(m: Message): View {
         val r = mailRow!!; val only = r.thread.size == 1; val who = m.from.firstOrNull(); val label = who?.viewOf ?: tr("(mittente sconosciuto)")
-        val dentro = v.stack(0).apply { clipToPadding = false; setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
+        val inner = v.stack(0).apply { clipToPadding = false; setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
         val outcome = v.stack(0); val details = v.caption("", 13.5, hue = v.col.muted).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
         val short = v.caption(m.preview, 14, hue = v.col.muted, rows = 1)
         val below = v.caption(tr("a {0}", m.a.joinToString(", ") { if (Mail.own(it.address)) tr("io") else it.viewOf }.ifEmpty { tr("(nascosti)") }), 13.5, hue = v.col.muted, rows = 1)
@@ -110,18 +111,18 @@ class Reading : Screen() {
         val head = v.row(Avatar(v).apply { putIn(who) }, meta, data, shield, backdrop, eye, moreOf).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun openUp(yes: Boolean) {
             short.visibility = if (yes) View.GONE else View.VISIBLE; val q = if (yes) View.VISIBLE else View.GONE
-            dentro.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; if (!yes) details.visibility = View.GONE
+            inner.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; if (!yes) details.visibility = View.GONE
             eye.visibility = if (yes && Mail.readOnes[m.mailRef]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
             for (x in listOf(backdrop, moreOf)) x.visibility = if (yes && x.tag == true) View.VISIBLE else View.GONE
             if (yes) openOnes += m.mailRef else openOnes -= m.mailRef
-            if (yes && dentro.childCount == 0) upload(m.mailRef, dentro, null)
+            if (yes && inner.childCount == 0) upload(m.mailRef, inner, null)
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
         val showWho = { val d = Mail.readOnes[m.mailRef]; details.text = whoAll(m, d); details.visibility = if (details.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
         head.background = v.tap(null, 0); head.accessibilityDelegate = Ui.PUSH
-        head.setOnClickListener { if (only) showWho() else openUp(dentro.visibility != View.VISIBLE) }
-        meta.setOnClickListener { if (dentro.visibility == View.VISIBLE) showWho() else openUp(true) }
-        val everything = v.stack(0, head, details, outcome.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { setBackgroundColor(v.col.surface) }
+        head.setOnClickListener { if (only) showWho() else openUp(inner.visibility != View.VISIBLE) }
+        meta.setOnClickListener { if (inner.visibility == View.VISIBLE) showWho() else openUp(true) }
+        val everything = v.stack(0, head, details, outcome.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, inner).apply { setBackgroundColor(v.col.surface) }
         openUp(m.mailRef in openOnes)
         return everything
     }
@@ -144,7 +145,7 @@ class Reading : Screen() {
         if (k.shown) only(waiting)
         if (k.inRunning) return
         k.inRunning = true
-        perform({ Api.ogg(this, "POST", "/api/message/check", q.json().put("once", true), 95_000) }, { e -> k.inRunning = false; if (k.shown) only(v.note(R.drawable.i_warning, tr("Controllo non riuscito: {0}", Api.explain(this, e)), v.button(tr("Riprova"), false, tall = 40) { inspect(q, true) })) }) { j ->
+        perform({ Api.obj(this, "POST", "/api/message/check", q.json().put("once", true), 95_000) }, { e -> k.inRunning = false; if (k.shown) only(v.note(R.drawable.i_warning, tr("Controllo non riuscito: {0}", Api.explain(this, e)), v.button(tr("Riprova"), false, tall = 40) { inspect(q, true) })) }) { j ->
             k.inRunning = false; k.outcome = j; val how = j.optString("verdict")
             k.shield.setImageResource(shieldOf(how)); k.shield.imageTintList = android.content.res.ColorStateList.valueOf(tintOf(how)); titleOf(how).let { k.shield.contentDescription = it; k.shield.tooltipText = it }
             if (how == "danger") k.shown = true
@@ -152,12 +153,12 @@ class Reading : Screen() {
         }
     }
     private fun shieldOf(how: String) = when (how) { "ok" -> R.drawable.i_shield; "danger" -> R.drawable.i_shield_off; else -> R.drawable.i_shield_warning }
-    private fun tintOf(how: String) = when (how) { "ok" -> v.col.successo; "danger" -> v.col.danger; else -> v.col.notificationOf }
+    private fun tintOf(how: String) = when (how) { "ok" -> v.col.success; "danger" -> v.col.danger; else -> v.col.notificationOf }
     private fun titleOf(how: String) = when (how) { "ok" -> tr("Non ho trovato niente di sospetto"); "danger" -> tr("Questo messaggio è pericoloso"); else -> tr("Fai attenzione") }
     private fun outcome(j: JSONObject, k: Checker): View {
             val how = j.optString("verdict"); val shade = tintOf(how)
-            val c = v.stack(0, v.row(v.figure(shieldOf(how), shade, 21), v.caption(titleOf(how), 15.5, true).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(10) } }, v.glyph(R.drawable.i_close, tr("Chiudi"), measured = 36, dentro = 17) { hideAway(k) }))
-            for (n in j.optJSONArray("notes").subjects()) { val l = n.optString("level"); c.addView(v.row(v.figure(when (l) { "ok" -> R.drawable.i_done; "info" -> R.drawable.i_info; else -> R.drawable.i_warning }, when (l) { "ok" -> v.col.successo; "danger" -> v.col.danger; "warning" -> v.col.star; else -> v.col.muted }, 16), v.caption(n.optString("text"), 14.5, hue = v.col.text2).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(10) } }).apply { gravity = Gravity.TOP; layoutParams = spot(above = v.dp(7)) }) }
+            val c = v.stack(0, v.row(v.figure(shieldOf(how), shade, 21), v.caption(titleOf(how), 15.5, true).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(10) } }, v.glyph(R.drawable.i_close, tr("Chiudi"), measured = 36, inner = 17) { hideAway(k) }))
+            for (n in j.optJSONArray("notes").subjects()) { val l = n.optString("level"); c.addView(v.row(v.figure(when (l) { "ok" -> R.drawable.i_done; "info" -> R.drawable.i_info; else -> R.drawable.i_warning }, when (l) { "ok" -> v.col.success; "danger" -> v.col.danger; "warning" -> v.col.star; else -> v.col.muted }, 16), v.caption(n.optString("text"), 14.5, hue = v.col.text2).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(10) } }).apply { gravity = Gravity.TOP; layoutParams = spot(above = v.dp(7)) }) }
             c.addView(v.explain(if (how == "ok") tr("Non è una garanzia: se il messaggio ti chiede soldi, dati o fretta, verifica per un'altra via.") else tr("Nel dubbio non aprire allegati e collegamenti e non rispondere: contatta il mittente per un'altra via.")).apply { layoutParams = spot(above = v.dp(10)) })
             return c.apply { background = v.rounded(v.col.veiled(shade, .11f), 18); setPadding(v.dp(14), v.dp(8), v.dp(8), v.dp(13)); layoutParams = spot(below = v.dp(12)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
     }
@@ -170,7 +171,7 @@ class Reading : Screen() {
         // Already opened once: from the phone, unless the list says something that can change by itself.
         val r = mailRow?.thread?.find { it.mailRef == q }; val app = applicationContext; val from = Stash.turn
         val k = if (remoto == null && !pixel && r != null && r.comeBack == 0L && !r.seemsSpam && r.openings == null && !r.draft) Stash.mailMessage(q, Mail.prefs) else null
-        perform({ k?.let { Stash.readFrom(app, it) } ?: Api.ogg(this, "GET", "/api/message?" + q.asked + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", timeSpan = 75_000).also { d -> if (k != null && Stash.keepable(d)) THREADS.execute { Stash.writeOut(app, k, d, from) } } }, { e ->
+        perform({ k?.let { Stash.readFrom(app, it) } ?: Api.obj(this, "GET", "/api/message?" + q.asked + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", timeSpan = 75_000).also { d -> if (k != null && Stash.keepable(d)) THREADS.execute { Stash.writeOut(app, k, d, from) } } }, { e ->
             (place ?: bodyOf).run {
                 removeAllViews()
                 addView(v.stack(if (place == null) 18 else 0, v.caption(if (e is Api.Failure && e.expired) tr("Il messaggio non è più qui.") else Api.explain(this@Reading, e), 15, hue = v.col.text2), v.button(tr("Riprova"), false) { upload(q, place, remoto, pixel) }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) }))
@@ -250,7 +251,7 @@ class Reading : Screen() {
             }
             backdrop.setOnClickListener { light = !light; mark(); reveal() }
             moreOf.tag = true; moreOf.visibility = View.VISIBLE
-            moreOf.setOnClickListener { choose(null, commands() + prints { if (onlyText) null else whole }, topOf = if (caption == null) null else { shut -> v.versions(listOf(Triples("HTML", tr("Versione HTML"), R.drawable.i_html), Triples(tr("Testo"), tr("Solo testo"), R.drawable.i_text)), if (onlyText) 1 else 0) { shut(); onlyText = it == 1; mark(); reveal() } }) }
+            moreOf.setOnClickListener { choose(null, commands() + prints { if (onlyText) null else whole }, topOf = if (caption == null) null else { shut -> v.versions(listOf(Triple("HTML", tr("Versione HTML"), R.drawable.i_html), Triple(tr("Testo"), tr("Solo testo"), R.drawable.i_text)), if (onlyText) 1 else 0) { shut(); onlyText = it == 1; mark(); reveal() } }) }
             mark()
         }
         place.addView(spot); reveal()
@@ -311,6 +312,7 @@ class Reading : Screen() {
     private fun reply(way: String) { val m = mailRow?.thread?.last() ?: return; startActivity(Intent(this, Compose::class.java).putExtra("modo", way).putExtra("a", m.mailRef.json().toString())) }
 
     internal companion object {
+        private const val BACK = 44
         /** Folders with what we wrote. */
         private val MY = listOf("sent", "drafts")
         /** Come web/src/openings.ts. */

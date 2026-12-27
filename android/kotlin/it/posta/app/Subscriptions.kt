@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.content.Intent
 import android.text.format.DateUtils
@@ -16,7 +16,7 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
         f.head.addView(v.tabs(listOf(s.tr("Scrivono di più"), s.tr("Più recenti")), 0) { recents = it == 1; f.inTop(); redraw() }, spot(below = v.dp(12)))
         redraw(); f.openUp(); readFrom()
     }
-    private fun readFrom(): Unit = s.perform({ Api.ogg(s, "GET", "/api/subscriptions", timeSpan = 60_000) }, { mistake = Api.explain(s, it); redraw() }) { j ->
+    private fun readFrom(): Unit = s.perform({ Api.obj(s, "GET", "/api/subscriptions", timeSpan = 60_000) }, { mistake = Api.explain(s, it); redraw() }) { j ->
         store = j; mistake = null; if (f.isOpen) redraw()
         if (j.optJSONArray("mailboxes").subjects().any { it.optBoolean("scanning") }) Screen.THREAD.postDelayed({ if (f.isOpen && !s.isDestroyed) readFrom() }, 1000)
     }
@@ -48,13 +48,13 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
         if (again) texts.addView(v.caption(s.tr("Scrive ancora, dopo la richiesta del {0}", When.list(s, instant(askedFor))), 13, hue = v.col.danger))
         val free = busy == null
         val deed: View = when {
-            askedFor != null && !again -> v.row(v.figure(R.drawable.i_done, v.col.successo, 17), v.caption(s.tr("Disiscritto"), 14.5, true, v.col.successo).apply { setPadding(v.dp(7), 0, 0, 0) })
+            askedFor != null && !again -> v.row(v.figure(R.drawable.i_done, v.col.success, 17), v.caption(s.tr("Disiscritto"), 14.5, true, v.col.success).apply { setPadding(v.dp(7), 0, 0, 0) })
             u == null -> v.caption(s.tr("Non lo permette"), 14, hue = v.col.muted)
             u.optString("kind") == "pagina" -> v.button(s.tr("Sul sito"), false, tall = 40) { s.openInTheBrowser(u.optString("url")) }
             else -> v.button(s.tr("Disiscriviti"), false, tall = 40) { if (u.optString("kind") == "mail") s.startActivity(Intent(s, Compose::class.java).putExtra("mailto", u.optString("mailto")).putExtra("casella", mailbox)) else unsubscribe(x, u, who, k) }.apply { isEnabled = free }
         }
         return v.tab(v.row(Avatar(v).apply { putIn(who) }, texts.apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } }).apply { accessibilityDelegate = Ui.PUSH; setOnClickListener { f.shut(); see(mailbox, address) } },
-            v.row(deed.apply { layoutParams = spot(CORRECT) }, View(s).apply { layoutParams = spot(0, 1, 1f) }, if (busy == k) v.waitFor().apply { layoutParams = spot(v.dp(24), v.dp(24)) } else v.glyph(R.drawable.i_group, s.tr("Non è una newsletter"), dentro = 19) { notList(who, k) }.apply { isEnabled = free; alpha = if (free) 1f else .4f }, v.glyph(R.drawable.i_delete, s.tr("Tutte le sue mail nel cestino"), dentro = 19) { bin(x, who, k) }.apply { isEnabled = free && wholeOne; alpha = if (isEnabled) 1f else .4f }).apply { minimumHeight = v.dp(42); layoutParams = spot(above = v.dp(8)) })
+            v.row(deed.apply { layoutParams = spot(CORRECT) }, View(s).apply { layoutParams = spot(0, 1, 1f) }, if (busy == k) v.waitFor().apply { layoutParams = spot(v.dp(24), v.dp(24)) } else v.glyph(R.drawable.i_group, s.tr("Non è una newsletter"), inner = 19) { notList(who, k) }.apply { isEnabled = free; alpha = if (free) 1f else .4f }, v.glyph(R.drawable.i_delete, s.tr("Tutte le sue mail nel cestino"), inner = 19) { bin(x, who, k) }.apply { isEnabled = free && wholeOne; alpha = if (isEnabled) 1f else .4f }).apply { minimumHeight = v.dp(42); layoutParams = spot(above = v.dp(8)) })
     }
     private fun <T> perform(k: String, job: () -> T, done: (T) -> Unit) { busy = k; redraw(); s.perform(job, { busy = null; s.slip(it); readFrom() }) { busy = null; done(it); readFrom() } }
     private fun notList(who: Person, k: String) = s.ask(s.tr("Non è una newsletter"), who.viewOf + "\n" + s.tr("Vale per tutte le mail di questo mittente"), s.tr("Non è una newsletter")) {
@@ -71,7 +71,7 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
         val question = (if (n == 1) s.tr("Spostare nel cestino l’unica mail di {0}?", who.viewOf) else s.tr("Spostare nel cestino tutte le {0} mail di {1}?", num(n), who.viewOf)) + if (!x.isNull("unsubscribe") && x.isNull("unsubscribedAt")) " " + s.tr("Non ti disiscrive: se vuoi anche quello, fallo prima.") else ""
         s.ask(s.tr("Tutte le sue mail nel cestino"), question, s.tr("Sposta nel cestino"), true) {
             perform(k, { val undo = ArrayList<JSONObject>(); var moveSteps = 0
-                while (true) { val r = Api.ogg(s, "POST", "/api/subscriptions/trash", JSONObject().put("accountId", x.optString("accountId")).put("address", x.optString("address")), 120_000); undo += r.optJSONArray("undo").subjects(); moveSteps += r.optInt("moved"); if (r.optInt("moved") == 0 || r.optInt("remaining") == 0) break }
+                while (true) { val r = Api.obj(s, "POST", "/api/subscriptions/trash", JSONObject().put("accountId", x.optString("accountId")).put("address", x.optString("address")), 120_000); undo += r.optJSONArray("undo").subjects(); moveSteps += r.optInt("moved"); if (r.optInt("moved") == 0 || r.optInt("remaining") == 0) break }
                 undo to moveSteps }) { (undo, moveSteps) -> if (moveSteps > 0) Actions.after(s, if (moveSteps == 1) s.tr("Una mail nel cestino") else s.tr("{0} mail nel cestino", num(moveSteps)), undo) }
         }
     }

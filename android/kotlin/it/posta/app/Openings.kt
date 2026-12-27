@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.view.*
 import org.json.JSONObject
@@ -7,7 +7,7 @@ import org.json.JSONObject
 internal class Openings(private val s: Screen, private val see: (mailbox: String, subjectLine: String) -> Unit) {
     private val v = s.v; private val f = Sheet(s, s.tr("Pixel di lettura"), whole = true)
     private var all: List<JSONObject>? = null; private var mistake: String? = null; private var whichOnes = 0
-    init { tabs(); redraw(); f.openUp(); s.perform({ Api.ogg(s, "GET", "/api/tracked", timeSpan = 60_000).optJSONArray("messages").subjects() }, { mistake = Api.explain(s, it); redraw() }) { all = it; tabs(); redraw() } }
+    init { tabs(); redraw(); f.openUp(); s.perform({ Api.obj(s, "GET", "/api/tracked", timeSpan = 60_000).optJSONArray("messages").subjects() }, { mistake = Api.explain(s, it); redraw() }) { all = it; tabs(); redraw() } }
     private fun tabs() {
         f.head.removeAllViews()
         f.head.addView(v.tabs(listOf(s.tr("Tutte"), s.tr("Aperte"), s.tr("Non aperte")).mapIndexed { i, n -> all?.let { "$n ${picks(it, i).size}" } ?: n }, whichOnes) { whichOnes = it; f.inTop(); redraw() }, spot(below = v.dp(12)))
@@ -24,14 +24,14 @@ internal class Openings(private val s: Screen, private val see: (mailbox: String
     private fun una(m: JSONObject): View {
         val r = m.optJSONObject("reads") ?: JSONObject(); val opened = r.optInt("opens") > 0; val subjectLine = m.str("subject"); val moment = instant(m.str("sentAt")); val a = m.people("to"); val mailbox = Mail.mailboxes.find { it.id == m.optString("accountId") }
         val outcome = if (opened) s.tr("Aperta") else if (moment > System.currentTimeMillis()) s.tr("Deve partire") else if (r.optBoolean("auto")) s.tr("Forse aperta") else s.tr("Non aperta")
-        val shade = if (opened) v.col.successo else v.col.muted
+        val shade = if (opened) v.col.success else v.col.muted
         val texts = v.stack(0, v.caption(subjectLine?.ifBlank { s.tr("(senza oggetto)") } ?: s.tr("(non è più negli inviati)"), 16, true, rows = 2),
             v.caption(listOfNotNull(if (a.isEmpty()) null else s.tr("A: {0}", a.joinToString(", ") { it.viewOf }), When.list(s, moment), if (Mail.mailboxes.size > 1) mailbox?.label else null).joinToString(" · "), 13, hue = v.col.muted, rows = 2),
             v.caption(outcome, 13.5, true, shade).apply { layoutParams = spot(above = v.dp(4)) })
         if (opened || r.optBoolean("auto")) texts.addView(v.caption(Reading.openings(s, r, a.size > 1), 13, hue = v.col.text2))
         val eye = v.figure(if (opened) R.drawable.i_eye else R.drawable.i_eye_off, shade, 40).apply { background = v.rounded(v.col.surface2, 99); v.dp(11).let { setPadding(it, it, it, it) } }
         val mailRow = v.row(eye, texts.apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } })
-        if (Mail.sa225) mailRow.addView(v.glyph(R.drawable.i_delete, s.tr("Togli dalla lista"), dentro = 18) { takeAway(m) })
+        if (Mail.sa225) mailRow.addView(v.glyph(R.drawable.i_delete, s.tr("Togli dalla lista"), inner = 18) { takeAway(m) })
         return v.tab(mailRow.apply { gravity = Gravity.TOP }).apply { if (subjectLine != null) { accessibilityDelegate = Ui.PUSH; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.shut(); see(m.optString("accountId"), subjectLine) } } }
     }
     private fun takeAway(m: JSONObject) = s.ask(s.tr("Non seguire più questa mail?"), s.tr("Non saprai più se viene aperta. La mail resta negli inviati."), s.tr("Togli dalla lista"), redOne = true) {

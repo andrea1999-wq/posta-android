@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,7 +37,7 @@ internal class Colors(c: Context) {
     val veil = two("velo", 0x21747888, 0x388C91A5)
     val takeOff = two("leva", 0xFFC9CCD6, 0xFF474A54)
     val danger = two("pericolo", 0xFFD0232E, 0xFFFF7B7B)
-    val successo = two("successo", 0xFF15803D, 0xFF4ADE80)
+    val success = two("successo", 0xFF15803D, 0xFF4ADE80)
     val star = two("stella", 0xFFE09600, 0xFFFFC83D)
     val notificationOf = two("notifica", 0xFFC2570C, 0xFFFF9F5F)
     val newsletter = two("giornale", 0xFF7C4BD0, 0xFFC0A2FA)
@@ -110,10 +110,10 @@ internal class Ui(val c: Context) {
         val d = c.getDrawable(logo)!!.apply { setBounds(0, 0, dp(22), dp(22)) }
         return SpannableString("   $s").apply { setSpan(ImageSpan(d, ImageSpan.ALIGN_CENTER), 0, 1, 0) }
     }
-    fun glyph(which: Int, label: String, hue: Int = col.text2, bottomOf: Int = 0, measured: Number = 42, dentro: Number = 20, perform: () -> Unit) = ImageButton(c).apply {
+    fun glyph(which: Int, label: String, hue: Int = col.text2, bottomOf: Int = 0, measured: Number = 42, inner: Number = 20, perform: () -> Unit) = ImageButton(c).apply {
         setImageResource(which); imageTintList = ColorStateList.valueOf(hue); contentDescription = label; tooltipText = label
         background = tap(if (bottomOf == 0) null else rounded(bottomOf, 99), 99)
-        scaleType = ImageView.ScaleType.FIT_CENTER; ((dp(measured) - dp(dentro)) / 2).let { setPadding(it, it, it, it) }
+        scaleType = ImageView.ScaleType.FIT_CENTER; ((dp(measured) - dp(inner)) / 2).let { setPadding(it, it, it, it) }
         layoutParams = LinearLayout.LayoutParams(dp(measured), dp(measured))
         setOnClickListener { perform() }
     }
@@ -148,7 +148,7 @@ internal class Ui(val c: Context) {
         mark(rightNow); return f
     }
     /** Two or more versions of the same thing on one row, each with its icon; the current one stands out. */
-    fun versions(choices: List<Triples<String, String, Int>>, rightNow: Int, choose: (Int) -> Unit) = row().apply {
+    fun versions(choices: List<Triple<String, String, Int>>, rightNow: Int, choose: (Int) -> Unit) = row().apply {
         layoutParams = spot(above = dp(6), side = dp(12), below = dp(14))
         choices.forEachIndexed { i, (label, whole, glyph) ->
             val yes = i == rightNow; val shade = if (yes) Color.WHITE else col.text2
@@ -166,7 +166,7 @@ internal class Ui(val c: Context) {
         mark(rightNow); return h
     }
     /** The settings' tabs: icon above, name below, all in sight. `da fare`: a dot on what is still to set up. */
-    fun tabCards(choices: List<Triples<String, Int, Boolean>>, rightNow: Int, toDo: String, choose: (Int) -> Unit) = row().apply {
+    fun tabCards(choices: List<Triple<String, Int, Boolean>>, rightNow: Int, toDo: String, choose: (Int) -> Unit) = row().apply {
         setPadding(dp(12), 0, dp(12), dp(12))
         choices.forEachIndexed { i, (label, glyph, lacks) -> val yes = i == rightNow; val shade = if (yes) Color.WHITE else col.text2
             addView(FrameLayout(c).apply {
@@ -194,7 +194,7 @@ internal class Ui(val c: Context) {
         r.forEachIndexed { i, (n, f) -> addView(caption(withLogo(n, logos.getOrElse(which * 2 + i) { 0 }), 15, true, rows = 2).apply { gravity = Gravity.CENTER; minHeight = dp(54); setPadding(dp(8), dp(4), dp(8), dp(4)); contentDescription = n; background = tap(rounded(col.surface, 18, col.edging)); accessibilityDelegate = PUSH; setOnClickListener { f() } }, spot(0, bulk = 1f).apply { marginStart = if (i > 0) dp(8) else 0 }) }
         if (r.size == 1) addView(View(c), spot(0, 1, 1f).apply { marginStart = dp(8) }) }) } }
     /** I temi, due per riga, ognuno con un assaggio dei suoi colori. */
-    fun themes(choices: List<Triples<String, String, Theme?>>, rightNow: String, choose: (String) -> Unit): LinearLayout {
+    fun themes(choices: List<Triple<String, String, Theme?>>, rightNow: String, choose: (String) -> Unit): LinearLayout {
         val c1 = stack(0); val everyone = ArrayList<Pair<String, View>>()
         fun mark(k: String) { for ((n, x) in everyone) { x.isSelected = n == k; x.background = tap(rounded(if (n == k) col.active else col.veil, 16, if (n == k) col.accent else 0)) } }
         choices.chunked(2).forEach { r -> c1.addView(row().apply { layoutParams = spot(below = dp(8))
@@ -253,7 +253,7 @@ internal class Ui(val c: Context) {
         val tryOut = View(c).apply { layoutParams = spot(FULL, dp(56), below = dp(14)) }
         fun reveal() { tryOut.background = rounded(Color.HSVToColor(hsv), 18) }
         f.bodyOf.addView(tryOut); reveal()
-        for ((i, n, ending) in listOf(Triples(0, s.tr("Tonalità"), 360), Triples(1, s.tr("Intensità"), 100), Triples(2, s.tr("Luminosità"), 100))) {
+        for ((i, n, ending) in listOf(Triple(0, s.tr("Tonalità"), 360), Triple(1, s.tr("Intensità"), 100), Triple(2, s.tr("Luminosità"), 100))) {
             f.bodyOf.addView(labelOf(n))
             f.bodyOf.addView(SeekBar(c).apply { max = ending; progress = (hsv[i] * if (i == 0) 1 else 100).roundToInt(); contentDescription = n; progressTintList = ColorStateList.valueOf(col.accent); thumbTintList = ColorStateList.valueOf(col.accent)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(x: SeekBar?, p: Int, from: Boolean) { hsv[i] = if (i == 0) p.toFloat() else p / 100f; reveal() }; override fun onStartTrackingTouch(x: SeekBar?) {}; override fun onStopTrackingTouch(x: SeekBar?) {} }) }, spot(FULL, dp(44), below = dp(6)))

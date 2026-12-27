@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 /** Un tema: parte dal chiaro o dallo scuro di Colori e ne cambia solo i colori elencati. */
 internal class Theme(val label: String, val night: Boolean, val palette: Map<String, Long> = emptyMap())

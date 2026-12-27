@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 import android.net.Uri
 import android.widget.LinearLayout
@@ -35,7 +35,7 @@ internal class BigFiles(private val s: Screen) {
 
     /** An older server doesn't have the page: then only the reason is said, as before. */
     fun propose(files: List<File>, motivo: String, email: String, done: (List<Link>) -> Unit) =
-        s.perform({ Api.ogg(s, "GET", "/api/drives") }, { s.notice(motivo) }) { reveal(it, files, motivo, email, done) }
+        s.perform({ Api.obj(s, "GET", "/api/drives") }, { s.notice(motivo) }) { reveal(it, files, motivo, email, done) }
 
     private fun reveal(d: JSONObject, files: List<File>, motivo: String, email: String, done: (List<Link>) -> Unit) {
         val mine = d.optJSONArray("drives").subjects(); val rest = d.optJSONArray("available").strings().filter { it in DRIVES }
@@ -81,7 +81,7 @@ internal class BigFiles(private val s: Screen) {
             val readyAll = ArrayList<Link>(); var before = 0L
             try {
                 for (x in files) {
-                    val r = Api.ogg(c, "POST", "/api/uploads", JSONObject().put("driveId", cloudDrive.optString("id")).put("name", x.label).put("type", x.kind).put("size", x.measured), 60_000)
+                    val r = Api.obj(c, "POST", "/api/uploads", JSONObject().put("driveId", cloudDrive.optString("id")).put("name", x.label).put("type", x.kind).put("size", x.measured), 60_000)
                     val id = r.getString("id"); val already = before
                     try { Reader(c, x.uri).use { l ->
                         val url = Uploading.submit(x.measured, r.getInt("chunk"), { still.get() || s.isDestroyed }, { k -> Screen.THREAD.post { mark(already + k) } }, Thread::sleep, lock) { from, howMany ->
@@ -106,14 +106,14 @@ internal class BigFiles(private val s: Screen) {
             val mine = d.optJSONArray("drives").subjects(); val rest = d.optJSONArray("available").strings().filter { it in DRIVES }
             c.removeAllViews(); c.visibility = if (mine.isEmpty() && rest.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
             c.addView(v.labelOf(s.tr("File troppo grandi per una mail")))
-            if (mine.isNotEmpty()) c.addView(v.listing(mine.map { x -> v.row(v.caption(label(x) + " · " + x.optString("email"), 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Scollega"), dentro = 17) {
-                s.ask(s.tr("Scollegare {0}?", label(x)), s.tr("I file già caricati e i loro link restano."), s.tr("Scollega"), true) { s.perform({ Api.ogg(s, "DELETE", "/api/drives/" + Api.q(x.optString("id"))) }) { redraw(it) } }
+            if (mine.isNotEmpty()) c.addView(v.listing(mine.map { x -> v.row(v.caption(label(x) + " · " + x.optString("email"), 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Scollega"), inner = 17) {
+                s.ask(s.tr("Scollegare {0}?", label(x)), s.tr("I file già caricati e i loro link restano."), s.tr("Scollega"), true) { s.perform({ Api.obj(s, "DELETE", "/api/drives/" + Api.q(x.optString("id"))) }) { redraw(it) } }
             }) }))
-            for (who in rest) c.addView(v.button(s.tr("Collega {0}", DRIVES.getValue(who)), false, if (who == "google") R.drawable.i_google else R.drawable.i_microsoft) { val f = Sheet(s, s.tr("Collega {0}", DRIVES.getValue(who))); f.bodyOf.addView(linkUp(f, listOf(who), "") { f.shut(); s.perform({ Api.ogg(s, "GET", "/api/drives") }) { redraw(it) } }); f.openUp() }.apply { layoutParams = spot(above = v.dp(8)) })
+            for (who in rest) c.addView(v.button(s.tr("Collega {0}", DRIVES.getValue(who)), false, if (who == "google") R.drawable.i_google else R.drawable.i_microsoft) { val f = Sheet(s, s.tr("Collega {0}", DRIVES.getValue(who))); f.bodyOf.addView(linkUp(f, listOf(who), "") { f.shut(); s.perform({ Api.obj(s, "GET", "/api/drives") }) { redraw(it) } }); f.openUp() }.apply { layoutParams = spot(above = v.dp(8)) })
             c.addView(v.explain(s.tr("Vanno nel tuo spazio e nella mail resta un link di sola lettura. Posta te lo chiede ogni volta, prima di caricare.")))
         }
         // An older server doesn't have them.
-        s.perform({ Api.ogg(s, "GET", "/api/drives") }, {}) { redraw(it) }
+        s.perform({ Api.obj(s, "GET", "/api/drives") }, {}) { redraw(it) }
         return c
     }
     /** Connecting Google Drive alone, from the sign-ins. */

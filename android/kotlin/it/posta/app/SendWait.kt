@@ -1,4 +1,4 @@
-package it.mail.app
+package it.posta.app
 
 /** The wait between "Send" and the message leaving, as on the site. */
 internal object SendWait {
