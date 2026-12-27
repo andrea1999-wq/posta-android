@@ -23,7 +23,7 @@ internal class Tracciate(private val s: Schermata, private val vedi: (casella: S
     }
     private fun una(m: JSONObject): View {
         val r = m.optJSONObject("reads") ?: JSONObject(); val aperta = r.optInt("opens") > 0; val oggetto = m.str("subject"); val quando = istante(m.str("sentAt")); val a = m.persone("to"); val casella = Posta.caselle.find { it.id == m.optString("accountId") }
-        val esito = if (aperta) s.tr("Aperta") else if (quando > System.currentTimeMillis()) s.tr("Deve partire") else if (r.optBoolean("auto")) s.tr("Forse aperta") else s.tr("Non aperta")
+        val esito = if (aperta) s.tr("Probabilmente letta") else if (quando > System.currentTimeMillis()) s.tr("Deve partire") else if (r.optBoolean("auto")) s.tr("Scaricata in automatico, forse non letta") else s.tr("Non risulta aperta")
         val tinta = if (aperta) v.col.successo else v.col.tenue
         val testi = v.colonna(0, v.testo(oggetto?.ifBlank { s.tr("(senza oggetto)") } ?: s.tr("(non è più negli inviati)"), 16, true, righe = 2),
             v.testo(listOfNotNull(if (a.isEmpty()) null else s.tr("A: {0}", a.joinToString(", ") { it.vista }), Quando.elenco(s, quando), if (Posta.caselle.size > 1) casella?.nome else null).joinToString(" · "), 13, colore = v.col.tenue, righe = 2),

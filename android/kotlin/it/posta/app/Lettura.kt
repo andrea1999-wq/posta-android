@@ -12,6 +12,8 @@ import android.widget.*
 import java.io.IOException
 import org.json.*
 
+internal fun bloccati(nomi: List<String>, vietati: List<String>) = nomi.filter { it in vietati }.distinct()
+
 /** Una conversazione aperta: i messaggi uno sotto l'altro, i più vecchi chiusi. Disposta come web/src/components/Reader.tsx sul telefono. */
 class Lettura : Schermata() {
     private lateinit var rif: Rif
@@ -102,10 +104,32 @@ class Lettura : Schermata() {
     private fun scheda(m: Messaggio): View {
         val r = riga!!; val solo = r.filo.size == 1; val chi = m.da.firstOrNull(); val nome = chi?.vista ?: tr("(mittente sconosciuto)")
         val dentro = v.colonna(0).apply { setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
-        val esito = v.colonna(0); val dettagli = v.testo("", 13.5, colore = v.col.tenue).apply { movementMethod = android.text.method.LinkMovementMethod.getInstance(); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
+        val esito = v.colonna(0); val dettagli = v.testo("", 14, colore = v.col.testo2).apply { background = v.tondo(v.col.velo, 16); layoutParams = posto(lato = v.dp(17), sotto = v.dp(12)); movementMethod = android.text.method.LinkMovementMethod.getInstance(); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(15), v.dp(11), v.dp(15), v.dp(12)) }
         val breve = v.testo(m.anteprima, 14, colore = v.col.tenue, righe = 1)
         val sotto = v.testo(tr("a {0}", m.a.joinToString(", ") { if (Posta.mio(it.indirizzo)) tr("io") else it.vista }.ifEmpty { tr("(nascosti)") }), 13.5, colore = v.col.tenue, righe = 1)
         val chiaro = v.testo(nome, 16.5, true, righe = 1)
+        val verso = android.graphics.drawable.RotateDrawable().apply {
+            drawable = getDrawable(R.drawable.i_giu)!!.mutate().apply { setTint(v.col.tenue) }
+            fromDegrees = 0f; toDegrees = 180f
+            setBounds(0, 0, v.dp(15), v.dp(15))
+        }
+        sotto.compoundDrawablePadding = v.dp(4)
+        sotto.setCompoundDrawablesRelative(null, null, verso, null)
+        var giro: android.animation.ValueAnimator? = null
+        fun freccia(aperta: Boolean) {
+            giro?.cancel()
+            val fine = if (aperta) 10000 else 0
+            if (!sotto.isShown || verso.level == fine) { verso.level = fine; return }
+            giro = android.animation.ValueAnimator.ofInt(verso.level, fine).apply {
+                duration = 160
+                addUpdateListener { verso.level = it.animatedValue as Int }
+                start()
+            }
+        }
+        val account = Posta.caselle.takeIf { it.size > 1 }?.find { it.id == m.rif.casella }?.let { c ->
+            val t = android.text.SpannableString("●  ${c.email.ifBlank { c.nome }}").apply { setSpan(android.text.style.ForegroundColorSpan(c.colore), 0, 1, 0) }
+            v.testo(t, 13, colore = v.col.tenue, righe = 1).apply { setPadding(v.dp(17),0,v.dp(17),v.dp(10)) }
+        }
         val scudo = v.icona(R.drawable.i_scudo_vuoto, tr("Controlla se ci sono virus o truffe"), v.col.testo2, v.col.velo, 40, 19) { controlli[m.rif]?.let { if (it.mostrato) nascondi(it) else controlla(m.rif, true) } }
         controlli[m.rif] = Controllo(scudo, esito)
         val occhio = v.icona(R.drawable.i_pixel, tr("Pixel di tracciamento"), v.col.testo2, v.col.velo, 40, 19) {}.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }
@@ -117,28 +141,29 @@ class Lettura : Schermata() {
         val testa = v.fila(Avatar(v).apply { metti(chi) }, meta, data, scudo, sfondo, occhio, altro).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun apri(si: Boolean) {
             breve.visibility = if (si) View.GONE else View.VISIBLE; val q = if (si) View.VISIBLE else View.GONE
-            dentro.visibility = q; sotto.visibility = q; scudo.visibility = q; esito.visibility = q; if (!si) dettagli.visibility = View.GONE
+            dentro.visibility = q; sotto.visibility = q; scudo.visibility = q; esito.visibility = q; if (!si) { dettagli.visibility = View.GONE; freccia(false) }; account?.visibility = if (dettagli.visibility == View.VISIBLE) View.GONE else q
             occhio.visibility = if (si && Posta.letti[m.rif]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
             for (x in listOf(sfondo, altro)) x.visibility = if (si && x.tag == true) View.VISIBLE else View.GONE
             if (si) aperti += m.rif else aperti -= m.rif
             if (si && dentro.childCount == 0) carica(m.rif, dentro, null)
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
-        val mostraChi = { val d = Posta.letti[m.rif]; dettagli.text = chiTutti(m, d); dettagli.visibility = if (dettagli.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        val mostraChi = { val d = Posta.letti[m.rif]; dettagli.text = chiTutti(m, d); val mostra = dettagli.visibility != View.VISIBLE; dettagli.visibility = if (mostra) View.VISIBLE else View.GONE; account?.visibility = if (mostra) View.GONE else View.VISIBLE; freccia(mostra) }
+        account?.setOnClickListener { mostraChi() }
         testa.background = v.tocco(null, 24); testa.accessibilityDelegate = Vista.PULSANTE
         testa.setOnClickListener { if (solo) mostraChi() else apri(dentro.visibility != View.VISIBLE) }
         meta.setOnClickListener { if (dentro.visibility == View.VISIBLE) mostraChi() else apri(true) }
-        val tutto = v.colonna(0, testa, dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { background = v.tondo(v.col.superficie, 24, v.col.contorno); clipToOutline = true }
+        val tutto = v.colonna(0, testa, *listOfNotNull(account).toTypedArray(), dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { background = v.tondo(v.col.superficie, 24, v.col.contorno); clipToOutline = true }
         apri(m.rif in aperti)
         return tutto
     }
     /** Everyone's whole address: a touch copies it. */
     private fun chiTutti(m: Messaggio, d: JSONObject?): CharSequence {
         fun l(p: List<Persona>) = p.joinToString(", ") { if (it.nome.isBlank()) it.indirizzo else "${it.nome} <${it.indirizzo}>" }
-        val cc = d?.persone("cc").orEmpty(); val casella = Posta.caselle.find { it.id == m.rif.casella }
-        return listOfNotNull(tr("Da") + ": " + l(m.da), tr("A") + ": " + l(m.a).ifEmpty { tr("(nascosti)") }, if (cc.isEmpty()) null else "Cc: " + l(cc), Quando.intera(this, m.data), if (Posta.caselle.size > 1) casella?.nome else null).joinToString("\n").let { t -> android.text.SpannableString(t).apply {
+        val cc = d?.persone("cc").orEmpty(); val ccn = d?.persone("bcc").orEmpty(); val casella = Posta.caselle.find { it.id == m.rif.casella }
+        return listOfNotNull(tr("Da") + ": " + l(m.da), tr("A") + ": " + l(m.a).ifEmpty { tr("(nascosti)") }, if (cc.isEmpty()) null else "Cc: " + l(cc), if (ccn.isEmpty()) null else tr("Ccn") + ": " + l(ccn), tr("Data") + ": " + Quando.intera(this, m.data), if (Posta.caselle.size > 1) casella?.let { tr("Casella") + ": " + it.email.ifBlank { it.nome } } else null).joinToString("\n").let { t -> android.text.SpannableString(t).apply {
             var da = 0
-            for (a in (m.da + m.a + cc).map { it.indirizzo }.filter { it.isNotEmpty() }) {
+            for (a in (m.da + m.a + cc + ccn).map { it.indirizzo }.filter { it.isNotEmpty() }) {
                 val i = t.indexOf(a, da); if (i < 0) continue; da = i + a.length
                 setSpan(object : android.text.style.ClickableSpan() { override fun onClick(x: View) = copia(a); override fun updateDrawState(p: android.text.TextPaint) { p.color = v.col.accento } }, i, da, 0)
             }
@@ -266,16 +291,17 @@ class Lettura : Schermata() {
         fun mostra() {
             posto.removeAllViews()
             val h = intero; if (soloTesto || h == null) { posto.addView(semplice()); return }
-            val p = pagina ?: try { Pagina(this, ::collegamento).also { pagina = it } } catch (e: RuntimeException) { posto.addView(v.testo(testo ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
-            p.mostra(h, css, grafico, v.col, chiara); posto.addView(p, posto())
+            val p = pagina ?: try { Pagina(if (chiara && !v.col.scuro) Pagina.notte(this) else this, ::collegamento).also { pagina = it } } catch (e: RuntimeException) { posto.addView(v.testo(testo ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
+            p.mostra(h, css, grafico, if (chiara && !v.col.scuro) Colori(this, true) else v.col, chiara && v.col.scuro); posto.addView(p, posto())
         }
         stampaBusta = { pdf -> Stampa.apri(this, d, intero.takeIf { !soloTesto }, pdf = pdf) }; var tinge: (Boolean) -> Unit = {}
         aspetti[q]?.let { (sfondo, altro) ->
             fun segna() {
-                sfondo.tag = v.col.scuro && if (originale != null) dentro?.str("html") != null else html != null && !soloTesto; sfondo.visibility = if (sfondo.tag == true) View.VISIBLE else View.GONE
-                sfondo.setImageResource(if (chiara) R.drawable.i_luna else R.drawable.i_sole); (if (chiara) tr("Messaggio su sfondo scuro") else tr("Messaggio su sfondo bianco")).let { sfondo.contentDescription = it; sfondo.tooltipText = it }
+                val bianco = v.col.scuro == chiara
+                sfondo.tag = if (originale != null) v.col.scuro && dentro?.str("html") != null else html != null && !soloTesto; sfondo.visibility = if (sfondo.tag == true) View.VISIBLE else View.GONE
+                sfondo.setImageResource(if (bianco) R.drawable.i_luna else R.drawable.i_sole); (if (bianco) tr("Messaggio su sfondo scuro") else tr("Messaggio su sfondo bianco")).let { sfondo.contentDescription = it; sfondo.tooltipText = it }
             }
-            sfondo.setOnClickListener { chiara = !chiara; segna(); mostra(); tinge(chiara) }
+            sfondo.setOnClickListener { chiara = !chiara; pagina?.let { posto.removeView(it); it.destroy() }; pagina = null; segna(); mostra(); tinge(chiara) }
             altro.tag = true; altro.visibility = View.VISIBLE
             fun voce(nome: String, solo: Boolean) = Voce(nome, if (soloTesto == solo) R.drawable.i_fatto else 0) { soloTesto = solo; segna(); mostra() }
             altro.setOnClickListener { scegli(null, (if (html != null && testo != null && apriBusta) listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true)) else emptyList()) +
@@ -304,15 +330,23 @@ class Lettura : Schermata() {
         }
     }
     /** Un allegato: toccandolo si scarica, o si legge se è un messaggio, una fattura o un PDF. Messaggi e fatture hanno anche il loro pulsante, come sul web. `via` e `dentro`: come arrivarci. */
+    private fun protetto(q: Rif, nomi: List<String>, azione: () -> Unit) {
+        val c = controlli[q]
+        if (c?.inCorso == true && c.esito == null) { avviso(tr("Controllo allegati, mittente e collegamenti…")); return }
+        val b = c?.esito?.optJSONArray("blocked")
+        val presi = bloccati(nomi, if (b == null) emptyList() else (0 until b.length()).map { b.optString(it) })
+        if (presi.isEmpty()) azione() else chiedi(tr("Allegato pericoloso"), tr("L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.", presi.joinToString(", ")), tr("Scarica lo stesso"), rosso = true, fai = azione)
+    }
+
     private fun allegato(q: Rif, x: JSONObject, via: String, dentro: List<Int>): View {
         val nome = x.optString("filename"); val fattura = x.optBoolean("invoice"); val interno = (eEml(x) || fattura) && dentro.size < 5; val pdf = LettorePdf.ePdf(x); val leggibile = interno || pdf; val prendi = { scarica(q, x, strada(via, dentro)) }
         val sfoglia = { startActivity(Intent(this, LettorePdf::class.java).putExtra("nome", nome).putExtra("dove", "${q.chiesta}&${strada(via, dentro)}")) }
         val tocco = { if (pdf) sfoglia() else if (interno) leggi(q, nome, via, dentro) else prendi() }
-        val giu = if (leggibile) v.icona(R.drawable.i_scarica, tr("Scarica {0}", nome), v.col.tenue, misura = 42, dentro = 17) { prendi() } else v.figura(R.drawable.i_scarica, v.col.tenue, 17)
+        val giu = if (leggibile) v.icona(R.drawable.i_scarica, tr("Scarica {0}", nome), v.col.tenue, misura = 42, dentro = 17) { protetto(q, listOf(nome)) { prendi() } } else v.figura(R.drawable.i_scarica, v.col.tenue, 17)
         val riga = v.fila(v.figura(if (fattura) R.drawable.i_fattura else if (pdf) R.drawable.i_pdf else if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, giu)
-            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { tocco() } }
+            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { protetto(q, listOf(nome)) { tocco() } } }
         if (!interno) return riga
-        return v.colonna(0, riga, v.bottone(if (fattura) tr("Leggi fattura") else tr("Leggi"), false, if (fattura) R.drawable.i_fattura else R.drawable.i_letto, alto = 42) { leggi(q, nome, via, dentro) }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = v.dp(10) } }).apply { layoutParams = posto() }
+        return v.colonna(0, riga, v.bottone(if (fattura) tr("Leggi fattura") else tr("Leggi"), false, if (fattura) R.drawable.i_fattura else R.drawable.i_letto, alto = 42) { protetto(q, listOf(nome)) { leggi(q, nome, via, dentro) } }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = v.dp(10) } }).apply { layoutParams = posto() }
     }
     private fun strada(via: String, dentro: List<Int>) = via + if (dentro.isEmpty()) "" else "&inside=" + dentro.joinToString(".")
     private fun leggi(q: Rif, nome: String, via: String, dentro: List<Int>) {
@@ -399,7 +433,8 @@ class Lettura : Schermata() {
     private fun tutti(q: Rif, oggetto: String, l: List<Pair<JSONObject, String>>): View {
         val c = applicationContext; var lavora = false; val scritta = tr("Scarica tutti ({0})", l.size); lateinit var b: TextView
         b = v.bottone(scritta, false, R.drawable.i_cartella, alto = 42) {
-            if (lavora) return@bottone
+            protetto(q, l.map { it.first.optString("filename") }) {
+            if (lavora) return@protetto
             lavora = true
             fun conta(n: Int) { b.text = tr("Scarico {0} di {1}…", n, l.size) }
             conta(1); val cartella = Scaricati.sicuro(oggetto).ifEmpty { tr("Allegati") }
@@ -412,6 +447,7 @@ class Lettura : Schermata() {
                     }
                 } catch (e: Exception) { fatti.forEach { Scaricati.butta(c, it) }; dove.genitore?.let { Scaricati.butta(c, it) }; throw e }
             }, { e -> lavora = false; b.text = scritta; avviso(tr("{0} non scaricato: {1}", cartella, Api.spiega(this, e))) }) { lavora = false; b.text = scritta; avviso(tr("Salvati nella cartella {0}", cartella)) }
+            }
         }
         return b.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = v.dp(10) } }
     }
@@ -430,6 +466,7 @@ class Lettura : Schermata() {
     private fun rispondi(modo: String) { val m = riga?.filo?.last() ?: return; startActivity(Intent(this, Scrivi::class.java).putExtra("modo", modo).putExtra("a", m.rif.json().toString())) }
 
     internal companion object {
+
         /** Put on a message read from the phone. */
         private const val SALVATO = "salvato"
         /** Folders with what we wrote. */
@@ -438,10 +475,10 @@ class Lettura : Schermata() {
         fun aperture(s: Schermata, r: JSONObject, tanti: Boolean): String {
             val n = r.optInt("opens"); val prima = r.str("first"); val ultima = r.str("last")
             if (n > 0 && prima != null) {
-                val quando = Quando.intera(s, istante(prima)); val t = if (tanti) s.tr("Aperto da almeno un destinatario: {0}", quando) else s.tr("Aperto: {0}", quando)
+                val quando = Quando.intera(s, istante(prima)); val t = if (tanti) s.tr("Probabilmente letto da almeno un destinatario: {0}", quando) else s.tr("Probabilmente letto: {0}", quando)
                 return if (n > 1 && ultima != null) t + " · " + s.tr("{0} volte, l'ultima {1}", n, Quando.intera(s, istante(ultima))) else t
             }
-            return if (r.optBoolean("auto")) s.tr("Forse aperto: il programma del destinatario scarica le immagini da solo, quindi non si può dire.") else s.tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
+            return if (r.optBoolean("auto")) s.tr("Scaricato in automatico da un programma: forse non è stato letto.") else s.tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
         }
     }
 }

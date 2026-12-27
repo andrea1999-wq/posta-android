@@ -63,6 +63,7 @@ private fun pacchetto() {
     ok(va("https://api.github.com/repos/a/b") && !va("http://api.github.com/x") && !va("https://github.com/a/b") && !va("https://api.github.com.evil.example/") && !va("https://x@api.github.com/") && !va("https://api.github.com:444/"), "il token va solo a GitHub")
 }
 private fun conversazioni() {
+    ok(bloccati(listOf("a.pdf","b.doc"),listOf("b.doc")) == listOf("b.doc") && bloccati(listOf("a.pdf"), emptyList()).isEmpty(), "allegati bloccati")
     fun m(uid: Long, id: String?, oggetto: String, cartella: String = "INBOX", casella: String = "a", risponde: String? = null, citati: List<String> = emptyList(), da: String = "anna@example.com", nome: String = "", letto: Boolean = true) =
         Messaggio(Rif(casella, cartella, uid, "1"), id, risponde, citati, oggetto, listOf(Persona(nome, da)), emptyList(), uid * 1000, "", letto, false, false, false, "notification")
     ok(Conversazioni.oggettoBase("Re: [lista] AW:  Ciao   Mondo ") == "ciao mondo", "oggetto")

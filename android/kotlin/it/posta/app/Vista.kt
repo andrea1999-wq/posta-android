@@ -14,8 +14,8 @@ import android.widget.*
 import kotlin.math.roundToInt
 
 /** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
-internal class Colori(c: Context) {
-    private val tema = Dati.di(c).getString("tema", null)
+internal class Colori(c: Context, notte: Boolean = false) {
+    private val tema = if (notte) "dark" else Dati.di(c).getString("tema", null)
     private val suo = Temi.TUTTI[tema]?.colori ?: emptyMap()
     val scuro = Temi.notte(tema) ?: (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
     private fun due(nome: String, chiaro: Long, buio: Long) = (suo[nome] ?: if (scuro) buio else chiaro).toInt()
@@ -291,7 +291,7 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
         val r = width / 2f; val b = foto
         p.shader = null
         if (scelto) { p.color = v.col.pieno; k.drawCircle(r, r, r, p); val d = v.c.getDrawable(R.drawable.i_fatto)!!.mutate(); d.setTint(Color.WHITE); val m = (width * .28f).toInt(); d.setBounds(m, m, width - m, width - m); d.draw(k); return }
-        if (b != null) { p.color = Color.WHITE; p.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { val z = width.toFloat() / minOf(b.width, b.height); setScale(z, z); postTranslate((width - b.width * z) / 2, (width - b.height * z) / 2) }) }; k.drawCircle(r, r, r, p); return }
+        if (b != null) { p.color = Color.WHITE; k.drawCircle(r, r, r, p); p.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { val z = width.toFloat() / minOf(b.width, b.height); setScale(z, z); postTranslate((width - b.width * z) / 2, (width - b.height * z) / 2) }) }; k.drawCircle(r, r, r, p); return }
         p.color = colore; k.drawCircle(r, r, r, p)
         p.color = Color.WHITE; p.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0x47FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP); k.drawCircle(r, r, r, p)
         k.drawText(lettere, r, r - (t.ascent() + t.descent()) / 2, t)

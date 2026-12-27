@@ -46,6 +46,9 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
     }
 
     companion object {
+        fun notte(c: Context): Context = android.view.ContextThemeWrapper(c, R.style.Tema).apply {
+            applyOverrideConfiguration(android.content.res.Configuration().apply { uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES })
+        }
         /** Senza la riga che annuncia il pixel di lettura. */
         fun senzaAvviso(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
@@ -53,7 +56,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori, titolo: String? = null, testata: String = ""): String {
             val semplice = scura && !impaginato; val adatta = if (scura && impaginato) Scuro(foglio, col.testo) else null
             // Non `anywhere`: una tabella stretta metterebbe una lettera per riga. Ciò che può spezzarsi ovunque lo segna il server.
-            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}" +
+            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:break-word}th,td{overflow-wrap:break-word}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}" +
                 // Prima dello stile del messaggio: se porta il suo sfondo e il colore delle sue scritte, valgono tutti e due.
                 (if (adatta != null) "html{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}a{color:${tinta(col.accento)}}" +
