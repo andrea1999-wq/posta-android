@@ -129,7 +129,7 @@ abstract class Schermata : Activity() {
     internal fun uscito() { Posta.dimentica(); startActivity(android.content.Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (this !is MainActivity) finish() }
 
     /** Una riga in basso, con un eventuale pulsante. */
-    internal fun avviso(testo: String, pulsante: String? = null, /** A second button, before the main one. */ altro: Pair<String, (Schermata) -> Unit>? = null, /** When the message leaves (uptime): it counts down in place of `testo`, and stays until then. */ parte: Long = 0, premuto: (Schermata) -> Unit = {}) {
+    internal fun avviso(testo: String, pulsante: String? = null, /** A second button, before the main one. */ altro: Pair<String, (Schermata) -> Unit>? = null, /** When the message leaves (uptime): it counts down, with `testo` after, and stays until then. */ parte: Long = 0, premuto: (Schermata) -> Unit = {}) {
         barretta?.let(radice::removeView)
         val scritta = v.testo(testo, 14.5, colore = Color.WHITE)
         val f = v.fila(scritta.apply { layoutParams = posto(0, peso = 1f); accessibilityLiveRegion = if (parte > 0) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE })
@@ -140,7 +140,7 @@ abstract class Schermata : Activity() {
         radice.addView(f, FrameLayout.LayoutParams(PIENO, GIUSTO, Gravity.BOTTOM).apply { v.dp(14).let { setMargins(it, it, it, bordi[3] + v.dp(spazioAvvisi)) } })
         copri()
         if (parte <= 0) { FILO.postDelayed(::via, if (pulsante != null) 7000 else 4500); return }
-        fun conta() { if (barretta !== f || isDestroyed) return; val manca = parte - android.os.SystemClock.elapsedRealtime(); if (manca <= 0) { via(); return }; val dire = Attesa.partenza(manca) { t, x -> tr(t, x) }; if (scritta.text.toString() != dire) scritta.text = dire; FILO.postDelayed(::conta, 250) }
+        fun conta() { if (barretta !== f || isDestroyed) return; val manca = parte - android.os.SystemClock.elapsedRealtime(); if (manca <= 0) { via(); return }; val dire = Peso.unisci(Attesa.partenza(manca) { t, x -> tr(t, x) }, testo); if (scritta.text.toString() != dire) scritta.text = dire; FILO.postDelayed(::conta, 250) }
         conta()
     }
     internal fun chiedi(titolo: String, testo: String, si: String, rosso: Boolean = false, fai: () -> Unit) {

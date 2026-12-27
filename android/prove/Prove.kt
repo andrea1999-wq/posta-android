@@ -123,6 +123,16 @@ private fun tinte(util: String?) {
 private fun accessi() {
     ok(Avvisi.messaggio("/?open=a-1.7.42")?.let { it.casella == "a-1" && it.cartella == "INBOX" && it.validita == "7" && it.uid == 42L } == true, "messaggio dell'avviso")
     for (x in listOf("/", "/?settings=sicurezza", "/?outbox=1", "/?open=a.7", "/?open=a.7.x", "https://x/?open=a.7.4")) ok(Avvisi.messaggio(x) == null, "avviso senza messaggio: $x")
+    ok(Allegati.eMessaggio("Inoltro.EML", "") && Allegati.eMessaggio("x", "message/rfc822") && !Allegati.eMessaggio("conto.pdf", "application/pdf"), "allegati che sono messaggi")
+    ok(Peso.entrano(listOf(6, 6, 1, -1), 12, 20) == listOf(true, false, true, true) && Peso.entrano(listOf(30, 4), 0, 25) == listOf(false, true) && Peso.entrano(listOf(900), 0, -1) == listOf(true), "peso degli allegati")
+    ok((0..2).map { n -> Peso.unisci("Parte", Peso.conAllegati(n, 1048576) { t, x -> x.foldIndexed(t) { i, s, y -> s.replace("{$i}", y.toString()) }.replace(",", ".") }) } == listOf("Parte", "Parte · con 1 allegato (1.0 MB)", "Parte · con 2 allegati (1.0 MB)"), "partenza con allegati")
+    // Recipients: commas in names don't divide, and each row stands by itself.
+    val scritti = "\"Rossi, Anna\" <anna@example.com>, bruno@example.com; Carla"
+    ok(Indirizzi.finiti(scritti).map { scritti.substring(it.first, it.last).trim() } == listOf("\"Rossi, Anna\" <anna@example.com>", "bruno@example.com"), "destinatari finiti")
+    Indirizzi.leggi("\"Rossi, Anna\" <anna@example.com>").let { ok(it.nome == "Rossi, Anna" && it.indirizzo == "anna@example.com" && Indirizzi.valido(it.indirizzo) && !Indirizzi.valido("bruno"), "destinatario letto") }
+    ok(Indirizzi.righe(listOf(Persona("Anna", "anna@example.com")), emptyList(), listOf(Persona("", "b@example.com"), Persona("", "c@example.com")), listOf(Persona("", "d@example.com"))) { it } == listOf("Da" to listOf("Anna <anna@example.com>"), "A" to listOf("(nascosti)"), "Cc" to listOf("b@example.com", "c@example.com"), "Ccn" to listOf("d@example.com")), "A, Cc e Ccn divisi")
+    ok(Stampa.nome("Re: conto 3/2026 \"finale\"?") == "Re conto 3 2026 finale" && Stampa.nome(" ") == "Posta", "nome del PDF")
+    Stampa.testa("Conto <b>", listOf("Da:" to "Anna & C. <anna@example.com>")).let { ok("Conto &lt;b&gt;" in it && "Anna &amp; C. &lt;anna@example.com&gt;" in it && "Cc:" !in it, "testa della stampa") }
     fun parte(ms: Long) = Attesa.partenza(ms) { t, x -> t.replace("{0}", x.toString()) }
     ok(parte(14_200) == "Parte fra 15 secondi" && parte(600) == "Parte fra 1 secondo" && parte(125_000) == "Parte fra 2:05 minuti", "conto alla rovescia dell'invio")
     // The menu pulled in with the finger: sideways only, in the right direction, and a flick is enough.

@@ -24,7 +24,7 @@ Una richiesta nuova al server deve reggere anche un server più vecchio, che ris
 
 ## Prendere le novità dalla madre
 
-`git fetch madre && git merge madre/main`. Nei conflitti restano le nostre scelte: menu a sinistra senza barra in basso, elenco piatto, temi, domanda sul pixel a ogni invio, icona dei pixel in arrivo. `.github/workflows/versione.yml` della madre qui non serve: c'è `app.yml`.
+`git fetch madre && git merge madre/main`. Nei conflitti restano le nostre scelte: menu a sinistra senza barra in basso, elenco piatto, temi, domanda sul pixel a ogni invio o occhio in fondo a chi scrive (`askTracking`), icona dei pixel in arrivo. `.github/workflows/versione.yml` della madre qui non serve: c'è `app.yml`.
 
 ## Compilare e provare
 
@@ -34,9 +34,13 @@ Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto Git
 - A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `vinciraia99/posta-webui` quando cambiano le API.
 - Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
 
+## Release
+
+A ogni APK consegnato si crea la release `v<versione>` in questa repo, con dentro l'APK firmato dell'artefatto `apk` (`gh release create`). La release `strumenti` è un'altra cosa e resta.
+
 ## Che cosa segue la pagina web dal 26/12/2026
 
-Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, spam, cestino, contrassegnate); regole che contrassegnano (`Contrassegni.kt`); pixel inviati (`Tracciate.kt`); accessi di Google e Microsoft (`Accessi.kt`); 24 colori con suggerimento (`Tinte.kt`); controllo automatico dei messaggi con lo scudo colorato (`Lettura.kt`); dimensione del testo (`Dati.dimensione`). Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Prove.kt` servizi e colori con il sito.
+Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, spam, cestino, contrassegnate); regole che contrassegnano (`Contrassegni.kt`); pixel inviati (`Tracciate.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Destinatari.kt`); peso degli allegati controllato (`Peso.kt`); accessi di Google e Microsoft (`Accessi.kt`); 24 colori con suggerimento (`Tinte.kt`); controllo automatico dei messaggi con lo scudo colorato (`Lettura.kt`); allegati e lettore degli `.eml` (`Allegati.kt`, i PDF si scaricano come prima); stampa e PDF (`Stampa.kt`); "Invia ora" con conto alla rovescia (`Attesa.kt`); menu che si apre dal bordo sinistro (`Cassetto.kt`, solo nell'app); dimensione del testo (`Dati.dimensione`). Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Prove.kt` servizi e colori con il sito.
 
 ## Regole
 

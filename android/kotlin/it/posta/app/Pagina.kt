@@ -13,6 +13,8 @@ import android.webkit.*
  */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
 internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
+    /** Called once what `mostra` was given is laid out. */
+    var pronta: (() -> Unit)? = null
     init {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
@@ -23,6 +25,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         }
         isVerticalScrollBarEnabled = false
         webViewClient = object : WebViewClient() {
+            override fun onPageFinished(w: WebView, u: String?) { pronta?.invoke() }
             override fun shouldOverrideUrlLoading(w: WebView, r: WebResourceRequest): Boolean { if (r.hasGesture()) collegamento(r.url); return true }
             override fun shouldInterceptRequest(w: WebView, r: WebResourceRequest): WebResourceResponse? = if (r.url.scheme == "data" || r.url.scheme == "about") null else WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
             override fun onRenderProcessGone(w: WebView, d: RenderProcessGoneDetail): Boolean { (w.parent as? android.view.ViewGroup)?.removeView(w); w.destroy(); return true }

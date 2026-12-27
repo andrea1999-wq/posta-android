@@ -13,9 +13,16 @@ import org.json.*
 
 /** Un messaggio da scrivere: nuovo, risposta, inoltro o bozza ripresa. */
 class Scrivi : Schermata() {
-    private lateinit var da: TextView; private lateinit var a: MultiAutoCompleteTextView; private lateinit var cc: MultiAutoCompleteTextView; private lateinit var ccn: MultiAutoCompleteTextView
+    private lateinit var da: TextView; private lateinit var a: CampoIndirizzi; private lateinit var cc: CampoIndirizzi; private lateinit var ccn: CampoIndirizzi
     private lateinit var oggetto: EditText; private lateinit var testo: Editore; private lateinit var allegati: LinearLayout; private lateinit var altri: LinearLayout; private lateinit var piu: TextView; private lateinit var citazione: Leva
-    private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView
+    private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView; private lateinit var occhio: ImageButton
+    /** The reading pixel chosen with the button: 0 none, 1 hidden, 2 with a notice. Always none at the start. */
+    private var pixel = 0
+    /** Bytes the attachments can weigh in all with each mailbox, once known. An older server doesn't say it. */
+    private val limiti = HashMap<String, Long>()
+    private fun limite() = if (caselle.isEmpty()) -1 else limiti[casella().id] ?: -1
+    private fun peso() = vecchi.sumOf { maxOf(0L, it.optLong("size", 0)) } + nuovi.sumOf { maxOf(0L, it.misura) }
+    private fun chiediLimite() { val c = casella().id; if (c !in limiti) fai({ Api.ogg(this, "GET", "/api/send-limit?accountId=" + Api.q(c)) }, { }) { limiti[c] = it.optLong("files", -1); disegnaAllegati() } }
     private var scelta = 0
     override val spazioAvvisi get() = 74
     private var caselle: List<Casella> = emptyList()
@@ -48,7 +55,8 @@ class Scrivi : Schermata() {
         manda = v.bottone(tr("Invia"), icona = R.drawable.i_invia, alto = 44) { invia(null) }.apply { background = v.tocco(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         orologio = v.icona(R.drawable.i_calendario_ora, tr("Programma l'invio"), android.graphics.Color.WHITE, misura = 44, dentro = 18) { nascondiTastiera(); Azioni.quando(this, tr("Invia")) { invia(it) } }.apply { background = v.tocco(meta(false)); layoutParams = posto(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         salva = v.bottone(tr("Salva bozza"), false, alto = 44) { salvaBozza(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(7) } }
-        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
+        occhio = v.icona(R.drawable.i_occhio_no, tr("Pixel di lettura: spento"), misura = 44, dentro = 19) { nascondiTastiera(); domandaPixel(tr("No, senza pixel"), R.drawable.i_occhio_no) { pixel = it; segnaPixel() } }.apply { visibility = View.GONE }
+        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, occhio, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
         mostra(v.colonna(0, testa, ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) })
         accendi(false)
         aScrivere = true
@@ -81,11 +89,10 @@ class Scrivi : Schermata() {
         }); f.apri()
     }
     private fun nomeCasella(c: Casella) = c.dati.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
-    private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma() } }) }
+    private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma(); disegnaAllegati(); chiediLimite() } }) }
     private fun nudo(tipo: Int) = EditText(this).apply { inputType = tipo; background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
-    private fun indirizzi() = MultiAutoCompleteTextView(this).apply {
+    private fun indirizzi() = CampoIndirizzi(v, this).apply {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.testo); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        setTokenizer(MultiAutoCompleteTextView.CommaTokenizer())
         setAdapter(object : ArrayAdapter<String>(context, android.R.layout.simple_list_item_1) {
             override fun getFilter() = object : Filter() {
                 override fun performFiltering(s: CharSequence?): FilterResults { val l = if (s.isNullOrBlank()) emptyList() else try { Api.lista(this@Scrivi, "/api/recipients?q=" + Api.q(s.trim())).map { Persona(it).intero } } catch (e: Exception) { emptyList() }; return FilterResults().apply { values = l; count = l.size } }
@@ -109,9 +116,12 @@ class Scrivi : Schermata() {
             val quale = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Posta.dove.casella
             scelta = maxOf(0, c.indexOfFirst { it.id == quale }); da.text = nomeCasella(casella())
             when { ripresa != null -> { salvataggio = ripresa; riprendi(d!!) }; vecchia != null -> daBozza(d!!); verso != null -> rispondi(modo!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::daIndirizzo); metti(testo.text.toString()) } }
+            for (x in listOf(a, cc, ccn)) x.chiudi()
+            occhio.visibility = if (chiedePixel()) View.GONE else View.VISIBLE
             citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { altri.visibility = View.VISIBLE; piu.visibility = View.GONE }
             disegnaAllegati()
+            chiediLimite()
             pronto = true; accendi(true); prima = impronta()
             if (a.text.isEmpty()) a.requestFocus() else { testo.requestFocus(); testo.setSelection(0) }
         }
@@ -183,13 +193,19 @@ class Scrivi : Schermata() {
     @Deprecated("") override fun onActivityResult(n: Int, esito: Int, i: Intent?) {
         if (n != 1 || esito != RESULT_OK || i == null) return
         val l = i.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(i.data)
+        val scelti = ArrayList<Nuovo>()
         // Solo documenti scelti dall'utente: mai file interni dell'app.
         for (u in l) if (u.scheme == "content" && u.authority != packageName) {
             var nome = "allegato"; var misura = -1L
             try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) { nome = it.getString(0) ?: nome; misura = if (it.isNull(1)) -1 else it.getLong(1) } } } catch (e: RuntimeException) { }
-            nuovi += Nuovo(u, nome, contentResolver.getType(u) ?: "application/octet-stream", misura)
+            scelti += Nuovo(u, nome, contentResolver.getType(u) ?: "application/octet-stream", misura)
         }
+        val max = limite(); val bene = Peso.entrano(scelti.map { it.misura }, peso(), max); val fuori = scelti.filterIndexed { n, _ -> !bene[n] }
+        nuovi += scelti.filterIndexed { n, _ -> bene[n] }
         disegnaAllegati()
+        val enorme = fuori.find { it.misura > max }
+        if (enorme != null) avviso(tr("“{0}” pesa {1}: con questa casella gli allegati possono pesare al massimo {2} in tutto.", enorme.nome, Peso.mega(enorme.misura), Peso.mega(max)))
+        else if (fuori.isNotEmpty()) avviso(tr("Non c’è più posto per {0}: con questa casella gli allegati possono pesare al massimo {1} in tutto.", fuori.joinToString(", ") { "“${it.nome}”" }, Peso.mega(max)))
     }
     private fun disegnaAllegati() {
         allegati.removeAllViews()
@@ -197,6 +213,7 @@ class Scrivi : Schermata() {
             .apply { background = v.tondo(v.col.superficie2, 16); setPadding(v.dp(14), 0, v.dp(4), 0); minimumHeight = v.dp(48); layoutParams = posto(sopra = v.dp(8)) })
         for (x in vecchi.toList()) uno(x.optString("filename"), x.optLong("size", -1)) { vecchi -= x }
         for (x in nuovi.toList()) uno(x.nome, x.misura) { nuovi -= x }
+        val max = limite(); if (max >= 0 && allegati.childCount > 0) allegati.addView(v.testo(tr("{0} su {1} al massimo", Peso.mega(peso()), Peso.mega(max)), 12.5, colore = if (peso() > max) v.col.pericolo else v.col.tenue).apply { setPadding(v.dp(14), v.dp(8), 0, 0) })
     }
 
     // ---- salvare e spedire --------------------------------------------------------------------------
@@ -228,30 +245,42 @@ class Scrivi : Schermata() {
     private fun invia(quando: Long?) {
         if (!pronto || inviando) return
         if (listOf(a, cc, ccn).all { pulito(it).isEmpty() }) { avviso(tr("Aggiungi almeno un destinatario")); return }
+        // With another mailbox chosen, what was fine before may be too much.
+        limite().let { if (it >= 0 && peso() > it) { avviso(tr("Gli allegati pesano {0}: con questa casella possono pesare al massimo {1} in tutto.", Peso.mega(peso()), Peso.mega(it))); return } }
         val via = { traccia: Boolean, avvisa: Boolean ->
-            inviando = true; accendi(false); nascondiTastiera(); avviso(tr("Invio…"))
+            inviando = true; accendi(false); nascondiTastiera()
+            val file = Peso.conAllegati(vecchi.size + nuovi.size, peso()) { t, x -> tr(t, *x) }
+            avviso(if (file.isEmpty()) tr("Invio…") else tr("Invio…") + " " + file)
             val c = carico(true, quando).put("track", traccia).put("trackNotice", avvisa)
             fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
                 aScrivere = false; pronto = false
                 // First it closes: a notice shown here would go away with this screen, together with its buttons.
                 finish()
                 val coda = r.optJSONObject("queued")
-                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla"),
+                if (coda != null) dillo(if (coda.optBoolean("scheduled")) Peso.unisci(tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))), file) else file, tr("Annulla"),
                     // A message with a time chosen has its own page for leaving earlier.
                     if (coda.optBoolean("scheduled")) null else tr("Invia ora") to { s: Schermata -> s.fai({ Api.testo(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/send-now", tempo = 60_000) }) { novita(); s.avviso(s.tr("Invio…")) } },
                     // Never more than the chosen wait, even if the phone's clock is behind.
                     if (coda.optBoolean("scheduled")) 0 else android.os.SystemClock.elapsedRealtime() + (istante(coda.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, maxOf(1, Posta.preferenze.optInt("undoSendSeconds", 10)) * 1000L)) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString())) } ?: s.avviso(s.tr("Invio annullato")) } }
-                else dillo(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"))
+                else dillo(Peso.unisci(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"), file))
                 novita()
             }
         }
-        // Si chiede ogni volta, e senza risposta non parte niente.
-        val domanda = { nascondiTastiera(); scegli(tr("Vuoi sapere se viene aperto?"), listOf(
-            Voce(tr("No, invia e basta"), R.drawable.i_invia, nota = tr("Nessun tracciamento.")) { via(false, false) },
-            Voce(tr("Sì, nascosto"), R.drawable.i_occhio_no, nota = tr("Chi riceve non viene avvisato, ma può scoprirlo.")) { via(true, false) },
-            Voce(tr("Sì, con un avviso"), R.drawable.i_occhio, nota = tr("Una riga in fondo al messaggio lo dice a chi riceve.")) { via(true, true) }),
-            tr("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve.")) }
+        // Asked every time, if so chosen in the settings: without an answer nothing leaves.
+        val domanda = { if (chiedePixel()) { nascondiTastiera(); domandaPixel(tr("No, invia e basta"), R.drawable.i_invia) { via(it > 0, it == 2) } } else via(pixel > 0, pixel == 2) }
         if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso"), fai = domanda) else domanda()
+    }
+    /** An older server doesn't have the choice: it's asked, as before. */
+    private fun chiedePixel() = Posta.preferenze.optBoolean("askTracking", true)
+    private fun domandaPixel(no: String, icona: Int, poi: (Int) -> Unit) = scegli(tr("Vuoi sapere se viene aperto?"), listOf(
+        Voce(no, icona, nota = tr("Nessun tracciamento.")) { poi(0) },
+        Voce(tr("Sì, nascosto"), R.drawable.i_occhio_no, nota = tr("Chi riceve non viene avvisato, ma può scoprirlo.")) { poi(1) },
+        Voce(tr("Sì, con un avviso"), R.drawable.i_occhio, nota = tr("Una riga in fondo al messaggio lo dice a chi riceve.")) { poi(2) }),
+        tr("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve."))
+    private fun segnaPixel() {
+        occhio.setImageResource(if (pixel == 0) R.drawable.i_occhio_no else R.drawable.i_occhio)
+        occhio.imageTintList = android.content.res.ColorStateList.valueOf(if (pixel == 0) v.col.testo2 else v.col.accento)
+        occhio.contentDescription = tr(when (pixel) { 0 -> "Pixel di lettura: spento"; 1 -> "Pixel di lettura: acceso, nascosto"; else -> "Pixel di lettura: acceso, con avviso" })
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
     private fun salvaBozza(esci: Boolean) {
