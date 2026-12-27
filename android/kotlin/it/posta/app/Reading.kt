@@ -100,7 +100,7 @@ class Reading : Screen() {
         val short = v.caption(m.preview, 14, hue = v.col.muted, rows = 1)
         val below = v.caption(tr("a {0}", m.a.joinToString(", ") { if (Mail.own(it.address)) tr("io") else it.viewOf }.ifEmpty { tr("(nascosti)") }), 13.5, hue = v.col.muted, rows = 1).apply { layoutParams = LinearLayout.LayoutParams(-2, -2); compoundDrawablePadding = v.dp(4); gravity = android.view.Gravity.CENTER_VERTICAL }
         /** The arrow says that behind the names there are the addresses. */
-        fun arrow(up: Boolean) = below.setCompoundDrawablesRelative(null, null, (if (up) android.graphics.drawable.RotateDrawable().apply { drawable = getDrawable(R.drawable.i_down)!!.mutate(); fromDegrees = 180f; toDegrees = 180f } else getDrawable(R.drawable.i_down)!!.mutate()).apply { setTint(v.col.muted); setBounds(0, 0, v.dp(15), v.dp(15)) }, null)
+        fun arrow(up: Boolean) = below.setCompoundDrawablesRelative(null, null, (if (up) android.graphics.drawable.RotateDrawable().apply { drawable = getDrawable(R.drawable.i_down)!!.mutate(); fromDegrees = 180f; toDegrees = 180f; level = 1 } else getDrawable(R.drawable.i_down)!!.mutate()).apply { setTint(v.col.muted); setBounds(0, 0, v.dp(15), v.dp(15)) }, null)
         arrow(false)
         val lightMode = v.caption(label, 16.5, true, rows = 1)
         val shield = v.glyph(R.drawable.i_shield_empty, tr("Controlla se ci sono virus o truffe"), v.col.text2, v.col.veil, 40, 19) { checks[m.mailRef]?.let { if (it.shown) hideAway(it) else inspect(m.mailRef, true) } }
