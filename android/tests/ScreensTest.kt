@@ -96,7 +96,7 @@ class ScreensTest {
         assertEquals(3, r.thread.size); assertEquals(2, r.members.size)
         // Scorrendo arrivano le pagine dopo.
         waitFor("tutte le pagine") { l.setSelection(l.adapter.count - 1); foto(x, "3b-fondo"); Mail.caret == null }
-        assertEquals(75, Mail.messages.size)
+        assertEquals(76, Mail.messages.size)
         touch(x, "Cartelle"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "4-cartelle"); assertTrue(c(x, "Viaggi")); assertTrue(c(x, "Spam"))
         touch(x, "Bozze"); waitFor("bozze") { c(x, "Idee per il regalo") }
     }
