@@ -37,13 +37,17 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         val semplice = col.scuro && !impaginato && !chiara
         val foglio = if (col.scuro && (chiara || impaginato && Build.VERSION.SDK_INT < 33)) 0xFFFFFFFF.toInt() else col.superficie
         setBackgroundColor(foglio)
-        loadDataWithBaseURL(null, documento(html, css, semplice, impaginato, foglio, col), "text/html", "utf-8", null)
+        // On a light sheet the message must not notice that the phone is dark: it would write in white on white.
+        val chiaro = !col.scuro || chiara || impaginato && Build.VERSION.SDK_INT < 33
+        loadDataWithBaseURL(null, documento(html, if (chiaro) senzaBuio(css) else css, semplice, impaginato, foglio, col), "text/html", "utf-8", null)
     }
 
     companion object {
         /** Senza la riga che annuncia il pixel di lettura. */
         fun senzaAvviso(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
+        private val TEMA = Regex("\\(\\s*prefers-color-scheme\\s*:\\s*(dark|light)\\s*\\)", RegexOption.IGNORE_CASE)
+        fun senzaBuio(css: String) = TEMA.replace(css) { if (it.groupValues[1].equals("dark", true)) "(max-width: 0px)" else "(min-width: 0px)" }
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
         fun documento(html: String, css: String, semplice: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
             val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}" +

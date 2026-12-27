@@ -110,6 +110,7 @@ private fun inviatiEPixel() {
     ok(Posta.almeno("0.22.5", "0.22.5") && Posta.almeno("0.23.0", "0.22.5") && Posta.almeno("1.0", "0.22.5") && listOf("0.22.4", "0.9.9", "", "x").none { Posta.almeno(it, "0.22.5") }, "bozze unite solo con un server che le conosce")
     for ((q, uso) in listOf(Dove.INVIATI to "sent", Dove.SPAM to "junk", Dove.CESTINO to "trash", Dove.BOZZE to "drafts", Dove.STELLE to "flagged")) ok(Dove(null, q).let { it.unica && it.uso == uso } && !Dove("c", q).unica, "di tutte le caselle: $q")
     ok(Dove().run { !unica && uso == "inbox" } && !Dove(null, "\\Altro").unica, "la posta in arrivo di tutte")
+    ok(Pagina.senzaBuio("@media (prefers-color-scheme: dark) { p { color: white } } @media screen and ( Prefers-Color-Scheme:light ) { a { } }") == "@media (max-width: 0px) { p { color: white } } @media screen and (min-width: 0px) { a { } }", "tema scuro della mail su foglio chiaro")
     ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
 }
 /** Mailbox colours: the suggested one is never already taken, and is far from the others. */
