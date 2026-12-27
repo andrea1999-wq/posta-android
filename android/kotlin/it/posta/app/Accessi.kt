@@ -11,18 +11,20 @@ import org.json.*
 /** Google's and Microsoft's sign-ins, set once by the server's manager: as in web/src/components/ServerSignIns.tsx. */
 internal class Accessi(private val s: Impostazioni, private val dove: LinearLayout) {
     private val v = s.v; private val corpo = v.colonna(0)
-    private var tutti: List<JSONObject>? = null; private var fonti: List<JSONObject>? = null; private var errore: String? = null; private var occupato = false
+    private var tutti: List<JSONObject>? = null; private var fonti: List<JSONObject>? = null; /** Drive for big files: ok, off, missing, unknown. */ private var drive: String? = null; private var errore: String? = null; private var occupato = false
     /** What is being typed, and for whom. */
     private var aperto: String? = null; private var chiave = ""; private var segreto = ""
     init {
         dove.addView(corpo); disegna()
-        s.fai({ Api.lista(s, "/api/server/oauth") }, { errore = Api.spiega(s, it); disegna() }) { l -> tutti = l; disegna(); if (l.any { it.optString("provider") == "google" && it.str("clientId") != null }) calendari() }
+        s.fai({ Api.lista(s, "/api/server/oauth") }, { errore = Api.spiega(s, it); disegna() }) { l -> tutti = l; disegna(); if (l.any { it.optString("provider") == "google" && it.str("clientId") != null }) { calendari(); controllaDrive() } }
     }
     private fun calendari() = s.fai({ Api.lista(s, "/api/calendars") }, {}) { fonti = it; disegna() }
+    /** An older server doesn't have it: nothing is said. */
+    private fun controllaDrive(detto: Boolean = false) = s.fai({ Api.ogg(s, "GET", "/api/drives/check").optString("google") }, {}) { drive = it; disegna(); if (detto && it == "off") s.avviso(s.tr("L’API di Google Drive è spenta.")) }
     private fun manda(metodo: String, chi: String, dati: JSONObject? = null) {
         if (occupato) return
         occupato = true; errore = null; s.nascondiTastiera(); disegna()
-        s.fai({ JSONArray(Api.testo(s, metodo, "/api/server/oauth/$chi", dati)).oggetti() to Api.ogg(s, "GET", "/api/me") }, { occupato = false; errore = Api.spiega(s, it); disegna() }) { (l, io) -> occupato = false; Posta.io = io; tutti = l; aperto = null; chiave = ""; segreto = ""; if (chi == "google") calendari(); s.accessiCambiati() }
+        s.fai({ JSONArray(Api.testo(s, metodo, "/api/server/oauth/$chi", dati)).oggetti() to Api.ogg(s, "GET", "/api/me") }, { occupato = false; errore = Api.spiega(s, it); disegna() }) { (l, io) -> occupato = false; Posta.io = io; tutti = l; aperto = null; chiave = ""; segreto = ""; if (chi == "google") { drive = null; calendari(); controllaDrive() }; s.accessiCambiati() }
     }
     private fun disegna() {
         corpo.removeAllViews(); val l = tutti
@@ -33,9 +35,11 @@ internal class Accessi(private val s: Impostazioni, private val dove: LinearLayo
     private fun uno(a: JSONObject): View {
         val chi = a.optString("provider"); val google = chi == "google"; val client = a.str("clientId"); val nome = DalSito.NOMI.getValue(chi); val manca = google && client != null && fonti?.none { it.optString("kind") == "google" } == true
         val c = v.scheda(v.fila(ImageView(s).apply { setImageResource(if (google) R.drawable.i_google else R.drawable.i_microsoft); layoutParams = posto(v.dp(22), v.dp(22)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, v.testo(if (google) s.tr("Google (Gmail e calendari)") else s.tr("Microsoft (Outlook, Hotmail, 365)"), 16, true).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }))
-        val (stato, tinta) = if (manca) s.tr("Acceso, manca il calendario") to v.col.notifica else if (client != null) s.tr("Acceso") to v.col.successo else s.tr("Da configurare") to v.col.notifica
-        c.addView(v.fila(v.figura(if (client != null && !manca) R.drawable.i_fatto else R.drawable.i_attento, tinta, 15), v.testo(stato, 14, true, tinta).apply { setPadding(v.dp(7), 0, 0, 0) }).apply { layoutParams = posto(sopra = v.dp(8)) })
+        val mancaDrive = google && client != null && drive in listOf("off", "missing")
+        val (stato, tinta) = if (manca) s.tr("Acceso, manca il calendario") to v.col.notifica else if (mancaDrive) s.tr("Acceso, manca Google Drive") to v.col.notifica else if (client != null) s.tr("Acceso") to v.col.successo else s.tr("Da configurare") to v.col.notifica
+        c.addView(v.fila(v.figura(if (client != null && !manca && !mancaDrive) R.drawable.i_fatto else R.drawable.i_attento, tinta, 15), v.testo(stato, 14, true, tinta).apply { setPadding(v.dp(7), 0, 0, 0) }).apply { layoutParams = posto(sopra = v.dp(8)) })
         if (manca) c.addView(avvisoCalendari(s, client))
+        if (mancaDrive) c.addView(avvisoDrive(s, client, drive == "off") { if (drive == "off") controllaDrive(true) else Grandi(s).collegaGoogle { controllaDrive() } })
         if (client != null) {
             if (a.optBoolean("fixed")) c.addView(v.spiega(s.tr("Deciso dalla configurazione del server.")))
             else c.addView(v.bottone(s.tr("Spegni"), false, rosso = true, alto = 42) { s.chiedi(s.tr("Spegni"), s.tr("Spegnere l'accesso con {0}? Per riaccenderlo servono di nuovo i dati dell'app.", nome), s.tr("Spegni"), true) { manda("DELETE", chi) } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)); isEnabled = !occupato })
@@ -79,6 +83,7 @@ internal class Accessi(private val s: Impostazioni, private val dove: LinearLayo
         passo(s.tr("In «Client» crea un client di tipo «Applicazione web» con questo URI di reindirizzamento:")); copiare(ritorno)
         passo(s.tr("Scarica subito il file JSON, perché Google mostra il segreto una volta sola, e caricalo qui sotto. Poi cancellalo dal dispositivo."))
         passo(legami(s, s.tr("Per avere anche i calendari apri {0} e {1} e premi «Abilita» in tutte e due: senza, funziona solo la posta."), api("calendar-json", "Google Calendar API", null), api("caldav", "CalDAV API", null)))
+        passo(legami(s, s.tr("Per mandare i file troppo grandi con un link apri {0} e premi «Abilita»."), api("drive", "Google Drive API", null)))
     }
 
     companion object {
@@ -112,6 +117,15 @@ internal class Accessi(private val s: Impostazioni, private val dove: LinearLayo
                 v.spiega(if (p != null) s.tr("Google dice che non hai accesso al progetto: in alto a destra scegli l’account con cui hai preparato l’accesso.") else s.tr("In alto controlla che sia scelto lo stesso progetto in cui hai preparato l’accesso.")),
                 v.spiega(s.tr("Posta dice che un’API è spenta: controlla i primi due passi, aspetta qualche minuto e riprova.")))
             return c.apply { background = v.tondo(v.col.velata(v.col.notifica, .12f), 18); v.dp(14).let { setPadding(it, it, it, it) }; layoutParams = posto(sopra = v.dp(12)) }
+        }
+        /** Google Drive for big files: it stays in sight until its API is on and Drive is connected, then it goes away. */
+        fun avvisoDrive(s: Schermata, client: String?, spenta: Boolean, fai: () -> Unit): View {
+            val v = s.v
+            return v.colonna(0, v.testo(s.tr(if (spenta) "L’API di Google Drive è spenta." else "Manca Google Drive."), 15, true), v.spiega(s.tr("Serve per mandare con un link i file troppo grandi per una mail:")),
+                passo(s, 1, legami(s, s.tr("Apri {0} e premi «Abilita»."), api("drive", "Google Drive API", progetto(client)))),
+                passo(s, 2, s.tr(if (spenta) "Aspetta un paio di minuti, poi premi «Ricontrolla»." else "Aspetta un paio di minuti, poi premi qui sotto, scegli il tuo account e lascia tutte le spunte.")),
+                v.bottone(if (spenta) s.tr("Ricontrolla") else s.tr("Collega {0}", "Google Drive"), false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) })
+                .apply { background = v.tondo(v.col.velata(v.col.notifica, .12f), 18); v.dp(14).let { setPadding(it, it, it, it) }; layoutParams = posto(sopra = v.dp(12)) }
         }
         /** Google warns that the app isn't verified: said before going there. */
         fun avvisoGoogle(s: Schermata): View = s.v.colonna(0, s.v.testo(s.tr("Google dirà che l’app non è verificata o non è sicura: è normale."), 14, true), s.v.spiega(s.tr("L’app l’ha creata chi gestisce questo server e Google non l’ha controllata. Se ti fidi di chi lo gestisce, vai avanti così:")),

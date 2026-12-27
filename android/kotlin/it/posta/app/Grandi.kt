@@ -116,6 +116,8 @@ internal class Grandi(private val s: Schermata) {
         s.fai({ Api.ogg(s, "GET", "/api/drives") }, {}) { disegna(it) }
         return c
     }
+    /** Connecting Google Drive alone, from the sign-ins. */
+    fun collegaGoogle(fatto: () -> Unit) { val f = Foglio(s, s.tr("Collega {0}", "Google Drive")); f.corpo.addView(collega(f, listOf("google"), "") { f.chiudi(); fatto() }); f.apri() }
     private fun collega(f: Foglio, chi: List<String>, email: String, fatto: () -> Unit) = v.colonna(8).apply {
         fun entra(x: String) { removeAllViews(); addView(DalSito(f, x, { JSONObject().put("email", email).put("displayName", "").put("color", "") }, file = true) { fatto() }.vista) }
         if (chi.size == 1) entra(chi[0]) else for (x in chi) addView(v.bottone(s.tr("Collega {0}", DISCHI.getValue(x)), false, if (x == "google") R.drawable.i_google else R.drawable.i_microsoft) { entra(x) })

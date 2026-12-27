@@ -15,7 +15,7 @@ import org.json.JSONObject
 class MainActivity : Schermata() {
     private var lista: Scorrevole? = null
     /** The header, always in sight: folder and view, starred to read, search. Under it, moving with the list, the mailbox. */
-    private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; private lateinit var cercaDove: FrameLayout
+    private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; /** Calendar, or back to every mailbox's inbox when looking elsewhere. */ private lateinit var angolo: ImageButton; private lateinit var cercaDove: FrameLayout
     private lateinit var account: TextView; private lateinit var daLeggere: TextView; private lateinit var tutti: ImageButton; private var cercaAperta = false; private var tinteAperte = false
     private lateinit var vuoto: LinearLayout; private lateinit var vuotoTesto: TextView
     private lateinit var giro: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
@@ -172,7 +172,8 @@ class MainActivity : Schermata() {
         quanteStelle = v.testo("", 10.5, true, Color.WHITE).apply { gravity = Gravity.CENTER; minWidth = v.dp(18); minHeight = v.dp(17); setPadding(v.dp(4), 0, v.dp(4), 0); background = v.tondo(v.col.pieno, 99); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         stelle = FrameLayout(this).apply { visibility = View.GONE; addView(v.icona(R.drawable.i_stella_piena, "", v.col.accento, misura = 46, dentro = 22) { passa(Dove(cartella = Dove.STELLE)) }, FrameLayout.LayoutParams(v.dp(46), v.dp(46))); addView(quanteStelle, FrameLayout.LayoutParams(GIUSTO, GIUSTO, Gravity.TOP or Gravity.END).apply { topMargin = v.dp(2) }) }
         lente = v.icona(R.drawable.i_cerca, tr("Cerca"), misura = 46, dentro = 24) { apriCerca() }
-        testata = v.fila(v.icona(R.drawable.i_menu, tr("Cartelle"), misura = 46, dentro = 25) { apriMenu() }, nome, stelle, lente, v.icona(R.drawable.i_calendario, tr("Calendario"), misura = 46, dentro = 24) { pagina(1) }).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
+        angolo = v.icona(R.drawable.i_calendario, tr("Calendario"), misura = 46, dentro = 24) { if (Posta.dove.arrivoUnico) pagina(1) else passa(Dove()) }
+        testata = v.fila(v.icona(R.drawable.i_menu, tr("Cartelle"), misura = 46, dentro = 25) { apriMenu() }, nome, stelle, lente, angolo).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
         cercaDove = FrameLayout(this).apply { visibility = View.GONE; setPadding(v.dp(14), v.dp(2), v.dp(14), v.dp(8)); addView(cerca, FrameLayout.LayoutParams(PIENO, GIUSTO)) }
         scelta = v.fila().apply { background = v.tondo(v.col.superficie, 99, v.col.bordo); elevation = v.dp(10).toFloat(); isClickable = true; setPadding(v.dp(18), 0, v.dp(6), 0); visibility = View.GONE }
         vuotoTesto = v.testo("", 15.5, colore = v.col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(10)) }
@@ -193,8 +194,10 @@ class MainActivity : Schermata() {
         val d = Posta.dove; val smart = Posta.preferenze.optBoolean("smartInbox")
         fun tutte(poi: () -> Unit) = { if (d.nonLetti) passa(d.copy(nonLetti = false)); poi() }
         fun smart(si: Boolean) { if (smart != si) Preferenze.cambia(this, "smartInbox", si) { disegna() } }
-        scegli(null, listOf(Voce(tr("Elenco semplice"), R.drawable.i_non_letto, !d.nonLetti && !smart, fai = tutte { smart(false) }), Voce(tr("Posta smart"), R.drawable.i_persone, !d.nonLetti && smart, fai = tutte { smart(true) }),
-            Voce(tr("Da leggere"), R.drawable.i_letto, d.nonLetti) { passa(d.copy(nonLetti = !d.nonLetti)) }, Voce(tr("Aggiorna"), R.drawable.i_aggiorna) { leggi(false, fresco = true); cartelle() }))
+        // Smart mail splits people, notifications and newsletters: only the inbox has them mixed.
+        val leggere = listOf(Voce(tr("Da leggere"), R.drawable.i_letto, d.nonLetti) { passa(d.copy(nonLetti = !d.nonLetti)) }, Voce(tr("Aggiorna"), R.drawable.i_aggiorna) { leggi(false, fresco = true); cartelle() })
+        if (d.uso != "inbox") { scegli(null, listOf(Voce(tr("Tutti i messaggi"), R.drawable.i_non_letto, !d.nonLetti, fai = tutte {})) + leggere); return }
+        scegli(null, listOf(Voce(tr("Elenco semplice"), R.drawable.i_non_letto, !d.nonLetti && !smart, fai = tutte { smart(false) }), Voce(tr("Posta smart"), R.drawable.i_persone, !d.nonLetti && smart, fai = tutte { smart(true) })) + leggere)
     }
     private fun apriCerca() {
         val si = !(cercaAperta || Posta.dove.cerca.isNotEmpty()); cercaAperta = si
@@ -287,6 +290,7 @@ class MainActivity : Schermata() {
         // With a single mailbox only the starred ones say something its own folders don't.
         if (Posta.recente && Posta.caselle.isNotEmpty()) unica(if (Posta.stelle > 0) R.drawable.i_stella_piena else R.drawable.i_stella, Dove.STELLE, Posta.stelle, true)
         if (molte) unica(R.drawable.i_invia, Dove.INVIATI)
+        if (molte && Posta.sa225) unica(R.drawable.i_bozze, Dove.BOZZE)
         if (molte && Posta.recente) { unica(R.drawable.i_spam, Dove.SPAM, Posta.caselle.sumOf { it.daLeggere("junk") }); unica(R.drawable.i_elimina, Dove.CESTINO) }
         voce(R.drawable.i_calendario, tr("Calendario"), 0, pagina == 1) { chiudiMenu(); pagina(1) }
         if (Posta.caselle.isNotEmpty()) voce(R.drawable.i_iscrizioni, tr("Iscrizioni"), 0, false) { chiudiMenu(); Iscrizioni(this) { c, chi -> passa(Dove(c, cerca = chi)) } }
@@ -299,9 +303,12 @@ class MainActivity : Schermata() {
             // Con più caselle si vedono prima tutte: le cartelle solo di quella aperta, o di quelle aperte a mano.
             val aperta = apertura[c.id] ?: (!molte || d.casella == c.id)
             nuovo(v.col.riquadro(c.colore), v.col.orlo(c.colore))
-            riquadro.addView(v.fila(v.figura(Loghi.mono(c), v.col.logo(c.colore), 19), v.testo(c.nome.ifBlank { c.email }, 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, v.testo(if (!aperta && c.daLeggere > 0) c.daLeggere.toString() else "", 13.5, true, v.col.testo2),
-                v.icona(if (aperta) R.drawable.i_giu else R.drawable.i_destra, if (aperta) tr("Nascondi le cartelle") else tr("Mostra le cartelle"), dentro = 17) { apertura[c.id] = !aperta; disegnaCartelle() }).apply {
-                setPadding(v.dp(12), 0, v.dp(4), 0); minimumHeight = v.dp(48); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { passa(Dove(c.id)) }; setOnLongClickListener { lette(Dove(c.id))(); true }
+            riquadro.addView(v.fila(v.figura(Loghi.mono(c), v.col.logo(c.colore), 19), v.testo(c.nome.ifBlank { c.email }, 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } }, // The number and the arrow are one wide button, as tall as the row: a finger aiming at the arrow must not open the mailbox.
+                v.fila(v.testo(if (!aperta && c.daLeggere > 0) c.daLeggere.toString() else "", 13.5, true, v.col.testo2), v.figura(if (aperta) R.drawable.i_giu else R.drawable.i_destra, v.col.testo2, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }).apply {
+                    gravity = Gravity.CENTER; setPadding(v.dp(16), 0, v.dp(16), 0); minimumWidth = v.dp(84); minimumHeight = v.dp(52); background = v.tocco(v.tondo(v.col.velo, 99), 99); accessibilityDelegate = Vista.PULSANTE
+                    contentDescription = if (aperta) tr("Nascondi le cartelle") else tr("Mostra le cartelle"); setOnClickListener { apertura[c.id] = !aperta; disegnaCartelle() }
+                }).apply {
+                setPadding(v.dp(12), 0, 0, 0); minimumHeight = v.dp(52); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { passa(Dove(c.id)) }; setOnLongClickListener { lette(Dove(c.id))(); true }
             }, posto(lato = v.dp(4)))
             if (!aperta) continue
             c.errore?.let { e -> riquadro.addView(v.testo(e, 14, colore = v.col.pericolo).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(10)) }) }
@@ -316,16 +323,17 @@ class MainActivity : Schermata() {
         una(R.drawable.i_impostazioni, tr("Impostazioni")) { startActivity(Intent(this, Impostazioni::class.java)) }
         if (Posta.io != null) una(R.drawable.i_esci, tr("Esci")) { Impostazioni.esci(this) }
     }
-    private fun nomeUnica(quale: String) = when (quale) { Dove.STELLE -> tr("Contrassegnate"); Dove.INVIATI -> tr("Tutti gli inviati"); Dove.SPAM -> tr("Tutto lo spam"); else -> tr("Tutto il cestino") }
+    private fun nomeUnica(quale: String) = when (quale) { Dove.STELLE -> tr("Contrassegnate"); Dove.INVIATI -> tr("Tutti gli inviati"); Dove.SPAM -> tr("Tutto lo spam"); Dove.BOZZE -> tr("Tutte le bozze"); else -> tr("Tutto il cestino") }
     private val menuAperto get() = lista != null && menu.visibility == View.VISIBLE
     internal fun apriMenu() { preparaMenu(); posaMenu(true) }
     /** Filled and visible, but still outside the screen. */
-    private fun preparaMenu() { nascondiTastiera(); disegnaCartelle(); cartelle(); menu.visibility = View.VISIBLE; menu.animate().cancel(); cassetto.sposta(-cassetto.largo()) }
+    private fun preparaMenu() { nascondiTastiera(); disegnaCartelle(); cartelle(); pannello.animate().cancel(); menu.visibility = View.VISIBLE; cassetto.sposta(-cassetto.largo()) }
     /** From wherever the panel is, to fully open or closed. */
     private fun posaMenu(aperto: Boolean) {
-        pannello.animate().translationX(if (aperto) 0f else -cassetto.largo()).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { cassetto.sposta(pannello.translationX) }.withEndAction { if (!aperto) menu.visibility = View.GONE }
+        pannello.animate().translationX(if (aperto) 0f else -cassetto.largo()).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).withLayer().setUpdateListener { cassetto.sposta(pannello.translationX) }.withEndAction { if (!aperto) menu.visibility = View.GONE }
     }
-    private fun chiudiMenu() { if (lista != null) { pannello.animate().cancel(); menu.visibility = View.GONE } }
+    /** It slides away the way it came. */
+    private fun chiudiMenu() { if (menuAperto) posaMenu(false) }
     private fun passa(d: Dove) {
         Posta.svuota(d); lette = 1; caricando = false; scelti.clear(); aperte.clear()
         if (cerca.text.toString() != d.cerca) cerca.setText(d.cerca)
@@ -391,6 +399,7 @@ class MainActivity : Schermata() {
         daLeggere.text = if (da > 0) tr("{0} da leggere", da) else ""; tutti.visibility = if (da > 0 && !d.unica) View.VISIBLE else View.GONE
         stelle.visibility = if (Posta.stelle > 0 && !(d.unica && uso == "flagged")) View.VISIBLE else View.GONE; quanteStelle.text = if (Posta.stelle > 99) "99+" else Posta.stelle.toString()
         tr("Contrassegnate da leggere: {0}", Posta.stelle).let { stelle.getChildAt(0).contentDescription = it; stelle.getChildAt(0).tooltipText = it }
+        (if (d.arrivoUnico) tr("Calendario") to R.drawable.i_calendario else tr("Tutta la posta in arrivo") to R.drawable.i_arrivo).let { (n, i) -> angolo.setImageResource(i); angolo.contentDescription = n; angolo.tooltipText = n }
         mostraCerca()
         cerca.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         avvisi.removeAllViews()
@@ -398,7 +407,7 @@ class MainActivity : Schermata() {
         if (d.unica && uso == "flagged" && Posta.recente) avvisi.addView(v.bottone(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_stella, nudo = true, alto = 40) { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
         val righe = Conversazioni.raggruppa(Posta.messaggi, Posta.altri, uso != "drafts" && d.cerca.isEmpty())
         val smart = uso == "inbox" && d.cerca.isEmpty() && !d.nonLetti && Posta.preferenze.optBoolean("smartInbox")
-        vista.text = if (d.nonLetti) tr("Da leggere") else if (smart) tr("Posta smart") else tr("Elenco semplice")
+        vista.text = if (d.nonLetti) tr("Da leggere") else if (smart) tr("Posta smart") else if (uso != "inbox") tr("Tutti i messaggi") else tr("Elenco semplice")
         fun scheda(x: List<Any>) = x.mapIndexed { i, c -> Pezzo(c, i == 0, i == x.size - 1) }
         voci = if (smart) {
             val g = righe.groupBy { if (it.letta && it.testa.rif !in Posta.tieni) "seen" else it.gruppo }

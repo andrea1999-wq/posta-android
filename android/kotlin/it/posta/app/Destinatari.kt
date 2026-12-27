@@ -37,6 +37,8 @@ internal object Indirizzi {
         return Persona(if (n.length > 1 && n.startsWith('"') && n.endsWith('"')) n.substring(1, n.length - 1).replace(Regex("\\\\(.)"), "$1") else n, m.groupValues[2].trim())
     }
     fun valido(s: String) = Regex("[^\\s@<>,;\"]+@[^\\s@<>,;\"]+").matches(s)
+    /** A space after a whole address closes it, as a comma does; inside a name it stays a space. */
+    fun chiusoDaSpazio(s: String) = s.isNotEmpty() && s.last().isWhitespace() && valido(leggi(s).indirizzo)
     /** From, To, Cc and Bcc: only those with someone, and To always. */
     fun righe(da: List<Persona>, a: List<Persona>, cc: List<Persona>, ccn: List<Persona>, tr: (String) -> String): List<Pair<String, List<String>>> {
         fun l(p: List<Persona>) = p.map { if (it.nome.isBlank()) it.indirizzo else "${it.nome} <${it.indirizzo}>" }
@@ -84,6 +86,8 @@ internal class CampoIndirizzi(private val v: Vista, c: Context) : MultiAutoCompl
             val ora = s.substring(a, b)
             if (ora != r.scritto) { s.removeSpan(r); if (r.scritto.startsWith(ora) || r.scritto.endsWith(ora)) s.delete(a, b) }
         }
+        val resto = Indirizzi.finiti(s).lastOrNull()?.let { it.last + 1 } ?: 0
+        if (Indirizzi.chiusoDaSpazio(s.substring(resto))) s.replace(s.toString().trimEnd().length, s.length, ",")
         // From the last to the first, so the positions before stay good.
         for (p in Indirizzi.finiti(s).asReversed()) {
             var fine = p.last + 1; while (fine < s.length && s[fine] == ' ') fine++

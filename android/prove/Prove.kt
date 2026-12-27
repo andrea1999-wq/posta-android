@@ -106,8 +106,9 @@ private fun temi() {
     }
 }
 private fun inviatiEPixel() {
-    for ((q, uso) in listOf(Dove.INVIATI to "sent", Dove.SPAM to "junk", Dove.CESTINO to "trash", Dove.STELLE to "flagged")) ok(Dove(null, q).let { it.unica && it.uso == uso } && !Dove("c", q).unica, "di tutte le caselle: $q")
-    ok(Dove().run { !unica && uso == "inbox" } && !Dove(null, "\\Drafts").unica, "la posta in arrivo di tutte")
+    ok(Posta.almeno("0.22.5", "0.22.5") && Posta.almeno("0.23.0", "0.22.5") && Posta.almeno("1.0", "0.22.5") && listOf("0.22.4", "0.9.9", "", "x").none { Posta.almeno(it, "0.22.5") }, "bozze unite solo con un server che le conosce")
+    for ((q, uso) in listOf(Dove.INVIATI to "sent", Dove.SPAM to "junk", Dove.CESTINO to "trash", Dove.BOZZE to "drafts", Dove.STELLE to "flagged")) ok(Dove(null, q).let { it.unica && it.uso == uso } && !Dove("c", q).unica, "di tutte le caselle: $q")
+    ok(Dove().run { !unica && uso == "inbox" } && !Dove(null, "\\Altro").unica, "la posta in arrivo di tutte")
     ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
 }
 /** Mailbox colours: the suggested one is never already taken, and is far from the others. */
@@ -137,9 +138,11 @@ private fun accessi() {
     ok(carico { _, _, _ -> throw Api.Errore("spazio", 502, false, false) } == listOf(0L to 10) to "Errorespazio", "file grande rifiutato")
     ok(carico { _, _, _ -> throw java.io.IOException("rete") }.first.size == 6 && carico { _, _, _ -> Carico.Punto(0, null) }.second.endsWith("blocco"), "file grande: non insiste per sempre")
     var via = false; ok(carico({ via }) { _, da, n -> via = true; bene(da, n) } == listOf(0L to 10) to "Fermato", "file grande fermato")
+    ok(Dove().arrivoUnico && !Dove("a").arrivoUnico && listOf(Dove.SPAM, Dove.CESTINO, Dove.STELLE).none { Dove(cartella = it).arrivoUnico || Dove(cartella = it).uso == "inbox" } && Dove().uso == "inbox", "posta in arrivo di tutte le caselle")
     // Recipients: commas in names don't divide, and each row stands by itself.
     val scritti = "\"Rossi, Anna\" <anna@example.com>, bruno@example.com; Carla"
     ok(Indirizzi.finiti(scritti).map { scritti.substring(it.first, it.last).trim() } == listOf("\"Rossi, Anna\" <anna@example.com>", "bruno@example.com"), "destinatari finiti")
+    ok(listOf("anna@example.com ", "Anna Rossi <anna@example.com> ").all(Indirizzi::chiusoDaSpazio) && listOf("anna@example.com", "Anna ", "Anna Rossi ", "anna@ ", " ", "").none(Indirizzi::chiusoDaSpazio), "spazio dopo un indirizzo")
     Indirizzi.leggi("\"Rossi, Anna\" <anna@example.com>").let { ok(it.nome == "Rossi, Anna" && it.indirizzo == "anna@example.com" && Indirizzi.valido(it.indirizzo) && !Indirizzi.valido("bruno"), "destinatario letto") }
     ok(Indirizzi.righe(listOf(Persona("Anna", "anna@example.com")), emptyList(), listOf(Persona("", "b@example.com"), Persona("", "c@example.com")), listOf(Persona("", "d@example.com"))) { it } == listOf("Da" to listOf("Anna <anna@example.com>"), "A" to listOf("(nascosti)"), "Cc" to listOf("b@example.com", "c@example.com"), "Ccn" to listOf("d@example.com")), "A, Cc e Ccn divisi")
     ok(Stampa.nome("Re: conto 3/2026 \"finale\"?") == "Re conto 3 2026 finale" && Stampa.nome(" ") == "Posta", "nome del PDF")

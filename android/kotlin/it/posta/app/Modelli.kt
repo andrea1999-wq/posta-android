@@ -92,16 +92,18 @@ internal class Casella(/** Così com'è sul server, per modificarla. */ val dati
 
 /** Quale elenco si guarda; `casella` null = la posta in arrivo di tutte, o una delle cartelle di tutte insieme (UNICHE). */
 internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false) {
-    /** A folder of all mailboxes together: sent, spam, trash or starred. */
+    /** A folder of all mailboxes together: sent, drafts, spam, trash or starred. */
     val unica get() = casella == null && cartella in UNICHE
+    /** The inbox of every mailbox together: where the app starts. */
+    val arrivoUnico get() = casella == null && !unica
     val uso get() = if (casella == null) (UNICHE[cartella]?.first ?: "inbox") else Posta.uso(casella, cartella)
     companion object {
         /** As in web/src/routing.ts: each mailbox has its own name for the folder. */
-        const val INVIATI = "\\Sent"; const val SPAM = "\\Junk"; const val CESTINO = "\\Trash"
+        const val INVIATI = "\\Sent"; const val SPAM = "\\Junk"; const val CESTINO = "\\Trash"; const val BOZZE = "\\Drafts"
         /** The starred messages of every folder: here each message has its own. */
         const val STELLE = "\\Flagged"
         /** What each one is for, and its address in the web page. */
-        val UNICHE = mapOf(INVIATI to ("sent" to "sent"), SPAM to ("junk" to "spam"), CESTINO to ("trash" to "trash"), STELLE to ("flagged" to "starred"))
+        val UNICHE = mapOf(INVIATI to ("sent" to "sent"), SPAM to ("junk" to "spam"), CESTINO to ("trash" to "trash"), BOZZE to ("drafts" to "drafts"), STELLE to ("flagged" to "starred"))
     }
 }
 
@@ -115,6 +117,13 @@ internal object Posta {
     var stelle = 0
     /** False with a server that doesn't have the newer lists yet (starred, spam and trash of all mailboxes, pixels). */
     var recente = true
+    /** The server knows all drafts together and how to stop tracking: older ones would answer something else. */
+    val sa225 get() = almeno(io?.optString("version").orEmpty(), "0.22.5")
+    fun almeno(v: String, minima: String): Boolean {
+        val (a, b) = listOf(v, minima).map { s -> s.split(".").map { it.toIntOrNull() ?: return false } }
+        for (i in 0 until maxOf(a.size, b.size)) { val c = (a.getOrNull(i) ?: 0).compareTo(b.getOrNull(i) ?: 0); if (c != 0) return c > 0 }
+        return true
+    }
     var dove = Dove()
     var messaggi: List<Messaggio> = emptyList()
     var altri: List<Messaggio> = emptyList()

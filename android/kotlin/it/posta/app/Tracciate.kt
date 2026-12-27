@@ -30,7 +30,12 @@ internal class Tracciate(private val s: Schermata, private val vedi: (casella: S
             v.testo(esito, 13.5, true, tinta).apply { layoutParams = posto(sopra = v.dp(4)) })
         if (aperta || r.optBoolean("auto")) testi.addView(v.testo(Lettura.aperture(s, r, a.size > 1), 13, colore = v.col.testo2))
         val occhio = v.figura(if (aperta) R.drawable.i_occhio else R.drawable.i_occhio_no, tinta, 40).apply { background = v.tondo(v.col.superficie2, 99); v.dp(11).let { setPadding(it, it, it, it) } }
-        return v.scheda(v.fila(occhio, testi.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }).apply { gravity = Gravity.TOP }).apply { if (oggetto != null) { accessibilityDelegate = Vista.PULSANTE; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.chiudi(); vedi(m.optString("accountId"), oggetto) } } }
+        val riga = v.fila(occhio, testi.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } })
+        if (Posta.sa225) riga.addView(v.icona(R.drawable.i_elimina, s.tr("Togli dalla lista"), dentro = 18) { togli(m) })
+        return v.scheda(riga.apply { gravity = Gravity.TOP }).apply { if (oggetto != null) { accessibilityDelegate = Vista.PULSANTE; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.chiudi(); vedi(m.optString("accountId"), oggetto) } } }
+    }
+    private fun togli(m: JSONObject) = s.chiedi(s.tr("Non seguire più questa mail?"), s.tr("Non saprai più se viene aperta. La mail resta negli inviati."), s.tr("Togli dalla lista"), rosso = true) {
+        s.fai({ Api.testo(s, "POST", "/api/tracked/forget", JSONObject().put("accountId", m.optString("accountId")).put("messageId", m.optString("messageId"))) }) { tutte = tutte?.minus(m); linguette(); disegna() }
     }
     companion object {
         /** 0 all, 1 opened, 2 not opened. */

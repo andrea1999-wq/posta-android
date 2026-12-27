@@ -39,18 +39,19 @@ internal class Calendario(private val s: MainActivity) {
         letto = ""
         s.fai({ Api.lista(s, "/api/calendars") }, { e -> if (fonti == null) { errori = listOf(Api.spiega(s, e)); disegna(false) } else s.sbaglio(e) }) { fonti = it; disegna(false); leggiEventi() }
     }
-    private fun leggiEventi() {
+    /** `presto`: first what the server has ready, then the current ones. Older servers send the current ones right away. */
+    private fun leggiEventi(presto: Boolean = true) {
         if (agende.isEmpty()) { eventi = emptyList(); return }
         val g = giorni(); val z = ZoneId.systemDefault(); val da = g.first().atStartOfDay(z).toInstant(); val a = g.last().plusDays(1).atStartOfDay(z).toInstant(); val quale = "$da/$a"
         if (quale == letto) return
         letto = quale; sto++; giro.visibility = View.VISIBLE
         fun fine() { if (--sto == 0) giro.visibility = View.INVISIBLE }
-        s.fai({ Api.ogg(s, "GET", "/api/events?from=${Api.q(da)}&to=${Api.q(a)}&tz=${Api.q(z.id)}", tempo = 60_000) }, { e -> fine(); if (letto == quale) { letto = ""; errori = listOf(Api.spiega(s, e)); disegna(false) } }) { j ->
+        s.fai({ Api.ogg(s, "GET", "/api/events?from=${Api.q(da)}&to=${Api.q(a)}&tz=${Api.q(z.id)}" + (if (presto) "&fast=1" else ""), tempo = 60_000) }, { e -> fine(); if (letto == quale) { letto = ""; errori = listOf(Api.spiega(s, e)); disegna(false) } }) { j ->
             fine()
-            if (letto == quale) { eventi = j.optJSONArray("events").oggetti().map(::Evento); errori = j.optJSONArray("errors").oggetti().map { it.optString("name") + ": " + it.optString("error") }; disegna(false) }
+            if (letto == quale) { eventi = j.optJSONArray("events").oggetti().map(::Evento); errori = j.optJSONArray("errors").oggetti().map { it.optString("name") + ": " + it.optString("error") }; disegna(false); if (presto && j.optBoolean("stale")) rileggi() }
         }
     }
-    private fun rileggi() { letto = ""; leggiEventi() }
+    private fun rileggi() { letto = ""; leggiEventi(false) }
 
     // ---- disegno --------------------------------------------------------------------------------------
 
