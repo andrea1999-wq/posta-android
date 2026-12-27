@@ -1,83 +1,156 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="96" alt="">
+
 # Posta for Android
+
+Personal email on your own server, in a native Android app.
+
+[![Latest release](https://img.shields.io/github/v/release/vinciraia99/posta-android?label=release&color=0a64f0)](https://github.com/vinciraia99/posta-android/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/vinciraia99/posta-android/app.yml?branch=main&label=build)](https://github.com/vinciraia99/posta-android/actions/workflows/app.yml)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
 
 **English** · [Italiano](#posta-per-android)
 
-The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal email on your own server. Android 10 or newer.
+<img src="docs/inbox.png" width="250" alt="Inbox divided into people, notifications and newsletters"> <img src="docs/message.png" width="250" alt="An open message"> <img src="docs/menu.png" width="250" alt="Side menu with categories and mailboxes">
 
-**[Download the APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, allow your browser to install apps, open it and type the address of your server.
+</div>
 
-- It contains no address, no account and no key: everything stays on your server.
-- Notifications come straight from your server, with no Google in between.
-- New mail is grouped by mailbox, with sender and subject on each line; mark as read, archive and delete work from the notification, and one-time codes can be copied from there.
-- A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
-- It updates itself from this page and installs only what is signed with this project's key.
-- Native, entirely in Kotlin, without other libraries and without Gradle. In English, German and Italian.
-- Swipe in from the left edge to open the menu. Attached messages (`.eml`) are read in the app; any message can be printed or saved as a PDF.
-- All mailboxes together, search, scheduled send and undo, calendar, subscriptions, virus and fraud check, blocked tracking pixels.
-- The whole interface can be made smaller or larger, with a preview, and the list shows from 0 to 5 preview lines. The original message can be edited when replying or forwarding. Notifications can also get through Do Not Disturb, if you allow it.
+> [!NOTE]
+> **This is a modified version of [andrea1999-wq/posta-android](https://github.com/andrea1999-wq/posta-android)**, the original app, by [andrea1999-wq](https://github.com/andrea1999-wq). All credit for the project goes there. This version is maintained separately and is not endorsed by the original author: please report its problems [here](https://github.com/vinciraia99/posta-android/issues), not there.
 
-## Building your own
+## Install
 
-On Linux, with Node, `python3`, a JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`). The app is written in Kotlin:
-the JDK is only needed on the PC, because the Kotlin compiler and the Android tools run on it.
+You need a [Posta server](https://github.com/andrea1999-wq/posta-api): the app does nothing without one.
 
-    scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
-    android/prove/prova.sh         # tests that don't need a phone
-    node scripts/android.mjs       # uscita/Posta-….apk
+1. **[Download the APK](https://github.com/vinciraia99/posta-android/releases/latest)** and allow your browser to install apps.
+2. Open it and type the address of your server.
 
-On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
-and never sees a key; only the second one signs. A fork needs its own keys, and its apps look for updates in the fork:
+If you have the original app, uninstall it first: the two are signed with different keys. From 1.9 the app updates itself from this page; earlier versions need the new APK installed by hand.
 
-- variable `CHIAVE_PUBBLICA`: the public update key (how to create the pair: top of `scripts/avviso.mjs`);
-- environment `pubblicazione`, limited to `v*` tags, with the secrets `CHIAVE_AGGIORNAMENTI` (the private one, PEM), `ANDROID_P12` (keystore in base64)
-  and `ANDROID_PASSWORD`.
+## What it does
 
-Without a key in `android/firma/`, building on your own PC creates one: keep it safe, without it updates can't be installed over the old version. Code comments are in Italian.
+- **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between. Tracking pixels are blocked.
+- **All mailboxes together**, with search, starred messages, calendar, subscriptions, scheduled send and undo.
+- **Useful notifications**, grouped by mailbox: mark as read, archive, delete or copy a one-time code from there.
+- **Safe**: virus and fraud check, fingerprint or face lock. A self-made certificate is accepted only after you compare its fingerprint.
+- **Light**: entirely in Kotlin, about half a megabyte, without Gradle or third-party libraries. In English, German and Italian.
 
-## License
+### Added in this version
 
-AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
-Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+- Side menu, many themes, adjustable size of the whole interface, 0 to 5 preview lines.
+- Categories, automatic starring rules, and sent, drafts, spam and trash of all mailboxes together.
+- Files too big for an email go to your own Google Drive or OneDrive, with a link in the message.
+- `.eml` attachments read in the app, print and PDF, original message editable when replying.
+
+Some of these need server features that the original server may not have: the app hides what your server doesn't support.
+
+## Updates
+
+**Settings → Check for updates**, or it does so by itself. It installs only what is signed with this project's key.
+Hold the button to take updates from another GitHub repo; for a private one, add a token that can only read that repo. The token stays on the phone and is sent only to GitHub.
+
+## Build it yourself
+
+On Linux, with Node 22.13 or newer, `python3`, a JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`):
+
+```sh
+scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
+android/prove/prova.sh         # tests that don't need a phone
+node scripts/android.mjs       # uscita/Posta-….apk
+```
+
+Without a key in `android/firma/` one is created: keep it safe, without it updates can't be installed over the old version.
+
+On GitHub, [`app.yml`](.github/workflows/app.yml) does the same on every push to `main`. A fork needs its own keys, as repository settings:
+
+| Name | Type | What it is |
+|---|---|---|
+| `ANDROID_P12`, `ANDROID_PASSWORD` | secrets | the app's signing keystore, in base64, and its password |
+| `CHIAVE_AGGIORNAMENTI` | secret | the private update key, PEM (how to create it: top of [`scripts/avviso.mjs`](scripts/avviso.mjs)) |
+| `CHIAVE_PUBBLICA` | variable | the public update key; without it the app never looks for updates |
+
+To publish, put both files of the `apk` artifact, the APK and `ultima.txt`, in a release tagged `v<version>`.
+
+## License and credits
+
+[AGPL-3.0](LICENSE), like the original.
+
+- [Posta](https://github.com/andrea1999-wq/posta-api) and [its Android app](https://github.com/andrea1999-wq/posta-android), by andrea1999-wq
+- [Ratatoskr](https://github.com/magnuspihl/Ratatoskr), by Magnus Pihl, from which Posta derives
 
 ---
 
+<div align="center">
+
 # Posta per Android
+
+La posta personale sul proprio server, in un'app Android nativa.
 
 [English](#posta-for-android) · **Italiano**
 
-L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta personale sul proprio server. Android 10 o più nuovo.
+</div>
 
-**[Scarica l'APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, permetti al browser di installare app, aprila e scrivi l'indirizzo del tuo server.
+> [!NOTE]
+> **Questa è una versione modificata di [andrea1999-wq/posta-android](https://github.com/andrea1999-wq/posta-android)**, l'app originale, di [andrea1999-wq](https://github.com/andrea1999-wq), a cui va il merito del progetto. È mantenuta a parte e non è approvata dall'autore originale: i suoi problemi si segnalano [qui](https://github.com/vinciraia99/posta-android/issues), non là.
 
-- Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
-- Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
-- La posta nuova è raggruppata per casella, con mittente e oggetto su ogni riga; segna letto, archivia ed elimina si fanno dall'avviso, da cui si copiano anche i codici monouso.
-- Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
-- Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
-- Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.
-- Il menu si apre scorrendo dal bordo sinistro. I messaggi allegati (`.eml`) si leggono nell'app; ogni messaggio si stampa o si salva in PDF. I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
-- Tutte le caselle insieme, ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
-- Tutta l'interfaccia si rimpicciolisce o si ingrandisce, con un'anteprima, e l'elenco mostra da 0 a 5 righe di ogni mail. Rispondendo o inoltrando si modifica anche il messaggio originale. Gli avvisi possono passare anche con "Non disturbare", se lo permetti.
+## Installarla
+
+Serve un [server Posta](https://github.com/andrea1999-wq/posta-api): senza, l'app non fa niente.
+
+1. **[Scarica l'APK](https://github.com/vinciraia99/posta-android/releases/latest)** e permetti al browser di installare app.
+2. Aprila e scrivi l'indirizzo del tuo server.
+
+Se hai l'app originale va prima disinstallata: le due hanno firme diverse. Dalla 1.9 l'app si aggiorna da sola da questa pagina; dalle versioni precedenti l'APK nuovo si installa a mano.
+
+## Che cosa fa
+
+- **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal tuo server, senza Google in mezzo. I pixel di tracciamento sono bloccati.
+- **Tutte le caselle insieme**, con ricerca, contrassegnate, calendario, iscrizioni, invio programmato e annullabile.
+- **Avvisi utili**, raggruppati per casella: da lì si segna letto, si archivia, si elimina e si copiano i codici monouso.
+- **Sicura**: controllo di virus e truffe, blocco con impronta o volto. Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
+- **Leggera**: tutta in Kotlin, circa mezzo megabyte, senza Gradle né librerie di altri. In italiano, inglese e tedesco.
+
+### Aggiunto in questa versione
+
+- Menu laterale, molti temi, dimensione regolabile di tutta l'interfaccia, da 0 a 5 righe di anteprima.
+- Categorie, regole che contrassegnano da sole, e inviati, bozze, spam e cestino di tutte le caselle insieme.
+- I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
+- Allegati `.eml` da leggere nell'app, stampa e PDF, messaggio originale modificabile quando si risponde.
+
+Alcune di queste cose richiedono funzioni che il server originale potrebbe non avere: l'app nasconde ciò che il tuo server non conosce.
+
+## Aggiornamenti
+
+**Impostazioni → Cerca aggiornamenti**, oppure lo fa da sola. Installa solo ciò che è firmato con la chiave di questo progetto.
+Tenendo premuto il pulsante si prendono gli aggiornamenti da un'altra repo di GitHub; se è privata si aggiunge un token che legga soltanto quella. Il token resta sul telefono e va solo a GitHub.
 
 ## Compilarla da sé
 
-Su Linux, con Node, `python3`, un JDK 21 (`JAVA_HOME`) e l'SDK di Android (`ANDROID_HOME`). L'app è scritta in Kotlin:
-il JDK serve solo sul PC, perché ci girano sopra il compilatore Kotlin e gli strumenti di Android.
+Su Linux, con Node 22.13 o più nuovo, `python3`, un JDK 21 (`JAVA_HOME`) e l'SDK di Android (`ANDROID_HOME`):
 
-    scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
-    android/prove/prova.sh         # prove che non vogliono un telefono
-    node scripts/android.mjs       # uscita/Posta-….apk
+```sh
+scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
+android/prove/prova.sh         # prove che non vogliono un telefono
+node scripts/android.mjs       # uscita/Posta-….apk
+```
 
-Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila
-e non vede mai le chiavi; solo il secondo firma. A una copia del repo servono chiavi proprie, e le sue app cercano lì gli aggiornamenti:
+Senza una chiave in `android/firma/` se ne crea una: va conservata, senza gli aggiornamenti non si installano sopra.
 
-- variabile `CHIAVE_PUBBLICA`: la chiave pubblica degli aggiornamenti (come si crea la coppia: in cima a `scripts/avviso.mjs`);
-- ambiente `pubblicazione`, limitato alle etichette `v*`, con i segreti `CHIAVE_AGGIORNAMENTI` (quella privata, PEM), `ANDROID_P12` (l'archivio in
-  base64) e `ANDROID_PASSWORD`.
+Su GitHub lo fa [`app.yml`](.github/workflows/app.yml) a ogni push su `main`. A una copia della repo servono chiavi proprie, nelle impostazioni:
 
-Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: va conservata, senza gli aggiornamenti non si installano sopra.
+| Nome | Tipo | Che cos'è |
+|---|---|---|
+| `ANDROID_P12`, `ANDROID_PASSWORD` | segreti | l'archivio con la firma dell'app, in base64, e la sua password |
+| `CHIAVE_AGGIORNAMENTI` | segreto | la chiave privata degli aggiornamenti, PEM (come si crea: in cima a [`scripts/avviso.mjs`](scripts/avviso.mjs)) |
+| `CHIAVE_PUBBLICA` | variabile | quella pubblica; senza, l'app non cerca aggiornamenti |
 
-## Licenza
+Per pubblicare si mettono i due file dell'artefatto `apk`, l'APK e `ultima.txt`, in una release con etichetta `v<versione>`.
 
-AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
-Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+## Licenza e riconoscimenti
+
+[AGPL-3.0](LICENSE), come l'originale.
+
+- [Posta](https://github.com/andrea1999-wq/posta-api) e [la sua app Android](https://github.com/andrea1999-wq/posta-android), di andrea1999-wq
+- [Ratatoskr](https://github.com/magnuspihl/Ratatoskr), di Magnus Pihl, da cui Posta deriva

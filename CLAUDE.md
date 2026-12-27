@@ -1,10 +1,10 @@
-# Posta per Android (repo privata)
+# Posta per Android (repo pubblica dal 27/12/2026)
 
 App nativa in Kotlin per il server Posta. **Non è una WebView**: le schermate sono scritte a mano e parlano con le API del server.
 
 ## Le repo e come sono legate
 
-| Nostra (privata) | Repo madre (pubblica) | Che cos'è |
+| Nostra | Repo madre (pubblica) | Che cos'è |
 |---|---|---|
 | `vinciraia99/posta-android`, questa | `andrea1999-wq/posta-android` | L'app |
 | `vinciraia99/posta-webui` | `andrea1999-wq/posta-api` | Il server Rust: tutte le API usate qui |
@@ -36,7 +36,7 @@ Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto Git
 
 ## Release
 
-A ogni APK consegnato si crea la release `v<versione>` in questa repo, con dentro l'APK firmato dell'artefatto `apk` (`gh release create`). La release `strumenti` è un'altra cosa e resta.
+A ogni APK consegnato si crea la release `v<versione>` in questa repo, con dentro i due file dell'artefatto `apk`: l'APK firmato e `ultima.txt`, l'avviso che le app leggono per aggiornarsi (`gh release create … --latest`). Senza `ultima.txt` nell'ultima release nessuno si aggiorna. La release `strumenti` è un'altra cosa e resta.
 
 Le versioni sono nella forma X.Y dalla 1.0; il codice interno di Android si calcola su tre numeri (1.0 → 10000), altrimenti il telefono rifiuta l'aggiornamento.
 
@@ -47,6 +47,6 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 ## Regole
 
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.
-- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Gli aggiornamenti si installano a mano dall'APK.
+- L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 si aggiorna da sola dalle release (`Aggiorna.kt`): la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.
 - L'indirizzo del server si scrive a mano: non mostrare né suggerire quello in uso.
-- Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.
+- La repo è pubblica: release, artefatti e registri delle Action li vede chiunque. Niente segreti, indirizzi veri o dati personali nel codice e nei commit, e nei commit nessun riferimento a strumenti di scrittura automatica.
