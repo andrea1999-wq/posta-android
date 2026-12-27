@@ -103,6 +103,12 @@ class ScreensTest {
     @Test fun c_reading() {
         enter(); val x = list().get()
         val y = openUp(x, "Cena di sabato"); foto(y, "5-lettura")
+        // Names open the addresses, sender's and recipients', and close them again.
+        fun whole() = views(y.window.decorView).any { it is TextView && it.isSeen() && Regex("<[^<> ]+@[^<> ]+>").containsMatchIn(it.text) }
+        for (label in listOf("a io", lookFor(y, "a io").last().let { ((it.parent as ViewGroup).getChildAt(0) as TextView).text.toString() })) {
+            fun press() { written(y, label) }
+            assertFalse(whole()); press(); assertTrue("indirizzi da $label", whole()); foto(y, "5b-indirizzi"); press(); assertFalse(whole())
+        }
         val w = views(y.window.decorView).first { it is WebView } as WebView
         assertFalse(w.settings.javaScriptEnabled); assertTrue(w.settings.blockNetworkLoads); assertFalse(w.settings.allowFileAccess)
         assertTrue("alle 20" in Shadows.shadowOf(w).lastLoadDataWithBaseURL.data)

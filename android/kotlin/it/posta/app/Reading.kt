@@ -96,9 +96,12 @@ class Reading : Screen() {
     private fun tab(m: Message): View {
         val r = mailRow!!; val only = r.thread.size == 1; val who = m.from.firstOrNull(); val label = who?.viewOf ?: tr("(mittente sconosciuto)")
         val inner = v.stack(0).apply { clipToPadding = false; setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
-        val outcome = v.stack(0); val details = v.caption("", 13.5, hue = v.col.muted).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
+        val outcome = v.stack(0); val details = v.caption("", 14, hue = v.col.text2).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
         val short = v.caption(m.preview, 14, hue = v.col.muted, rows = 1)
-        val below = v.caption(tr("a {0}", m.a.joinToString(", ") { if (Mail.own(it.address)) tr("io") else it.viewOf }.ifEmpty { tr("(nascosti)") }), 13.5, hue = v.col.muted, rows = 1)
+        val below = v.caption(tr("a {0}", m.a.joinToString(", ") { if (Mail.own(it.address)) tr("io") else it.viewOf }.ifEmpty { tr("(nascosti)") }), 13.5, hue = v.col.muted, rows = 1).apply { layoutParams = LinearLayout.LayoutParams(-2, -2); compoundDrawablePadding = v.dp(4); gravity = android.view.Gravity.CENTER_VERTICAL }
+        /** The arrow says that behind the names there are the addresses. */
+        fun arrow(up: Boolean) = below.setCompoundDrawablesRelative(null, null, (if (up) android.graphics.drawable.RotateDrawable().apply { drawable = getDrawable(R.drawable.i_down)!!.mutate(); fromDegrees = 180f; toDegrees = 180f } else getDrawable(R.drawable.i_down)!!.mutate()).apply { setTint(v.col.muted); setBounds(0, 0, v.dp(15), v.dp(15)) }, null)
+        arrow(false)
         val lightMode = v.caption(label, 16.5, true, rows = 1)
         val shield = v.glyph(R.drawable.i_shield_empty, tr("Controlla se ci sono virus o truffe"), v.col.text2, v.col.veil, 40, 19) { checks[m.mailRef]?.let { if (it.shown) hideAway(it) else inspect(m.mailRef, true) } }
         checks[m.mailRef] = Checker(shield, outcome)
@@ -111,14 +114,14 @@ class Reading : Screen() {
         val head = v.row(Avatar(v).apply { putIn(who) }, meta, data, shield, backdrop, eye, moreOf).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun openUp(yes: Boolean) {
             short.visibility = if (yes) View.GONE else View.VISIBLE; val q = if (yes) View.VISIBLE else View.GONE
-            inner.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; if (!yes) details.visibility = View.GONE
+            inner.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; if (!yes) { details.visibility = View.GONE; arrow(false) }
             eye.visibility = if (yes && Mail.readOnes[m.mailRef]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
             for (x in listOf(backdrop, moreOf)) x.visibility = if (yes && x.tag == true) View.VISIBLE else View.GONE
             if (yes) openOnes += m.mailRef else openOnes -= m.mailRef
             if (yes && inner.childCount == 0) upload(m.mailRef, inner, null)
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
-        val showWho = { val d = Mail.readOnes[m.mailRef]; details.text = whoAll(m, d); details.visibility = if (details.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        val showWho = { val d = Mail.readOnes[m.mailRef]; details.text = whoAll(m, d); val yes = details.visibility != View.VISIBLE; details.visibility = if (yes) View.VISIBLE else View.GONE; arrow(yes) }
         head.background = v.tap(null, 0); head.accessibilityDelegate = Ui.PUSH
         head.setOnClickListener { if (only) showWho() else openUp(inner.visibility != View.VISIBLE) }
         meta.setOnClickListener { if (inner.visibility == View.VISIBLE) showWho() else openUp(true) }
