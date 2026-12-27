@@ -170,6 +170,19 @@ private fun accessi() {
     ok(Avvisi.muta(160_000, true) && !Avvisi.muta(160_000, false) && !Avvisi.muta(100_000, true) && Avvisi.muta(300_000, false), "avvisi: quando rifare il collegamento")
     ok(Moto.durata(1f, false) == 280L && Moto.durata(-1f, false) == 280L && Moto.durata(.5f, true) == 160L && Moto.durata(0f, true) == 140L, "menu: quanto dura lo scorrimento")
     ok(Cassetto.resta(.6f, 0f) && !Cassetto.resta(.4f, 0f) && Cassetto.resta(.1f, 900f) && !Cassetto.resta(.9f, -900f), "menu: resta aperto o no")
+    ok(Moto.arrivate(listOf(3, 2, 1), listOf(5, 4, 3, 2, 1, 0)) == setOf(5, 4) && Moto.arrivate(listOf(3, 2), listOf(3, 2, 1)).isEmpty() && Moto.arrivate(listOf(3), (20 downTo 3).toList()).isEmpty() && Moto.arrivate(emptyList(), listOf(1)).isEmpty(), "righe appena arrivate")
+    // The categories: what the menu shows, how they are asked for and how many are to read.
+    val temi = listOf(Argomento("bills", "Bollette", true, 3, 2), Argomento("travel", "Viaggi", true, 0, 0), Argomento("abc", "Casa", false, 0, 0))
+    ok(Argomento.visibili(temi).map { it.id } == listOf("bills", "abc"), "categorie nel menu")
+    ok(temi[0].icona == R.drawable.i_ricevuta && temi[2].icona == R.drawable.i_gruppo, "icona della categoria")
+    Dove(cartella = Dove.ARGOMENTO + "bills").let { ok(it.argomento == "bills" && it.insieme && !it.unica && !it.arrivoUnico && it.uso == "topic", "elenco di una categoria") }
+    ok(Dove().arrivoUnico && !Dove().insieme && Dove("a").argomento == null && Dove(cartella = Dove.SPAM).insieme, "gli altri elenchi")
+    Posta.argomenti = temi; Posta.stelle = 4
+    ok(Posta.daLeggere(Dove(cartella = Dove.ARGOMENTO + "bills")) == 2 && Posta.daLeggere(Dove(cartella = Dove.STELLE)) == 4 && Posta.daLeggere(Dove(cartella = Dove.INVIATI)) == 0, "quante da leggere, anche nelle contrassegnate")
+    Posta.argomenti = emptyList(); Posta.stelle = 0
+    ok(Moto.sparite(listOf(3, 2, 1), listOf(3, 1)) == setOf(2) && Moto.sparite(listOf(1), emptyList()) == setOf(1) && Moto.sparite((1..50).toList(), listOf(99)).isEmpty() && Moto.sparite(listOf(2), listOf(3, 2)).isEmpty(), "righe appena sparite")
+    // A touched recipient shows the address the name was hiding, and the name again.
+    Persona("Anna", "anna@example.com").let { ok(Indirizzi.mostrato(it, false) == "Anna" && Indirizzi.mostrato(it, true) == "anna@example.com" && Indirizzi.nasconde(it) && !Indirizzi.nasconde(Persona("", "b@example.com")), "indirizzo dietro il nome") }
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
     ok(Accessi.idMicrosoft(" 01234567-89ab-cdef-0123-456789ABCDEF ") && !Accessi.idMicrosoft("01234567-89ab-cdef-0123") && !Accessi.idMicrosoft(""), "ID di Microsoft")
     ok(Accessi.progetto("12345-abc.apps.googleusercontent.com") == "12345" && Accessi.progetto("abc") == null && Accessi.progetto(null) == null, "progetto di Google")

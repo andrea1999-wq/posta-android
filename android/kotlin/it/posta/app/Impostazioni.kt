@@ -177,9 +177,10 @@ class Impostazioni : Schermata() {
         if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
         if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { rileggi(); disegna() })
         if (p.has("spamFilter")) corpo.addView(spam())
+        val categorie = v.colonna(0); corpo.addView(categorie); Categorie(this, categorie)
         val regole = v.colonna(0); corpo.addView(regole); Contrassegni(this, regole)
         // From the starred list one comes here for the rules.
-        if (intent.getBooleanExtra("regole", false)) { intent.removeExtra("regole"); regole.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
+        for ((quale, x0) in listOf("regole" to regole, "categorie" to categorie)) if (intent.getBooleanExtra(quale, false)) { intent.removeExtra(quale); x0.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
         corpo.addView(Grandi(this).impostazioni())
         if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())

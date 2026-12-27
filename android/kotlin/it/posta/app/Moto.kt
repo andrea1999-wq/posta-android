@@ -12,6 +12,13 @@ internal object Moto {
     const val TENDINA = 220L
     /** The part of the way left decides the time: a menu almost closed by the finger doesn't take as long as a whole one. */
     fun durata(strada: Float, apre: Boolean) = ((if (apre) 320 else 280) * abs(strada).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
+    /** The rows that have just arrived: above one that was already there. As in web/src/arrivals.ts: many at once are another list. */
+    fun <T> arrivate(prima: List<T>, dopo: List<T>): Set<T> {
+        val note = prima.toHashSet(); val ultima = dopo.indexOfLast { it in note }
+        return dopo.take(maxOf(0, ultima)).filter { it !in note }.takeIf { it.size <= 12 }.orEmpty().toSet()
+    }
+    /** The rows that have just gone, deleted or moved elsewhere. */
+    fun <T> sparite(prima: List<T>, dopo: List<T>): Set<T> { val ci = dopo.toHashSet(); return prima.filter { it !in ci }.takeIf { it.size <= 12 }.orEmpty().toSet() }
     /** Opens or closes what is inside `x`, pushing what comes below. Closed, it is emptied. */
     fun tendina(x: ViewGroup, apre: Boolean) {
         (x.tag as? ValueAnimator)?.cancel()

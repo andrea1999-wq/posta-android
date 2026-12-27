@@ -36,6 +36,9 @@ internal object Indirizzi {
         val n = m.groupValues[1]
         return Persona(if (n.length > 1 && n.startsWith('"') && n.endsWith('"')) n.substring(1, n.length - 1).replace(Regex("\\\\(.)"), "$1") else n, m.groupValues[2].trim())
     }
+    /** The box shows only the name: touched, it shows the address, and back. */
+    fun nasconde(p: Persona) = p.vista != p.indirizzo
+    fun mostrato(p: Persona, indirizzo: Boolean) = if (indirizzo) p.indirizzo else p.vista
     fun valido(s: String) = Regex("[^\\s@<>,;\"]+@[^\\s@<>,;\"]+").matches(s)
     /** A space after a whole address closes it, as a comma does; inside a name it stays a space. */
     fun chiusoDaSpazio(s: String) = s.isNotEmpty() && s.last().isWhitespace() && valido(leggi(s).indirizzo)
@@ -101,15 +104,25 @@ internal class CampoIndirizzi(private val v: Vista, c: Context) : MultiAutoCompl
     override fun onFocusChanged(ha: Boolean, dove: Int, prima: Rect?) { super.onFocusChanged(ha, dove, prima); if (!ha) chiudi() }
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val r = if (e.actionMasked == MotionEvent.ACTION_UP && e.eventTime - e.downTime < 400) riquadri(text).find { it.x.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) } else null
+        val qui = if (e.actionMasked == MotionEvent.ACTION_UP && e.eventTime - e.downTime < 400) riquadri(text).find { it.tutto.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) } else null
+        val r = qui?.takeIf { it.x.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) }
+        if (qui != null && r == null && Indirizzi.nasconde(qui.p)) {
+            // Put again on the same text, so its width is measured again.
+            val a = text.getSpanStart(qui); val b = text.getSpanEnd(qui); qui.aperto = !qui.aperto; text.removeSpan(qui); text.setSpan(qui, a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            announceForAccessibility(Indirizzi.mostrato(qui.p, qui.aperto))
+        }
         if (r != null) { e.action = MotionEvent.ACTION_CANCEL; super.onTouchEvent(e); val a = text.getSpanStart(r); val b = text.getSpanEnd(r); text.removeSpan(r); text.delete(a, b); return true }
         return super.onTouchEvent(e)
     }
 
-    private inner class Riquadro(val scritto: String, p: Persona) : ReplacementSpan() {
-        private val nome = p.vista; private val bene = Indirizzi.valido(p.indirizzo)
+    private inner class Riquadro(val scritto: String, val p: Persona) : ReplacementSpan() {
+        /** Shows the address instead of the name. */
+        var aperto = false
+        private val nome get() = Indirizzi.mostrato(p, aperto); private val bene = Indirizzi.valido(p.indirizzo)
         /** Where the × was drawn, in the coordinates of the text. */
         val x = RectF()
+        /** The whole box. */
+        val tutto = RectF()
         private val croce = v.dp(28); private val bordo = v.dp(10); private val dopo = v.dp(6)
         private fun visto(q: Paint) = TextUtils.ellipsize(nome, TextPaint(q), maxOf(1, this@CampoIndirizzi.width - totalPaddingLeft - totalPaddingRight - croce - bordo - dopo).toFloat(), TextUtils.TruncateAt.END).toString()
         override fun getSize(q: Paint, t: CharSequence?, a: Int, b: Int, m: Paint.FontMetricsInt?): Int {
@@ -123,6 +136,7 @@ internal class CampoIndirizzi(private val v: Vista, c: Context) : MultiAutoCompl
             penna.style = Paint.Style.FILL; penna.color = v.col.velo; c.drawRoundRect(box, r, r, penna)
             if (!bene) { penna.style = Paint.Style.STROKE; penna.strokeWidth = v.dp(1.5).toFloat(); penna.color = v.col.pericolo; c.drawRoundRect(box, r, r, penna) }
             c.drawText(s, da + bordo, y.toFloat(), q)
+            tutto.set(box)
             x.set(box.right - croce, box.top, box.right, box.bottom)
             val k = v.dp(4).toFloat(); penna.style = Paint.Style.STROKE; penna.strokeWidth = v.dp(1.6).toFloat(); penna.color = v.col.testo2
             c.drawLine(x.centerX() - k, x.centerY() - k, x.centerX() + k, x.centerY() + k, penna); c.drawLine(x.centerX() - k, x.centerY() + k, x.centerX() + k, x.centerY() - k, penna)

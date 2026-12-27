@@ -25,28 +25,33 @@ class Lettura : Schermata() {
     private val controlli = HashMap<Rif, Controllo>()
     /** The two icons next to the shield: white or dark background, and the version of the message. */
     private val aspetti = HashMap<Rif, Pair<ImageButton, ImageButton>>()
-    override val spazioAvvisi get() = 84
+    override val spazioAvvisi get() = 96
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         rif = Rif(JSONObject(intent.getStringExtra("rif") ?: run { finish(); return }))
         riga = Posta.aperta?.takeIf { r -> r.filo.any { it.rif == rif } }
-        val alto = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie, 44) { indietro() }).apply { setPadding(v.dp(12), v.dp(8), v.dp(12), v.dp(8)) }
-        oggetto = v.testo("", 26, true).apply { setTextIsSelectable(true); setPadding(v.dp(18), v.dp(10), v.dp(18), v.dp(14)) }
+        // Next to "Back", on two lines at most: touched it shows whole, kept pressed it is copied.
+        oggetto = v.testo("", 17.5, true, righe = 2).apply {
+            layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(4) }
+            setOnClickListener { maxLines = if (maxLines == 2) 12 else 2 }
+            setOnLongClickListener { riga?.let { copia(it.testa.oggetto) }; true }
+        }
+        val alto = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, 0, 44) { indietro() }, oggetto).apply { setPadding(v.dp(6), v.dp(6), v.dp(16), v.dp(6)); setBackgroundColor(v.col.superficie) }
         corpo = v.colonna(0)
-        scorre = ScrollView(this).apply { barraLaterale(v); clipToPadding = false; addView(v.colonna(0, oggetto, corpo)) }
+        scorre = ScrollView(this).apply { barraLaterale(v); clipToPadding = false; setBackgroundColor(v.col.superficie); addView(corpo) }
         piede = v.fila().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }
         // Small, at the bottom right; keeping one pressed says its name.
         for ((n, i, m) in listOf(Triple(tr("Rispondi a tutti"), R.drawable.i_rispondi_tutti, "replyAll"), Triple(tr("Rispondi"), R.drawable.i_rispondi, "reply"))) {
             val primo = m == "reply"
-            val tasto = v.icona(i, n, if (primo) android.graphics.Color.WHITE else v.col.testo, if (primo) v.col.pieno else v.col.superficie, 46, 20) { rispondi(m) }.apply { elevation = v.dp(3).toFloat(); (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }
+            val tasto = v.icona(i, n, if (primo) android.graphics.Color.WHITE else v.col.testo, if (primo) v.col.pieno else v.col.superficie, 58, 25) { rispondi(m) }.apply { elevation = v.dp(4).toFloat(); (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }
             // "Reply all" shows up once the message is read, if there is more than one address.
             if (!primo) { tutti = tasto; tasto.visibility = View.GONE }
             piede.addView(tasto)
         }
         val tutto = FrameLayout(this).apply { clipChildren = false; addView(scorre, FrameLayout.LayoutParams(PIENO, PIENO)); addView(piede, FrameLayout.LayoutParams(GIUSTO, GIUSTO, Gravity.BOTTOM or Gravity.END)) }
-        sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(12), g + v.dp(8)); scorre.setPadding(0, 0, 0, g + v.dp(62)) }
-        mostra(v.colonna(0, alto, tutto.apply { layoutParams = posto(PIENO, 0, 1f) }))
+        sotto = { g -> piede.setPadding(v.dp(12), v.dp(8), v.dp(14), g + v.dp(12)); scorre.setPadding(0, 0, 0, g + v.dp(82)) }
+        mostra(v.colonna(0, alto, v.linea(), tutto.apply { layoutParams = posto(PIENO, 0, 1f) }))
         val r = riga
         if (r != null) {
             // Aperti di serie: l'ultimo e quelli non ancora letti.
@@ -72,6 +77,7 @@ class Lettura : Schermata() {
             Voce(tr("Archivia"), R.drawable.i_archivia) { Azioni.archivia(this, r); finish() },
             Voce(tr("Posticipa"), R.drawable.i_sveglia) { Azioni.quando(this, tr("Posticipa")) { Azioni.posticipa(this, listOf(r), it); finish() } },
             Voce(tr("Sposta in…"), R.drawable.i_sposta) { Azioni.scegliCartella(this, listOf(r)) { finish() } },
+            if (uso in MIE || Posta.argomenti.isEmpty()) null else Voce(tr("Categoria"), R.drawable.i_categorie) { Argomento.scegli(this, r) },
             mittente(r)?.let { m -> Voce(tr("Gruppo del mittente"), R.drawable.i_gruppo) { Azioni.scegliGruppo(this, m, r.gruppo) } },
             if (uso in MIE) null else Voce(if (uso == "junk") tr("Non è spam") else tr("È spam"), if (uso == "junk") R.drawable.i_scudo else R.drawable.i_spam) { if (Azioni.spam(this, listOf(r), uso != "junk")) finish() else avviso(tr("Questa casella non ha una cartella Spam.")) },
             Voce(tr("Elimina"), R.drawable.i_elimina, rosso = true) { Azioni.elimina(this, r); if (!cestino) finish() })
@@ -83,12 +89,12 @@ class Lettura : Schermata() {
         val t = r.testa.oggetto.ifBlank { tr("(senza oggetto)") }
         oggetto.text = if (r.filo.size == 1) t else android.text.SpannableStringBuilder("$t  ${r.filo.size}").apply { val da = t.length + 2; setSpan(android.text.style.RelativeSizeSpan(.58f), da, length, 0); setSpan(android.text.style.ForegroundColorSpan(v.col.tenue), da, length, 0) }
         corpo.removeAllViews(); controlli.clear(); aspetti.clear()
-        for (m in r.filo) corpo.addView(scheda(m), posto(lato = v.dp(12), sotto = v.dp(10)))
+        r.filo.forEachIndexed { i, m -> if (i > 0) corpo.addView(v.linea()); corpo.addView(scheda(m), posto()) }
         piede.visibility = View.VISIBLE
     }
     private fun scheda(m: Messaggio): View {
         val r = riga!!; val solo = r.filo.size == 1; val chi = m.da.firstOrNull(); val nome = chi?.vista ?: tr("(mittente sconosciuto)")
-        val dentro = v.colonna(0).apply { setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
+        val dentro = v.colonna(0).apply { clipToPadding = false; setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
         val esito = v.colonna(0); val dettagli = v.testo("", 13.5, colore = v.col.tenue).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
         val breve = v.testo(m.anteprima, 14, colore = v.col.tenue, righe = 1)
         val sotto = v.testo(tr("a {0}", m.a.joinToString(", ") { if (Posta.mio(it.indirizzo)) tr("io") else it.vista }.ifEmpty { tr("(nascosti)") }), 13.5, colore = v.col.tenue, righe = 1)
@@ -112,10 +118,10 @@ class Lettura : Schermata() {
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
         val mostraChi = { val d = Posta.letti[m.rif]; dettagli.text = chiTutti(m, d); dettagli.visibility = if (dettagli.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
-        testa.background = v.tocco(null, 24); testa.accessibilityDelegate = Vista.PULSANTE
+        testa.background = v.tocco(null, 0); testa.accessibilityDelegate = Vista.PULSANTE
         testa.setOnClickListener { if (solo) mostraChi() else apri(dentro.visibility != View.VISIBLE) }
         meta.setOnClickListener { if (dentro.visibility == View.VISIBLE) mostraChi() else apri(true) }
-        val tutto = v.colonna(0, testa, dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { background = v.tondo(v.col.superficie, 24, v.col.contorno); clipToOutline = true }
+        val tutto = v.colonna(0, testa, dettagli, esito.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, dentro).apply { setBackgroundColor(v.col.superficie) }
         apri(m.rif in aperti)
         return tutto
     }
@@ -228,6 +234,8 @@ class Lettura : Schermata() {
         val css = d.optString("css"); val grafico = d.str("htmlStyle") == "designed"
         fun mostra() {
             posto.removeAllViews()
+            // A designed message takes the whole width; plain text keeps the margins of the rest.
+            posto.layoutParams = posto(lato = if (grafico && !soloTesto) -v.dp(17) else 0)
             if (soloTesto) { posto.addView(semplice()); return }
             val p = pagina ?: try { Pagina(this, ::collegamento).also { pagina = it } } catch (e: RuntimeException) { posto.addView(v.testo(testo ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
             p.mostra(intero, css, grafico, v.col, chiara); posto.addView(p, posto())
