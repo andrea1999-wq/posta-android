@@ -304,6 +304,22 @@ class SchermateTest {
         entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; tocca(y, "xrechnung.xml"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
         assertFalse(c(y, "(mittente sconosciuto)")); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "Muster GmbH" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data })
     }
+    /** Tutta la posta in un file, e un file di nuovo dentro. */
+    @Test fun sj_trasferimenti() {
+        fun impostazioni() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get()
+        fun finito(a: Activity, t: String) = aspetta(t, 40) { filo.idleFor(java.time.Duration.ofSeconds(1)); trova(a, t).any { "% ·" !in (it as TextView).text } && !Trasporto.scarico }
+        entra(); elenco(); val i = impostazioni(); aspetta("riquadro") { c(i, "Importa ed esporta la posta") && c(i, "Tutte le cartelle") }
+        val zip = java.io.ByteArrayOutputStream(); for (n in 1..40) Shadows.shadowOf(c.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), zip)
+        tocca(i, "Esporta"); finito(i, "Esportati: ")
+        val nomi = java.util.zip.ZipInputStream(zip.toByteArray().inputStream()).use { z -> generateSequence { z.nextEntry }.map { it.name }.toList() }; assertTrue("$nomi", "Inbox.mbox" in nomi && "Viaggi.mbox" in nomi)
+        val m = "From: Marco <marco@example.com>\r\nSubject: Vecchio appunto\r\nDate: Tue, 02 Jan 2024 10:20:30 +0000\r\nMessage-ID: <appunto@example.com>\r\n\r\nCiao\r\n".toByteArray(); val casella = Posta.caselle[0].id
+        Trasporto.importa(c, "appunto.eml", m.size.toLong(), { m.inputStream() }, casella, "Viaggi", 1); assertNull(Trasporto.errore); val x = impostazioni(); finito(x, "Importati: 1")
+        val r = viste(x.window.decorView).first { it is ScrollView } as ScrollView; r.scrollTo(0, 100_000); foto(x, "70-trasferimenti")
+        assertTrue(Api.ogg(c, "GET", "/api/messages?accountId=$casella&folder=Viaggi&fresh=1").getJSONArray("messages").oggetti().any { it.getString("subject") == "Vecchio appunto" })
+        Trasporto.importa(c, "x.png", 5, { "ciao!".byteInputStream() }, casella, null, 1); finito(impostazioni(), "Nessun messaggio importato")
+        // Il file cambia mentre si manda: si dice, e non resta niente a metà.
+        Trasporto.importa(c, "corto.eml", 50, { "ciao!".byteInputStream() }, casella, null, 1); assertNotNull(Trasporto.errore); assertNull(Trasporto.carico); Trasporto.errore = null
+    }
     /** Un PDF si sfoglia dentro Posta: si scorre, si ingrandisce, si scarica. Robolectric non ha il motore dei PDF: qui ce n'è uno finto. */
     @Test fun si_pdf() {
         val vero = LettorePdf.apri; var chiuso = false; val fatte = java.util.Collections.synchronizedSet(HashSet<Int>())

@@ -43,9 +43,13 @@ class Impostazioni : Schermata() {
     private var fileLetto: ((String) -> Unit)? = null
     /** Lets one choose a small text file, and reads it. */
     internal fun scegliFile(fatto: (String) -> Unit) { fileLetto = fatto; startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 7) }
+    private var documento: ((android.net.Uri) -> Unit)? = null
+    /** Un file di qualunque grandezza: lo legge chi lo ha chiesto. */
+    internal fun scegliDocumento(fatto: (android.net.Uri) -> Unit) { documento = fatto; startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 8) }
     @Deprecated("") override fun onActivityResult(quale: Int, esito: Int, i: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(quale, esito, i)
-        val u = i?.data; val f = fileLetto; fileLetto = null
+        val u = i?.data; if (quale == 8) { val d = documento; documento = null; if (u != null && u.scheme == "content" && u.authority != packageName) d?.invoke(u); return }
+        val f = fileLetto; fileLetto = null
         if (quale == 7 && u != null && f != null) fai({ contentResolver.openInputStream(u)!!.use { x -> val b = ByteArray(65_536); var n = 0; while (n < b.size) { val k = x.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }) { f(it) }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", scheda) }
@@ -147,6 +151,7 @@ class Impostazioni : Schermata() {
         if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
+        corpo.addView(Trasferisci(this).vista)
     }
     /** Dove vanno gli appuntamenti (.ics) ricevuti per posta. */
     private fun inviti() {
