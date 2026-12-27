@@ -237,22 +237,24 @@ class Reading : Screen() {
             looks[q]?.second?.let { moreOf -> moreOf.tag = true; moreOf.visibility = View.VISIBLE; moreOf.setOnClickListener { choose(null, commands() + prints { null }) } }
             place.addView(plain()); return
         }
-        val spot = v.stack(0); var whole: String = html; var light = false; var onlyText = false; var pageOf: Page? = null
+        val spot = v.stack(0); var whole: String = html; /** Seen against the theme: on white, or on dark. */ var otherWay = false; var onlyText = false; var pageOf: Page? = null
         val css = d.optString("css"); val graphic = d.str("htmlStyle") == "designed"
         fun reveal() {
             spot.removeAllViews()
             // A designed message takes the whole width; plain text keeps the margins of the rest.
             spot.layoutParams = spot(side = if (graphic && !onlyText) -v.dp(17) else 0)
             if (onlyText) { spot.addView(plain()); return }
-            val p = pageOf ?: try { Page(this, ::connection).also { pageOf = it } } catch (e: RuntimeException) { spot.addView(v.caption(caption ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
-            p.reveal(whole, css, graphic, v.col, light); spot.addView(p, spot())
+            val p = pageOf ?: try { Page(if (otherWay && !v.col.dark) Page.night(this) else this, ::connection).also { pageOf = it } } catch (e: RuntimeException) { spot.addView(v.caption(caption ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
+            p.reveal(whole, css, graphic, if (otherWay && !v.col.dark) Colors(this, alwaysDark = true) else v.col, light = otherWay && v.col.dark); spot.addView(p, spot())
         }
         looks[q]?.let { (backdrop, moreOf) ->
             fun mark() {
-                backdrop.tag = v.col.dark && !onlyText; backdrop.visibility = if (backdrop.tag == true) View.VISIBLE else View.GONE
-                backdrop.setImageResource(if (light) R.drawable.i_moon else R.drawable.i_sun); (if (light) tr("Messaggio su sfondo scuro") else tr("Messaggio su sfondo bianco")).let { backdrop.contentDescription = it; backdrop.tooltipText = it }
+                val onDark = v.col.dark != otherWay
+                backdrop.tag = !onlyText; backdrop.visibility = if (backdrop.tag == true) View.VISIBLE else View.GONE
+                backdrop.setImageResource(if (onDark) R.drawable.i_sun else R.drawable.i_moon); (if (onDark) tr("Messaggio su sfondo bianco") else tr("Messaggio su sfondo scuro")).let { backdrop.contentDescription = it; backdrop.tooltipText = it }
             }
-            backdrop.setOnClickListener { light = !light; mark(); reveal() }
+            // Whether the system may darken a page is decided when the page is made: the other way round needs a new one.
+            backdrop.setOnClickListener { otherWay = !otherWay; pageOf?.let { spot.removeView(it); it.destroy() }; pageOf = null; mark(); reveal() }
             moreOf.tag = true; moreOf.visibility = View.VISIBLE
             moreOf.setOnClickListener { choose(null, commands() + prints { if (onlyText) null else whole }, topOf = if (caption == null) null else { shut -> v.versions(listOf(Triple("HTML", tr("Versione HTML"), R.drawable.i_html), Triple(tr("Testo"), tr("Solo testo"), R.drawable.i_text)), if (onlyText) 1 else 0) { shut(); onlyText = it == 1; mark(); reveal() } }) }
             mark()

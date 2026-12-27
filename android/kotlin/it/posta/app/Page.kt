@@ -48,6 +48,8 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
     }
 
     companion object {
+        /** The same screen, as if the phone were dark: only then Android darkens a designed message. */
+        fun night(c: Context): Context = android.view.ContextThemeWrapper(c, R.style.Theme).apply { applyOverrideConfiguration(android.content.res.Configuration().apply { uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES }) }
         /** Senza la riga che annuncia il pixel di lettura. */
         fun withoutNotice(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"

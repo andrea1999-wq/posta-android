@@ -103,6 +103,10 @@ class ScreensTest {
     @Test fun c_reading() {
         enter(); val x = list().get()
         val y = openUp(x, "Cena di sabato"); foto(y, "5-lettura")
+        // On a light theme too the message can be seen on dark, and back.
+        fun data() = Shadows.shadowOf(views(y.window.decorView).last { it is WebView } as WebView).lastLoadDataWithBaseURL.data
+        assertFalse("color-scheme:dark" in data() || "#1a1b1f" in data()); touch(y, "Messaggio su sfondo scuro"); assertTrue(c(y, "Messaggio su sfondo bianco")); assertTrue("scuro", "background:#1a1b1f" in data())
+        touch(y, "Messaggio su sfondo bianco"); assertFalse("chiaro", "background:#1a1b1f" in data())
         // Names open the addresses, sender's and recipients', and close them again.
         fun whole() = views(y.window.decorView).any { it is TextView && it.isSeen() && Regex("<[^<> ]+@[^<> ]+>").containsMatchIn(it.text) }
         for (label in listOf("a io", lookFor(y, "a io").last().let { ((it.parent as ViewGroup).getChildAt(0) as TextView).text.toString() })) {

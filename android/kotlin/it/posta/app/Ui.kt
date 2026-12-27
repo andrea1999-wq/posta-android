@@ -14,8 +14,8 @@ import android.widget.*
 import kotlin.math.roundToInt
 
 /** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
-internal class Colors(c: Context) {
-    private val themeOf = Store.of(c).getString("tema", null)
+internal class Colors(c: Context, /** For a message seen on dark while the app is light. */ alwaysDark: Boolean = false) {
+    private val themeOf = if (alwaysDark) "dark" else Store.of(c).getString("tema", null)
     private val his = Themes.ALL[themeOf]?.palette ?: emptyMap()
     val dark = Themes.night(themeOf) ?: (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
     private fun two(label: String, lightMode: Long, darkness: Long) = (his[label] ?: if (dark) darkness else lightMode).toInt()
