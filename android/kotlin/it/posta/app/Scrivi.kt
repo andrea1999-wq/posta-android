@@ -17,6 +17,8 @@ class Scrivi : Schermata() {
     private lateinit var oggetto: EditText; private lateinit var testo: Editore; private lateinit var allegati: LinearLayout; private lateinit var altri: LinearLayout; private lateinit var piu: TextView; private lateinit var citazione: Leva
     private lateinit var manda: TextView; private lateinit var orologio: ImageButton; private lateinit var salva: TextView
     private var scelta = 0
+    /** Il pixel di lettura, solo per questo messaggio: "no", "avviso" (con una riga sotto) o "nascosto". */
+    private var traccia = "no"; private lateinit var occhio: ImageButton
     override val spazioAvvisi get() = 74
     private var caselle: List<Casella> = emptyList()
     /** L'originale sotto la risposta, così com'è. */
@@ -45,10 +47,11 @@ class Scrivi : Schermata() {
         oggetto.quandoCambia { titolo.text = it.ifBlank { tr("Nuovo messaggio") } }
         val testa = v.fila(titolo, v.icona(R.drawable.i_elimina, tr("Butta via"), dentro = 19) { butta() }, v.icona(R.drawable.i_chiudi, tr("Chiudi"), dentro = 19) { indietro() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
         val dentro = v.colonna(0, riga(tr("Da"), da), v.linea(), riga(tr("A"), a, piu), v.linea(), altri, riga(tr("Oggetto"), oggetto), v.linea(), formato(), testo, citazione, allegati).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        occhio = v.icona(R.drawable.i_pixel, tr("Pixel di lettura"), misura = 44, dentro = 20) { scegliPixel() }; traccia = intent.getStringExtra("traccia") ?: "no"; segnaPixel()
         manda = v.bottone(tr("Invia"), icona = R.drawable.i_invia, alto = 44) { invia(null) }.apply { background = v.tocco(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         orologio = v.icona(R.drawable.i_calendario_ora, tr("Programma l'invio"), android.graphics.Color.WHITE, misura = 44, dentro = 18) { nascondiTastiera(); Azioni.quando(this, tr("Invia")) { invia(it) } }.apply { background = v.tocco(meta(false)); layoutParams = posto(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         salva = v.bottone(tr("Salva bozza"), false, alto = 44) { salvaBozza(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = posto(GIUSTO).apply { marginStart = v.dp(7) } }
-        val piede = v.fila(manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
+        val piede = v.fila(occhio, manda, orologio, salva, View(this).apply { layoutParams = posto(0, 1, 1f) }, v.icona(R.drawable.i_allegato, tr("Allega file"), misura = 44, dentro = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
         mostra(v.colonna(0, testa, ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; layoutParams = posto(PIENO, 0, 1f); addView(dentro) }, piede).apply { setBackgroundColor(v.col.foglio.takeIf { !v.col.scuro } ?: v.col.fondo) })
         accendi(false)
         aScrivere = true
@@ -57,7 +60,7 @@ class Scrivi : Schermata() {
     }
     /** Le due metà del pulsante per spedire: subito, o più tardi. */
     private fun meta(sinistra: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.pieno); cornerRadii = if (sinistra) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
-    private fun accendi(si: Boolean) { for (x in listOf(manda, orologio, salva)) { x.isEnabled = si; x.alpha = if (si) 1f else .55f } }
+    private fun accendi(si: Boolean) { for (x in listOf(occhio, manda, orologio, salva)) { x.isEnabled = si; x.alpha = if (si) 1f else .55f } }
     private fun formato(): View {
         val f = v.fila().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }; val segni = ArrayList<Pair<ImageButton, () -> Boolean>>()
         fun tasto(i: Int, n: String, acceso: (() -> Boolean)?, fai: () -> Unit) { val b = v.icona(i, n, dentro = 17, fai = fai).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (acceso != null) segni += b to acceso }
@@ -84,6 +87,15 @@ class Scrivi : Schermata() {
     private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma() } }) }
     private fun nudo(tipo: Int) = EditText(this).apply { inputType = tipo; background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
     private fun indirizzi() = MultiAutoCompleteTextView(this).apply {
+        // Si cambia solo il pezzo diverso, così il cursore resta dov'è.
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable) {
+                val prima = e.toString(); val dopo = Destinatari.dividi(prima); if (dopo == prima) return
+                val i = prima.commonPrefixWith(dopo).length; val f = prima.substring(i).commonSuffixWith(dopo.substring(i)).length
+                e.replace(i, prima.length - f, dopo.substring(i, dopo.length - f))
+            }
+        })
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.testo); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         setTokenizer(MultiAutoCompleteTextView.CommaTokenizer())
         setAdapter(object : ArrayAdapter<String>(context, android.R.layout.simple_list_item_1) {
@@ -103,8 +115,8 @@ class Scrivi : Schermata() {
             // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
             val d = when { ripresa != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(ripresa)); verso != null || vecchia != null -> Api.ogg(this, "GET", "/api/message?" + (verso ?: vecchia)!!.chiesta + "&remote=0", tempo = 75_000); else -> null }
             c to d
-        }, { e -> dillo(Api.spiega(this, e)); aScrivere = false; finish() }) { (c, d) ->
-            if (c.isEmpty()) { dillo(tr("Aggiungi una casella di posta per cominciare.")); aScrivere = false; finish(); return@fai }
+        }, { e -> aScrivere = false; finish(); dillo(Api.spiega(this, e)) }) { (c, d) ->
+            if (c.isEmpty()) { aScrivere = false; finish(); dillo(tr("Aggiungi una casella di posta per cominciare.")); return@fai }
             caselle = c
             val quale = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Posta.dove.casella
             scelta = maxOf(0, c.indexOfFirst { it.id == quale }); da.text = nomeCasella(casella())
@@ -224,28 +236,37 @@ class Scrivi : Schermata() {
             o.dice("--$sep--\r\n")
         }.inputStream.use { JSONObject(Rete.leggi(it, 1 shl 20)) }
     }
+    private fun nomePixel(t: String) = when (t) { "avviso" -> tr("Pixel con messaggio sotto"); "nascosto" -> tr("Pixel senza messaggio"); else -> tr("Senza pixel") }
+    /** L'icona dice anche da sola che cosa parte: occhio aperto con il messaggio sotto, sbarrato senza. */
+    private fun segnaPixel() {
+        occhio.setImageResource(when (traccia) { "avviso" -> R.drawable.i_occhio; "nascosto" -> R.drawable.i_occhio_no; else -> R.drawable.i_pixel })
+        occhio.imageTintList = android.content.res.ColorStateList.valueOf(if (traccia == "no") v.col.testo2 else v.col.accento); occhio.contentDescription = tr("Pixel di lettura") + ": " + nomePixel(traccia); occhio.tooltipText = occhio.contentDescription
+    }
+    private fun scegliPixel() {
+        nascondiTastiera(); fun voce(t: String, icona: Int, nota: String) = Voce(nomePixel(t), icona, scelta = traccia == t, nota = nota) { traccia = t; segnaPixel() }
+        scegli(tr("Pixel di lettura"), listOf(voce("no", R.drawable.i_pixel, tr("Nessun tracciamento.")), voce("avviso", R.drawable.i_occhio, tr("Una riga in fondo al messaggio lo dice a chi riceve.")), voce("nascosto", R.drawable.i_occhio_no, tr("Chi riceve non viene avvisato, ma può scoprirlo."))),
+            tr("Dice se e quando il messaggio viene aperto. Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve."))
+    }
     /** `quando` null: parte dopo l'attesa scelta nelle impostazioni. */
     private fun invia(quando: Long?) {
         if (!pronto || inviando) return
         if (listOf(a, cc, ccn).all { pulito(it).isEmpty() }) { avviso(tr("Aggiungi almeno un destinatario")); return }
-        val via = { traccia: Boolean, avvisa: Boolean ->
+        val via = {
             inviando = true; accendi(false); nascondiTastiera(); avviso(tr("Invio…"))
-            val c = carico(true, quando).put("track", traccia).put("trackNotice", avvisa)
+            val c = carico(true, quando).put("track", traccia != "no").put("trackNotice", traccia == "avviso")
             fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
-                aScrivere = false; pronto = false
+                // Prima si chiude, poi si dice: altrimenti l'avviso resta su questa schermata, che se ne va.
+                aScrivere = false; pronto = false; finish()
                 val coda = r.optJSONObject("queued")
-                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla")) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString())) } ?: s.avviso(s.tr("Invio annullato")) } }
+                // L'avviso resta finché si può ancora fermare o anticipare.
+                val subito = coda != null && !coda.optBoolean("scheduled"); val dura = if (subito) (istante(coda!!.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, 600_000) else 0
+                val ora = if (subito) tr("Invia ora") to { s: Schermata -> s.fai({ Api.testo(s, "POST", "/api/outbox/" + Api.q(coda!!.getString("id")) + "/send-now") }) { s.avviso(s.tr("Sta partendo…")); novita() } } else null
+                if (coda != null) dillo(if (coda.optBoolean("scheduled")) tr("Parte {0}", Quando.torna(this, istante(coda.str("sendAt")))) else tr("Messaggio in partenza"), tr("Annulla"), ora, dura) { s -> s.fai({ Api.ogg(s, "POST", "/api/outbox/" + Api.q(coda.getString("id")) + "/cancel") }) { x -> novita(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Scrivi::class.java).putExtra("bozza", it.toString()).putExtra("traccia", traccia)) } ?: s.avviso(s.tr("Invio annullato")) } }
                 else dillo(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"))
-                novita(); finish()
+                novita()
             }
         }
-        // Si chiede ogni volta, e senza risposta non parte niente.
-        val domanda = { nascondiTastiera(); scegli(tr("Vuoi sapere se viene aperto?"), listOf(
-            Voce(tr("No, invia e basta"), R.drawable.i_invia, nota = tr("Nessun tracciamento.")) { via(false, false) },
-            Voce(tr("Sì, nascosto"), R.drawable.i_occhio_no, nota = tr("Chi riceve non viene avvisato, ma può scoprirlo.")) { via(true, false) },
-            Voce(tr("Sì, con un avviso"), R.drawable.i_occhio, nota = tr("Una riga in fondo al messaggio lo dice a chi riceve.")) { via(true, true) }),
-            tr("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve.")) }
-        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso"), fai = domanda) else domanda()
+        if (oggetto.text.isBlank()) chiedi(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso"), fai = via) else via()
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
     private fun salvaBozza(esci: Boolean) {
@@ -254,7 +275,7 @@ class Scrivi : Schermata() {
         fun fine() { inviando = false; accendi(true); salva.text = tr("Salva bozza") }
         fai({ val r = modulo("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !esci && (nuovi.isNotEmpty() || vecchi.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + Rif(r).chiesta + "&remote=0", tempo = 75_000) else null }, { e -> fine(); sbaglio(e) }) { (r, d) ->
             fine(); scartaSalvataggio(); novita()
-            if (esci) { pronto = false; aScrivere = false; dillo(tr("Bozza salvata")); finish(); return@fai }
+            if (esci) { pronto = false; aScrivere = false; finish(); dillo(tr("Bozza salvata")); return@fai }
             // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.
             salvataggio = UUID.randomUUID().toString()
             val uguale = impronta() == fatta

@@ -18,7 +18,7 @@ internal class Tracciate(private val s: Schermata, private val vedi: (casella: S
         errore?.let { c.addView(v.testo(it, 14.5, colore = v.col.pericolo).apply { layoutParams = posto(lato = v.dp(8)) }); return }
         if (l == null) { c.addView(v.gira()); return }
         val si = scelte(l, quali)
-        if (si.isEmpty()) c.addView(v.vuota(R.drawable.i_occhio, if (l.isEmpty()) s.tr("Nessuna mail inviata con il pixel. Quando ne mandi una, Posta ti chiede se vuoi sapere quando viene aperta.") else s.tr("Nessuna mail qui.")))
+        if (si.isEmpty()) c.addView(v.vuota(R.drawable.i_occhio, if (l.isEmpty()) s.tr("Nessuna mail inviata con il pixel. Per usarlo tocca l'icona dell'occhio mentre scrivi.") else s.tr("Nessuna mail qui.")))
         for (m in si.take(300)) c.addView(una(m))
     }
     private fun una(m: JSONObject): View {

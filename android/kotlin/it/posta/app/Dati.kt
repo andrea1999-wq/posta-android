@@ -17,6 +17,8 @@ internal object Dati {
     fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
     /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
     fun menuSotto(c: Context) = di(c).getBoolean("menuSotto", false)
+    /** Scorrendo verso destra sull'elenco si apre il menu delle caselle, al posto dell'azione sul messaggio. Spento di serie. */
+    fun menuGesto(c: Context) = di(c).getBoolean("menuGesto", false)
     fun ultimo(c: Context) = di(c).getLong("ultimo", 0)
     fun ultimo(c: Context, n: Long) = di(c).edit().putLong("ultimo", n).apply()
 

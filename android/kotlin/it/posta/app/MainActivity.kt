@@ -109,7 +109,7 @@ class MainActivity : Schermata() {
         pannello = v.colonna(0, scorre.apply { layoutParams = posto(PIENO, 0, 1f) }, v.linea(), piedeMenu).apply { setBackgroundColor(v.col.superficie); isClickable = true; elevation = v.dp(12).toFloat() }
         menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { chiudiMenu() }; addView(pannello, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), PIENO)) }
         scrivi = v.icona(R.drawable.i_scrivi, tr("Scrivi"), Color.WHITE, misura = 62, dentro = 24) { if (pagina == 1) calendario?.nuovo() else startActivity(Intent(this, Scrivi::class.java)) }.apply { background = v.tocco(v.tondo(v.col.pieno, 20), 20); elevation = v.dp(8).toFloat() }
-        pagine = FrameLayout(this)
+        pagine = Trascina()
         val tutto = FrameLayout(this).apply {
             addView(pagine, FrameLayout.LayoutParams(PIENO, PIENO))
             addView(scrivi, FrameLayout.LayoutParams(v.dp(62), v.dp(62), Gravity.BOTTOM or Gravity.END).apply { rightMargin = v.dp(14) })
@@ -160,7 +160,7 @@ class MainActivity : Schermata() {
                     if (voci.isNotEmpty() && primo + visti > tutti - 12) ancora()
                 }
             })
-            gesto = { destra, n -> if (scelti.isNotEmpty()) null else rigaA(n)?.let { aspettoGesto(azioneGesto(destra), it) } }
+            gesto = { destra, n -> if (scelti.isNotEmpty() || destra && Dati.menuGesto(this@MainActivity)) null else rigaA(n)?.let { aspettoGesto(azioneGesto(destra), it) } }
             fatto = { destra, n -> rigaA(n)?.let { agisci(azioneGesto(destra), it) } ?: false }
             tira = { q -> giro.visibility = if (q > 0 || caricando) View.VISIBLE else View.GONE; giro.alpha = if (caricando) 1f else q }
             tirato = { leggi(false, fresco = true); cartelle() }
@@ -305,10 +305,41 @@ class MainActivity : Schermata() {
     }
     private fun nomeUnica(quale: String) = when (quale) { Dove.STELLE -> tr("Contrassegnate"); Dove.INVIATI -> tr("Tutti gli inviati"); Dove.SPAM -> tr("Tutto lo spam"); else -> tr("Tutto il cestino") }
     private val menuAperto get() = lista != null && menu.visibility == View.VISIBLE
-    internal fun apriMenu() {
-        nascondiTastiera(); disegnaCartelle(); cartelle(); menu.visibility = View.VISIBLE; menu.animate().cancel()
-        menu.background.alpha = 0; pannello.translationX = -v.dp(330).toFloat()
-        pannello.animate().translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { menu.background.alpha = (it.animatedFraction * 107).toInt() }
+    private val largo get() = (pannello.layoutParams.width).toFloat()
+    /** Il menu fuori dallo schermo, a sinistra, pronto a entrare. */
+    private fun preparaMenu() { nascondiTastiera(); disegnaCartelle(); cartelle(); pannello.animate().cancel(); menu.visibility = View.VISIBLE; portaMenu(-largo) }
+    private fun portaMenu(x: Float) { pannello.translationX = x; menu.background.alpha = ((1 + x / largo) * 107).toInt().coerceIn(0, 107) }
+    private fun finisciMenu(aperto: Boolean) {
+        pannello.animate().translationX(if (aperto) 0f else -largo).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).setUpdateListener { menu.background.alpha = ((1 + pannello.translationX / largo) * 107).toInt().coerceIn(0, 107) }
+            .withEndAction { if (!aperto) menu.visibility = View.GONE }
+    }
+    internal fun apriMenu() { preparaMenu(); finisciMenu(true) }
+    /** Se è scelto nelle impostazioni, sull'elenco il dito verso destra tira fuori il menu, che lo segue. */
+    private inner class Trascina : FrameLayout(this@MainActivity) {
+        private val soglia = ViewConfiguration.get(context).scaledTouchSlop; private var x0 = 0f; private var y0 = 0f; private var puo = false; private var preso = false
+        /** Ciò che lì sotto scorre di lato si tiene il gesto, finché non è all'inizio. */
+        private fun scorre(x: View, e: MotionEvent): Boolean {
+            val r = android.graphics.Rect(); if (x.visibility != View.VISIBLE || !x.getGlobalVisibleRect(r) || !r.contains(e.rawX.toInt(), e.rawY.toInt())) return false
+            return x is HorizontalScrollView && x.canScrollHorizontally(-1) || x is ViewGroup && (0 until x.childCount).any { scorre(x.getChildAt(it), e) }
+        }
+        private fun valuta(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; preso = false; puo = pagina == 0 && Dati.menuGesto(context) && lista != null && !menuAperto && scelti.isEmpty() && !scorre(this, e) }
+                MotionEvent.ACTION_POINTER_DOWN -> if (!preso) puo = false
+                MotionEvent.ACTION_MOVE -> if (puo && !preso) {
+                    val dx = e.x - x0; val dy = kotlin.math.abs(e.y - y0)
+                    if (dy > soglia && dy > kotlin.math.abs(dx) || dx < -soglia) puo = false else if (dx > soglia * 1.5f && dx > dy * 2) { preso = true; x0 = e.x; parent.requestDisallowInterceptTouchEvent(true); preparaMenu() }
+                }
+            }
+            return preso
+        }
+        override fun onInterceptTouchEvent(e: MotionEvent) = valuta(e)
+        @android.annotation.SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (!preso) { valuta(e); return puo }
+            val dx = (e.x - x0).coerceIn(0f, largo)
+            when (e.actionMasked) { MotionEvent.ACTION_MOVE -> portaMenu(dx - largo); MotionEvent.ACTION_UP -> { preso = false; finisciMenu(dx > largo * .25f) }; MotionEvent.ACTION_CANCEL -> { preso = false; finisciMenu(false) } }
+            return true
+        }
     }
     private fun chiudiMenu() { if (lista != null) { pannello.animate().cancel(); menu.visibility = View.GONE } }
     private fun passa(d: Dove) {

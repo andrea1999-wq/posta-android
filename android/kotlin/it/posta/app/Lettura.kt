@@ -207,6 +207,12 @@ class Lettura : Schermata() {
             pulsanti += tasto(tr("Non è spam"), true) { fai({ Api.testo(this, "POST", "/api/not-spam", JSONObject().put("messages", org.json.JSONArray().put(q.json())), 60_000) }) { Azioni.dopo(this, tr("Fatto: ne terrò conto."), emptyList()); rileggi(q, dove) } }
             dove.addView(v.nota(R.drawable.i_spam, tr("Sembra spam.") + " " + spam.joinToString(" "), *pulsanti.toTypedArray(), colore = v.col.pericolo))
         }
+        // Posta certificata: il messaggio vero è allegato alla busta del gestore, e si mostra al suo posto.
+        val pec = d.optJSONObject("pec"); val originale = pec?.let { originale(it, d) }; var dentro: JSONObject? = null; var apriBusta = originale == null
+        val busta = if (originale == null) dove else v.colonna(0).apply { visibility = View.GONE; layoutParams = posto() }
+        val vero = v.colonna(0).apply { layoutParams = posto() }
+        var stampaBusta = {}
+        fun carta() { val e = dentro; if (e != null) Stampa.apri(this, e, e.str("html"), "${d.persone("from").firstOrNull()?.indirizzo ?: ""}, ${Quando.intera(this, istante(d.str("date")))}") else stampaBusta() }
         val html = d.str("html"); val bloccate = d.optInt("remoteContentBlocked"); val dominio = d.optJSONObject("senderDomain")
         if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded")) {
             val falso = d.str("allowlistSkipped") == "dmarc-fail" && dominio != null
@@ -214,10 +220,11 @@ class Lettura : Schermata() {
             if (dominio != null && !falso) pulsanti += tasto(tr("Sempre da {0}", dominio.optString("display")), true) { fai({ Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", dominio.optString("domain"))) }) { rileggi(q, dove) } }
             if (!falso && Posta.preferenze.has("alwaysShowImages") && !Posta.preferenze.optBoolean("alwaysShowImages") && Posta.uso(q.casella, q.cartella) !in listOf("junk", "trash"))
                 pulsanti += tasto(tr("Sempre, da tutti"), true) { Preferenze.cambia(this, "alwaysShowImages", true) { rileggi(q, dove); avviso(tr("Fatto. Si cambia nelle impostazioni.")) } }
-            dove.addView(v.nota(R.drawable.i_senza_immagini, if (falso) tr("Attenzione: il controllo del mittente (DMARC) per {0} è fallito. Immagini bloccate.", dominio!!.optString("display")) else tr("Contenuti esterni bloccati ({0}) per proteggere la tua privacy.", bloccate), *pulsanti.toTypedArray()))
+            busta.addView(v.nota(R.drawable.i_senza_immagini, if (falso) tr("Attenzione: il controllo del mittente (DMARC) per {0} è fallito. Immagini bloccate.", dominio!!.optString("display")) else tr("Contenuti esterni bloccati ({0}) per proteggere la tua privacy.", bloccate), *pulsanti.toTypedArray()))
         }
         occhi[q]?.let { o -> val t = d.optJSONObject("trackers"); o.visibility = if (t == null) View.GONE else View.VISIBLE
             if (t != null) { o.imageTintList = android.content.res.ColorStateList.valueOf(if (passa(d, t)) v.col.notifica else v.col.testo2); o.setOnClickListener { pixel(q, dove, d, t) } } }
+        d.str("code")?.let { k -> dove.addView(v.nota(R.drawable.i_chiave, tr("Codice") + ": " + k, v.bottone(tr("Copia codice"), icona = R.drawable.i_copia, alto = 40) { copia(k) })) }
         d.optJSONObject("reads")?.let { r -> val n = r.optInt("opens"); dove.addView(v.nota(if (n > 0) R.drawable.i_occhio else R.drawable.i_occhio_no, aperture(r, d.persone("to").size + d.persone("cc").size + d.persone("bcc").size > 1))) }
         d.optJSONObject("unsubscribe")?.let { u ->
             val posto = FrameLayout(this).apply { layoutParams = posto() }
@@ -226,34 +233,96 @@ class Lettura : Schermata() {
             dove.addView(posto)
         }
         val allegati = d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }
-        for (x in allegati) dove.addView(v.fila(v.figura(R.drawable.i_allegato, v.col.accento, 18), v.testo(x.optString("filename"), 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(10), 0) }, v.figura(R.drawable.i_scarica, v.col.tenue, 17))
-            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { scarica(q, x) } })
+        for (x in allegati) busta.addView(allegato(q, x, via(x), emptyList()))
+        if (pec != null) {
+            val male = pec.optString("kind") == "anomaly" || pec.optString("kind") == "receipt" && pec.optString("receipt") !in listOf("accettazione", "avvenuta-consegna", "presa-in-carico")
+            var gira: TextView? = null
+            if (originale != null) gira = tasto(tr("Mostra la busta")) { apriBusta = !apriBusta; busta.visibility = if (apriBusta) View.VISIBLE else View.GONE; gira!!.text = if (apriBusta) tr("Nascondi la busta") else tr("Mostra la busta") }
+            dove.addView(v.nota(if (male) R.drawable.i_attento else R.drawable.i_scudo_vuoto, nomePec(pec) + " " + tr("La firma del gestore non è verificata."), *listOfNotNull(gira).toTypedArray()))
+        }
+        if (originale != null) { dove.addView(vero); dove.addView(busta) }
 
         val testo = d.str("text")
-        fun semplice() = v.testo("", 16).apply { autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES; text = testo ?: ""; setLinkTextColor(v.col.accento); setTextIsSelectable(true); setLineSpacing(0f, 1.15f); movementMethod = LinkMovementMethod.getInstance(); layoutParams = posto(sopra = v.dp(4)) }
-        if (html == null) { dove.addView(semplice()); return }
-        val posto = v.colonna(0); var intero: String = html; var chiara = false; var soloTesto = false; var pagina: Pagina? = null
+        fun semplice() = testo(testo)
+        val posto = v.colonna(0); var intero: String? = html; var chiara = false; var soloTesto = false; var pagina: Pagina? = null
         val css = d.optString("css"); val grafico = d.str("htmlStyle") == "designed"
         fun mostra() {
             posto.removeAllViews()
-            if (soloTesto) { posto.addView(semplice()); return }
+            val h = intero; if (soloTesto || h == null) { posto.addView(semplice()); return }
             val p = pagina ?: try { Pagina(this, ::collegamento).also { pagina = it } } catch (e: RuntimeException) { posto.addView(v.testo(testo ?: tr("Su questo telefono manca Android System WebView: non posso mostrare il messaggio."), 16)); return }
-            p.mostra(intero, css, grafico, v.col, chiara); posto.addView(p, posto())
+            p.mostra(h, css, grafico, v.col, chiara); posto.addView(p, posto())
         }
+        stampaBusta = { Stampa.apri(this, d, intero.takeIf { !soloTesto }) }; var tinge: (Boolean) -> Unit = {}
         aspetti[q]?.let { (sfondo, altro) ->
             fun segna() {
-                sfondo.tag = v.col.scuro && !soloTesto; sfondo.visibility = if (sfondo.tag == true) View.VISIBLE else View.GONE
+                sfondo.tag = v.col.scuro && if (originale != null) dentro?.str("html") != null else html != null && !soloTesto; sfondo.visibility = if (sfondo.tag == true) View.VISIBLE else View.GONE
                 sfondo.setImageResource(if (chiara) R.drawable.i_luna else R.drawable.i_sole); (if (chiara) tr("Messaggio su sfondo scuro") else tr("Messaggio su sfondo bianco")).let { sfondo.contentDescription = it; sfondo.tooltipText = it }
             }
-            sfondo.setOnClickListener { chiara = !chiara; segna(); mostra() }
-            altro.tag = testo != null; altro.visibility = if (testo != null) View.VISIBLE else View.GONE
+            sfondo.setOnClickListener { chiara = !chiara; segna(); mostra(); tinge(chiara) }
+            altro.tag = true; altro.visibility = View.VISIBLE
             fun voce(nome: String, solo: Boolean) = Voce(nome, if (soloTesto == solo) R.drawable.i_fatto else 0) { soloTesto = solo; segna(); mostra() }
-            altro.setOnClickListener { scegli(null, listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true))) }
+            altro.setOnClickListener { scegli(null, listOf(Voce(tr("Stampa"), R.drawable.i_stampa) { carta() }, Voce(tr("Esporta in PDF"), R.drawable.i_pdf) { Stampa.pdf(this) { carta() } }) +
+                if (html != null && testo != null && apriBusta) listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true)) else emptyList()) }
             segna()
+            if (originale != null) interno(q, vero, via(originale), emptyList()) { e, colora -> dentro = e; tinge = colora; colora(chiara); segna() }
         }
-        dove.addView(posto); mostra()
-        if (d.optBoolean("partial")) immagini(q, d, html) { intero = it; mostra() }
+        busta.addView(posto); mostra()
+        if (html != null && d.optBoolean("partial")) immagini(q, d, html) { intero = it; mostra() }
     }
+    /** Dove sta un allegato del messaggio, per il server. */
+    private fun via(x: JSONObject) = x.str("part")?.let { "part=" + Api.q(it) } ?: "index=${x.getInt("index")}"
+    /** Come sul server (message.rs). */
+    private fun eEml(x: JSONObject) = x.optString("mimeType") == "message/rfc822" || x.optString("filename").endsWith(".eml", true)
+    private fun originale(pec: JSONObject, d: JSONObject): JSONObject? {
+        if (pec.optString("kind") == "receipt") return null
+        val l = d.optJSONArray("attachments").oggetti(); return l.find { it.optString("filename").equals("postacert.eml", true) } ?: l.find(::eEml)
+    }
+    /** Ciò che la busta dichiara. Mai "certificato" da noi: chiunque può scrivere quelle intestazioni. */
+    private fun nomePec(p: JSONObject) = when (p.optString("kind")) {
+        "message" -> tr("Posta certificata (PEC): questo è il messaggio originale, dentro la busta del gestore.")
+        "anomaly" -> tr("Busta di anomalia PEC: il messaggio non arriva da una casella certificata.")
+        else -> when (p.optString("receipt")) {
+            "accettazione" -> tr("Ricevuta PEC: il gestore ha accettato il messaggio.")
+            "avvenuta-consegna" -> tr("Ricevuta PEC: il messaggio è stato consegnato.")
+            "presa-in-carico" -> tr("Ricevuta PEC: il gestore del destinatario ha preso in carico il messaggio.")
+            "non-accettazione" -> tr("Ricevuta PEC: il gestore non ha accettato il messaggio.")
+            "preavviso-errore-consegna" -> tr("Ricevuta PEC: il messaggio non risulta ancora consegnato.")
+            "rilevazione-virus" -> tr("Ricevuta PEC: il messaggio è stato fermato per un virus.")
+            else -> tr("Ricevuta PEC: il messaggio non è stato consegnato.")
+        }
+    }
+    /** Un allegato: toccandolo si scarica, o si legge se è un messaggio. `via` e `dentro`: come arrivarci. */
+    private fun allegato(q: Rif, x: JSONObject, via: String, dentro: List<Int>): View {
+        val nome = x.optString("filename"); val leggibile = eEml(x) && dentro.size < 5; val prendi = { scarica(q, x, strada(via, dentro)) }
+        val giu = if (leggibile) v.icona(R.drawable.i_scarica, tr("Scarica {0}", nome), v.col.tenue, misura = 42, dentro = 17) { prendi() } else v.figura(R.drawable.i_scarica, v.col.tenue, 17)
+        return v.fila(v.figura(if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, giu)
+            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { if (leggibile) leggi(q, nome, via, dentro) else prendi() } }
+    }
+    private fun strada(via: String, dentro: List<Int>) = via + if (dentro.isEmpty()) "" else "&inside=" + dentro.joinToString(".")
+    private fun leggi(q: Rif, nome: String, via: String, dentro: List<Int>) {
+        val f = Foglio(this, nome, intero = true, grigio = false)
+        interno(q, f.corpo, via, dentro) { e, _ -> val carta = { Stampa.apri(this, e, e.str("html")) }; f.pulsanti(v.bottone(tr("Stampa"), false, R.drawable.i_stampa) { carta() }, v.bottone(tr("Esporta in PDF"), false, R.drawable.i_pdf) { Stampa.pdf(this, carta) }) }
+        f.apri()
+    }
+    /** Il messaggio dentro un .eml. Le immagini esterne solo a richiesta: di chi l'ha mandato non si sa niente. */
+    private fun interno(q: Rif, dove: LinearLayout, via: String, dentro: List<Int>, remoto: Boolean = false, pronto: (JSONObject, (Boolean) -> Unit) -> Unit) {
+        dove.removeAllViews(); dove.addView(v.gira())
+        fun ancora(immagini: Boolean) = interno(q, dove, via, dentro, immagini, pronto)
+        fai({ Api.ogg(this, "GET", "/api/eml?${q.chiesta}&${strada(via, dentro)}" + if (remoto) "&remote=1" else "", tempo = 75_000) }, { e -> dove.removeAllViews(); dove.addView(v.nota(R.drawable.i_attento, Api.spiega(this, e), v.bottone(tr("Riprova"), false, alto = 40) { ancora(remoto) })) }) { d ->
+            dove.removeAllViews()
+            val chi = d.persone("from").firstOrNull()
+            dove.addView(v.testo(d.optString("subject").ifBlank { tr("(senza oggetto)") }, 17, true).apply { setTextIsSelectable(true) })
+            dove.addView(v.testo(listOfNotNull(if (chi == null) tr("(mittente sconosciuto)") else if (chi.nome.isBlank()) chi.indirizzo else "${chi.nome} <${chi.indirizzo}>", tr("a {0}", d.persone("to").joinToString(", ") { it.vista }.ifEmpty { tr("(nascosti)") }), d.persone("cc").joinToString(", ") { it.vista }.ifEmpty { null }?.let { "Cc: $it" }, d.str("date")?.let { Quando.intera(this, istante(it)) }).joinToString("\n"), 13.5, colore = v.col.tenue).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); layoutParams = posto(sopra = v.dp(4), sotto = v.dp(12)) })
+            val html = d.str("html"); val bloccate = d.optInt("remoteContentBlocked")
+            if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded")) dove.addView(v.nota(R.drawable.i_senza_immagini, tr("Contenuti esterni bloccati ({0}) per proteggere la tua privacy.", bloccate), v.bottone(tr("Solo per questa volta"), false, alto = 40) { ancora(true) }))
+            for (x in d.optJSONArray("attachments").oggetti()) if (!x.optBoolean("inline")) dove.addView(allegato(q, x, via, dentro + x.getInt("index")))
+            val p = if (html == null) null else try { Pagina(this, ::collegamento) } catch (e: RuntimeException) { null }
+            fun colora(chiara: Boolean) { p?.mostra(html!!, d.optString("css"), d.str("htmlStyle") == "designed", v.col, chiara) }
+            if (p != null) { colora(false); dove.addView(p, posto()) } else dove.addView(testo(d.str("text")))
+            pronto(d, ::colora)
+        }
+    }
+    private fun testo(t: String?) = v.testo("", 16).apply { autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES; text = t ?: ""; setLinkTextColor(v.col.accento); setTextIsSelectable(true); setLineSpacing(0f, 1.15f); movementMethod = LinkMovementMethod.getInstance(); layoutParams = posto(sopra = v.dp(4)) }
     /** Chi ha scritto sa, o può già sapere, che il messaggio è stato aperto. */
     private fun passa(d: JSONObject, t: JSONObject) = t.optJSONArray("passed").stringhe().isNotEmpty() || !t.optBoolean("blocked") && d.optBoolean("remoteContentLoaded")
     /** Chi c'è dietro i pixel di un messaggio e a chi permetterli, come web/src/components/Pixel.tsx. */
@@ -306,12 +375,12 @@ class Lettura : Schermata() {
     }
 
     /** Gli allegati finiscono in Download. */
-    private fun scarica(q: Rif, x: JSONObject) {
+    private fun scarica(q: Rif, x: JSONObject, strada: String) {
         val nome = x.optString("filename").replace(Regex("[\\p{Cntrl}/\\\\:*?\"<>|]"), "_").take(150).ifBlank { "allegato" }; val tipo = x.optString("mimeType").ifEmpty { "application/octet-stream" }
         avviso(tr("Scarico {0}…", nome))
         val c = applicationContext; val r = contentResolver
         fai({
-            val h = Api.apri(c, "GET", "/api/attachment?${q.chiesta}&" + (x.str("part")?.let { "part=" + Api.q(it) } ?: "index=${x.getInt("index")}"), tempo = 120_000)
+            val h = Api.apri(c, "GET", "/api/attachment?${q.chiesta}&$strada", tempo = 120_000)
             val k = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, nome); put(MediaStore.Downloads.MIME_TYPE, tipo); put(MediaStore.Downloads.IS_PENDING, 1) }
             val u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, k) ?: throw IOException("Download")
             try { h.inputStream.use { i -> r.openOutputStream(u)!!.use { i.copyTo(it) } } } catch (e: Exception) { r.delete(u, null, null); throw e }

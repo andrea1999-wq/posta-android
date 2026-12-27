@@ -13,6 +13,8 @@ import android.webkit.*
  */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
 internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
+    /** Chiamata una volta, quando la pagina è pronta. */
+    private var pronta: (() -> Unit)? = null
     init {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
@@ -26,6 +28,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(w: WebView, r: WebResourceRequest): Boolean { if (r.hasGesture()) collegamento(r.url); return true }
             override fun shouldInterceptRequest(w: WebView, r: WebResourceRequest): WebResourceResponse? = if (r.url.scheme == "data" || r.url.scheme == "about") null else WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+            override fun onPageFinished(w: WebView, u: String?) { pronta?.let { pronta = null; it() } }
             override fun onRenderProcessGone(w: WebView, d: RenderProcessGoneDetail): Boolean { (w.parent as? android.view.ViewGroup)?.removeView(w); w.destroy(); return true }
         }
     }
@@ -36,12 +39,18 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         loadDataWithBaseURL(null, documento(html, css, scura, impaginato, foglio, col), "text/html", "utf-8", null)
     }
 
+    /** Il foglio da stampare: sempre su bianco, con sopra la testata. */
+    fun stampa(html: String, css: String, titolo: String, testata: String, col: Colori, fatto: () -> Unit) {
+        pronta = fatto; setBackgroundColor(0xFFFFFFFF.toInt())
+        loadDataWithBaseURL(null, documento(html, css, false, true, 0xFFFFFFFF.toInt(), col, titolo, testata), "text/html", "utf-8", null)
+    }
+
     companion object {
         /** Senza la riga che annuncia il pixel di lettura. */
         fun senzaAvviso(html: String) = html.replace(Regex("<p\\b[^>]*\\bclass=\"posta-avviso\"[^>]*>[^<]*</p>"), "")
         private const val CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; script-src 'none'"
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
-        fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori): String {
+        fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori, titolo: String? = null, testata: String = ""): String {
             val semplice = scura && !impaginato; val adatta = if (scura && impaginato) Scuro(foglio, col.testo) else null
             val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}" +
@@ -51,9 +60,9 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
                     listOf("png", "gif", "webp", "svg").joinToString(",") { "img[src^=\"data:image/$it\"]" } + "{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}"
                 else "html{background:#fff;color:#1d1f23}a{color:#1a5fd0}")
             val fine = if (semplice) "html,body{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${tinta(col.bordo)}!important}a,a *{color:${tinta(col.accento)}!important}"
-                else ""
-            return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
-                (if (scura) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>${adatta?.css(css) ?: css}</style><style>$fine</style></head><body>${adatta?.html(html) ?: html}</body></html>"
+                else if (titolo != null) "@page{margin:15mm}html,body{height:auto!important;overflow:visible!important}body{padding:0!important;-webkit-print-color-adjust:exact}" else ""
+            return "<!doctype html><html><head><meta charset=\"utf-8\">" + (if (titolo != null) "<title>${TextUtils.htmlEncode(titolo)}</title>" else "") + "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
+                (if (scura) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>${adatta?.css(css) ?: css}</style><style>$fine</style></head><body>$testata${adatta?.html(html) ?: html}</body></html>"
         }
         /** Testo semplice come HTML, senza che possa contenere altro. */
         fun daTesto(s: String): String = TextUtils.htmlEncode(s).replace(Regex("\r?\n"), "<br>")

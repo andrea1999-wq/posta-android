@@ -115,7 +115,7 @@ abstract class Schermata : Activity() {
         davanti = true; ora = WeakReference(this)
         Blocco.nascondi(this)
         if (!copri()) Blocco.dentro() else if (Blocco.daSolo()) sblocca()
-        daDire?.let { d -> daDire = null; avviso(d.testo, d.pulsante, d.fai) }
+        daDire?.let { d -> daDire = null; avviso(d.testo, d.pulsante, d.altro, d.dura, d.fai) }
     }
     override fun onPause() { super.onPause(); davanti = false; Blocco.fuori(); if (isFinishing) nascondiTastiera() }
 
@@ -129,16 +129,17 @@ abstract class Schermata : Activity() {
     internal fun uscito() { Posta.dimentica(); startActivity(android.content.Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (this !is MainActivity) finish() }
 
     /** Una riga in basso, con un eventuale pulsante. */
-    internal fun avviso(testo: String, pulsante: String? = null, premuto: (Schermata) -> Unit = {}) {
+    /** `altro`: un secondo pulsante accanto. `dura` in millisecondi, 0 il solito. */
+    internal fun avviso(testo: String, pulsante: String? = null, altro: Pair<String, (Schermata) -> Unit>? = null, dura: Long = 0, premuto: (Schermata) -> Unit = {}) {
         barretta?.let(radice::removeView)
         val f = v.fila(v.testo(testo, 14.5, colore = Color.WHITE).apply { layoutParams = posto(0, peso = 1f); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE })
         f.background = v.tondo(if (v.col.scuro) 0xFF3A3C44.toInt() else 0xFF22252D.toInt(), 25); f.setPadding(v.dp(20), v.dp(4), v.dp(8), v.dp(4)); f.minimumHeight = v.dp(50); f.elevation = v.dp(8).toFloat()
         fun via() { if (barretta === f) { barretta = null; radice.removeView(f) } }
-        if (pulsante != null) f.addView(v.testo(pulsante, 15, true, 0xFF8FBEFF.toInt()).apply { setPadding(v.dp(14), v.dp(11), v.dp(14), v.dp(11)); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { via(); premuto(this@Schermata) } })
+        for ((nome, fai) in listOfNotNull(pulsante?.let { it to premuto }, altro)) f.addView(v.testo(nome, 15, true, 0xFF8FBEFF.toInt(), 1).apply { v.dp(if (altro == null) 14 else 10).let { setPadding(it, v.dp(11), it, v.dp(11)) }; background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { via(); fai(this@Schermata) } })
         barretta = f
         radice.addView(f, FrameLayout.LayoutParams(PIENO, GIUSTO, Gravity.BOTTOM).apply { v.dp(14).let { setMargins(it, it, it, bordi[3] + v.dp(spazioAvvisi)) } })
         copri()
-        FILO.postDelayed(::via, if (pulsante != null) 7000 else 4500)
+        FILO.postDelayed(::via, if (dura > 0) dura else if (pulsante != null) 7000 else 4500)
     }
     internal fun chiedi(titolo: String, testo: String, si: String, rosso: Boolean = false, fai: () -> Unit) {
         val f = Foglio(this, titolo)
@@ -177,7 +178,7 @@ abstract class Schermata : Activity() {
     @Suppress("DEPRECATION") internal fun barra(titolo: String, vararg pulsanti: View) = v.fila(v.icona(R.drawable.i_indietro, tr("Indietro"), v.col.testo, v.col.superficie) { onBackPressed() }, v.testo(titolo, 21, true, righe = 1).apply { layoutParams = posto(0, peso = 1f, lato = v.dp(12)) }, *pulsanti).apply { minimumHeight = v.dp(60); setPadding(v.dp(12), 0, v.dp(12), 0) }
 
     internal class Voce(val nome: String, val icona: Int = 0, val scelta: Boolean = false, val rosso: Boolean = false, val tinta: Int = 0, /** Sotto il nome. */ val nota: String? = null, /** Al posto dell'icona, con i suoi colori. */ val logo: Int = 0, val fai: () -> Unit)
-    internal class Detto(val testo: String, val pulsante: String?, val fai: (Schermata) -> Unit)
+    internal class Detto(val testo: String, val pulsante: String?, val altro: Pair<String, (Schermata) -> Unit>?, val dura: Long, val fai: (Schermata) -> Unit)
     internal companion object {
         @Volatile var davanti = false
         /** C'è un messaggio lasciato a metà. */
@@ -190,7 +191,7 @@ abstract class Schermata : Activity() {
         val FILO = Handler(Looper.getMainLooper())
         val FILI = Executors.newCachedThreadPool()
         /** Una riga in basso sulla schermata che è davanti, o sulla prossima. */
-        fun dillo(testo: String, pulsante: String? = null, fai: (Schermata) -> Unit = {}) { val s = ora.get(); if (davanti && s != null && !s.isFinishing) s.avviso(testo, pulsante, fai) else daDire = Detto(testo, pulsante, fai) }
+        fun dillo(testo: String, pulsante: String? = null, altro: Pair<String, (Schermata) -> Unit>? = null, dura: Long = 0, fai: (Schermata) -> Unit = {}) { val s = ora.get(); if (davanti && s != null && !s.isFinishing) s.avviso(testo, pulsante, altro, dura, fai) else daDire = Detto(testo, pulsante, altro, dura, fai) }
         fun novita() { FILO.post { if (davanti) ora.get()?.nuovaPosta() } }
     }
 }

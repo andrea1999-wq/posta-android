@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -139,7 +140,8 @@ class SchermateTest {
         val campi = campi(s)
         assertTrue("studio@example.com" in campi[0].text); assertEquals("Re: Fattura di dicembre", campi[1].text.toString()); assertTrue(campi[2].text.trimEnd().endsWith("Anna"))
         campi[2].text.insert(0, "Grazie <mille> & a presto"); foto(s, "8-risposta")
-        tocca(s, "Invia"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8c-tracciamento"); assertTrue(c(s, "Vuoi sapere se viene aperto?")); assertFalse(s.isFinishing); tocca(s, "Sì, con un avviso"); aspetta("spedito") { s.isFinishing }
+        tocca(s, "Pixel di lettura: Senza pixel"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8c-tracciamento"); assertTrue(c(s, "Dice se e quando il messaggio viene aperto.")); tocca(s, "Pixel con messaggio sotto"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8d-pixel-scelto")
+        assertFalse(s.isFinishing); assertTrue(trova(s, "Pixel di lettura: Pixel con messaggio sotto").isNotEmpty()); tocca(s, "Invia"); aspetta("spedito") { s.isFinishing }
         aspetta("in Inviati") { Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
         val m = Rif(Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.ogg(c, "GET", "/api/message?" + m.chiesta)
         assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html")); assertTrue(d.has("reads"))
@@ -242,11 +244,56 @@ class SchermateTest {
     @Test fun s_uscita() {
         entra(); elenco(); preferenza("signature", "")
         val w = Robolectric.buildActivity(Scrivi::class.java, Intent().putExtra("mailto", "mailto:luca@example.com?subject=Per%20domani&body=Ciao")).setup().get(); aspetta("pronto") { trova(w, "Invia").first().isEnabled }
-        tocca(w, "Programma l'invio"); foto(w, "43-programma"); tocca(w, "Domani mattina"); filo.idle(); tocca(w, "No, invia e basta"); aspetta("programmato") { w.isFinishing }
+        tocca(w, "Programma l'invio"); foto(w, "43-programma"); tocca(w, "Domani mattina"); filo.idle(); aspetta("programmato") { w.isFinishing }
         assertEquals("Per domani", Api.lista(c, "/api/outbox").single().getString("subject"))
         Posta.dimentica(); val x = elenco().get(); aspetta("in uscita") { Posta.uscita.isNotEmpty() }; tocca(x, "Cartelle"); foto(x, "40-cartelle"); tocca(x, "Posta in uscita"); aspetta("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
         tocca(x, "Ferma e modifica"); aspetta("scrittura") { Shadows.shadowOf(x).peekNextStartedActivity() != null }
         val s = Robolectric.buildActivity(Scrivi::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); aspetta("bozza") { trova(s, "Invia").first().isEnabled }; assertEquals("Per domani", campi(s).first { "domani" in it.text }.text.toString()); assertTrue(Api.lista(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
+    }
+    /** Durante l'attesa si può fermare, e il pixel scelto resta, oppure far partire subito. */
+    @Test fun sb_inviaOra() {
+        entra(); preferenza("signature", ""); preferenza("undoSendSeconds", 60); elenco()
+        fun scrivi(i: Intent) = Robolectric.buildActivity(Scrivi::class.java, i).setup().get().also { w -> aspetta("pronto") { trova(w, "Invia").first().isEnabled } }
+        val w = scrivi(Intent().putExtra("mailto", "mailto:luca@example.com?subject=Subito&body=Ciao")); tocca(w, "Pixel di lettura: Senza pixel"); filo.idle(); tocca(w, "Pixel senza messaggio"); filo.idle(); tocca(w, "Invia"); aspetta("in attesa") { w.isFinishing }
+        val y = elenco().get(); aspetta("avviso") { c(y, "Invia ora") && c(y, "Annulla") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "44-invia-ora")
+        tocca(y, "Annulla"); aspetta("ripreso") { Shadows.shadowOf(y).peekNextStartedActivity() != null }
+        val s = scrivi(Shadows.shadowOf(y).nextStartedActivity); assertTrue(c(s, "Pixel di lettura: Pixel senza messaggio")); tocca(s, "Invia"); aspetta("in attesa") { s.isFinishing }
+        val z = elenco().get(); aspetta("avviso") { c(z, "Invia ora") }; assertEquals(1, Api.lista(c, "/api/outbox").size); tocca(z, "Invia ora")
+        aspetta("partito prima del minuto") { Api.lista(c, "/api/outbox").isEmpty() }; preferenza("undoSendSeconds", 0)
+    }
+    /** Posta certificata: il messaggio vero al posto della busta, che si apre a richiesta; un .eml si legge anche dentro l'altro. */
+    @Test fun sc_pec() {
+        entra(); elenco(); val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { it.getString("subject").startsWith("POSTA CERT") }
+        val y = Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", Rif(j).json().toString())).setup().get()
+        aspetta("originale") { c(y, "Contratto firmato") && c(y, "Contratto.pdf") && fermo(y) }; filo.idle(); foto(y, "53-pec")
+        assertTrue(c(y, "Mostra la busta")); assertFalse(c(y, "daticert.xml")); tocca(y, "Mostra la busta"); assertTrue(c(y, "daticert.xml") && c(y, "Nascondi la busta")); foto(y, "54-busta")
+        tocca(y, "Nascondi la busta"); assertFalse(c(y, "daticert.xml"))
+        tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Stampa") && c(y, "Esporta in PDF") && !c(y, "Solo testo")); foto(y, "55-stampa"); tocca(y, "Esporta in PDF"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Continua")); foto(y, "56-pdf"); tocca(y, "Annulla"); filo.idle()
+        tocca(y, "bozza.eml"); aspetta("eml interno") { c(y, "Ecco la prima bozza.") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "57-eml")
+        val d = Posta.letti[Rif(j)]!!; assertTrue(Stampa.titolo(y, d).endsWith("POSTA CERTIFICATA Contratto firmato")); assertFalse("<b>x" in Stampa.testata(y, JSONObject().put("subject", "<b>x")))
+    }
+    @Test fun sd_codice() {
+        entra(); elenco(); val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { "verify" in it.getString("subject") }
+        val y = Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", Rif(j).json().toString())).setup().get(); aspetta("codice") { c(y, "Copia codice") && fermo(y) }; foto(y, "58-codice"); tocca(y, "Copia codice")
+        assertEquals("048213", y.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
+    }
+    /** Lo spazio dopo un indirizzo intero separa, e il cursore va avanti. */
+    @Test fun se_destinatari() {
+        assertEquals("a@example.com, b@example.com,c@example.com", Destinatari.dividi("a@example.com\n b@example.com;c@example.com")); for (x in listOf("Mario Ro", "a@example.com <a@example.com>", "a@example.com, ", "\"Rossi; M a@example.com x\" <m@example.com>")) assertEquals(x, Destinatari.dividi(x))
+        entra(); val w = Robolectric.buildActivity(Scrivi::class.java).setup().get(); aspetta("pronto") { trova(w, "Invia").first().isEnabled }; tocca(w, "Cc/Ccn")
+        val campi = viste(w.window.decorView).filterIsInstance<MultiAutoCompleteTextView>().toList(); assertEquals(3, campi.size)
+        for (k in campi) { k.setText(""); for (l in "luca@example.com eva@example.com ") k.text.insert(k.selectionEnd, l.toString()); assertEquals("luca@example.com, eva@example.com, ", k.text.toString()); assertEquals(k.length(), k.selectionEnd) }
+        foto(w, "59-destinatari")
+    }
+    /** Verso destra si apre il menu solo se scelto; di serie resta l'azione sul messaggio. */
+    @Test fun sf_menuColDito() {
+        entra(); fun scorri(x: Activity, fino: Float) { val d = x.window.decorView; val t = android.os.SystemClock.uptimeMillis(); val y = d.height * .5f; fun e(a: Int, px: Float) = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, px, y, 0).let { d.dispatchTouchEvent(it); it.recycle() }
+            e(MotionEvent.ACTION_DOWN, 60f); var p = 60f; while (p < fino) { p += 40f; e(MotionEvent.ACTION_MOVE, p) }; if (fino > 600f) foto(x, "60-menu-col-dito"); e(MotionEvent.ACTION_UP, p); filo.idleFor(java.time.Duration.ofSeconds(1)) }
+        fun aperto(x: Activity) = c(x, "Iscrizioni")
+        val x = elenco().get(); val largo = x.window.decorView.width; scorri(x, largo * .2f); assertFalse("di serie spento", aperto(x))
+        Dati.di(c).edit().putBoolean("menuGesto", true).commit(); scorri(x, largo * .12f); assertFalse("troppo poco", aperto(x)); scorri(x, largo * .7f); assertTrue(aperto(x)); foto(x, "61-menu-aperto")
+        Dati.di(c).edit().remove("menuGesto").commit()
+        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("voce") { c(i, "Apri il menu scorrendo verso destra") }
     }
     @Test fun t_iscrizioniEVirus() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Iscrizioni"); aspetta("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && fermo(x) }; foto(x, "50-iscrizioni")
