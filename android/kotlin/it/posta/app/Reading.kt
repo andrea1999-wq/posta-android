@@ -324,10 +324,10 @@ class Reading : Screen() {
         fun openings(s: Screen, r: JSONObject, lotsOf: Boolean): String {
             val n = r.optInt("opens"); val before = r.str("first"); val lastOne = r.str("last")
             if (n > 0 && before != null) {
-                val moment = When.wholeOne(s, instant(before)); val t = if (lotsOf) s.tr("Aperto da almeno un destinatario: {0}", moment) else s.tr("Aperto: {0}", moment)
+                val moment = When.wholeOne(s, instant(before)); val t = if (lotsOf) s.tr("Probabilmente letto da almeno un destinatario: {0}", moment) else s.tr("Probabilmente letto: {0}", moment)
                 return if (n > 1 && lastOne != null) t + " · " + s.tr("{0} volte, l'ultima {1}", n, When.wholeOne(s, instant(lastOne))) else t
             }
-            return if (r.optBoolean("auto")) s.tr("Forse aperto: il programma del destinatario scarica le immagini da solo, quindi non si può dire.") else s.tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
+            return if (r.optBoolean("auto")) s.tr("Scaricato in automatico da un programma: forse non è stato letto.") else s.tr("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.")
         }
     }
 }

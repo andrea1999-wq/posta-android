@@ -23,7 +23,7 @@ internal class Openings(private val s: Screen, private val see: (mailbox: String
     }
     private fun una(m: JSONObject): View {
         val r = m.optJSONObject("reads") ?: JSONObject(); val opened = r.optInt("opens") > 0; val subjectLine = m.str("subject"); val moment = instant(m.str("sentAt")); val a = m.people("to"); val mailbox = Mail.mailboxes.find { it.id == m.optString("accountId") }
-        val outcome = if (opened) s.tr("Aperta") else if (moment > System.currentTimeMillis()) s.tr("Deve partire") else if (r.optBoolean("auto")) s.tr("Forse aperta") else s.tr("Non aperta")
+        val outcome = if (opened) s.tr("Probabilmente letta") else if (moment > System.currentTimeMillis()) s.tr("Deve partire") else if (r.optBoolean("auto")) s.tr("Scaricata in automatico, forse non letta") else s.tr("Non risulta aperta")
         val shade = if (opened) v.col.success else v.col.muted
         val texts = v.stack(0, v.caption(subjectLine?.ifBlank { s.tr("(senza oggetto)") } ?: s.tr("(non è più negli inviati)"), 16, true, rows = 2),
             v.caption(listOfNotNull(if (a.isEmpty()) null else s.tr("A: {0}", a.joinToString(", ") { it.viewOf }), When.list(s, moment), if (Mail.mailboxes.size > 1) mailbox?.label else null).joinToString(" · "), 13, hue = v.col.muted, rows = 2),
