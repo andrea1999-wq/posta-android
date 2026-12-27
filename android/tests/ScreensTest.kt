@@ -60,7 +60,7 @@ class ScreensTest {
     private val openedOnes = mutableListOf<Activity>()
     @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(a: Activity, b: android.os.Bundle?) { openedOnes += a }
-        override fun onActivityStarted(a: Activity) {}; override fun onActivityResumed(a: Activity) {}; override fun onActivityPaused(a: Activity) {}; override fun onActivityStopped(a: Activity) {}; override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}; override fun onActivityDestroyed(a: Activity) {} }); inRunning(0); Mail.forgetIt(); Screen.toTell = null; Screen.toCompose = false }
+        override fun onActivityStarted(a: Activity) {}; override fun onActivityResumed(a: Activity) {}; override fun onActivityPaused(a: Activity) {}; override fun onActivityStopped(a: Activity) {}; override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}; override fun onActivityDestroyed(a: Activity) {} }); inRunning(0); Mail.forgetIt(c); Screen.toTell = null; Screen.toCompose = false }
     private fun list(): org.robolectric.android.controller.ActivityController<MainActivity> { val x = Robolectric.buildActivity(MainActivity::class.java).setup(); waitFor("elenco") { c(x.get(), "Fattura di dicembre") && Mail.io != null && Mail.mailboxes.isNotEmpty() }; return x }
     private fun mailRow(x: MainActivity, subjectLine: String): Int { val l = views(x.window.decorView).first { it is ListView } as ListView; return (0 until l.adapter.count).first { (l.getItemAtPosition(it) as? Row)?.head?.subjectLine?.contains(subjectLine) == true } }
     private fun openUp(x: MainActivity, subjectLine: String): Reading {
@@ -162,7 +162,7 @@ class ScreensTest {
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); touch(i, "Posta"); waitFor("posta") { c(i, "Mostra sempre le immagini") }
         val s = lookFor(i, "Mostra sempre le immagini").first { it is CompoundButton } as CompoundButton; val before = s.isChecked; s.isChecked = !before
         waitFor("cambiata") { Api.obj(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !before }
-        preference("theme", "dark"); Mail.forgetIt(); Store.of(c).edit().putString("tema", "dark").commit()
+        preference("theme", "dark"); Mail.forgetIt(c); Store.of(c).edit().putString("tema", "dark").commit()
         val x = list().get(); assertTrue(x.v.col.dark); foto(x, "10-scuro"); foto(openUp(x, "Offerte"), "11-lettura-scura")
         preference("theme", "system")
     }
@@ -230,7 +230,7 @@ class ScreensTest {
         if (android.os.Build.VERSION.SDK_INT < 33) assertTrue(x.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0)
     }
     @Test fun q_tab_settings() {
-        enter(); list(); preference("alwaysShowImages", false); Mail.forgetIt()
+        enter(); list(); preference("alwaysShowImages", false); Mail.forgetIt(c)
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Posta smart") }
         touch(i, "Posta"); waitFor("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-posta")
         val d = views(i.window.decorView).first { it.contentDescription == "Dominio da ammettere" } as EditText; d.setText("Negozio.example.com"); written(i, "Aggiungi"); waitFor("aggiunto") { c(i, "Togli negozio.example.com") }
@@ -254,7 +254,7 @@ class ScreensTest {
         val w = Robolectric.buildActivity(Compose::class.java, Intent().putExtra("mailto", "mailto:luca@example.com?subject=Per%20domani&body=Ciao")).setup().get(); waitFor("pronto") { lookFor(w, "Invia").first().isEnabled }
         touch(w, "Programma l'invio"); foto(w, "43-programma"); touch(w, "Domani mattina"); thread.idle(); touch(w, "No, invia e basta"); waitFor("programmato") { w.isFinishing }
         assertEquals("Per domani", Api.listing(c, "/api/outbox").single().getString("subject"))
-        Mail.forgetIt(); val x = list().get(); waitFor("in uscita") { Mail.outbox.isNotEmpty() }; touch(x, "Cartelle"); foto(x, "40-cartelle"); touch(x, "Posta in uscita"); waitFor("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
+        Mail.forgetIt(c); val x = list().get(); waitFor("in uscita") { Mail.outbox.isNotEmpty() }; touch(x, "Cartelle"); foto(x, "40-cartelle"); touch(x, "Posta in uscita"); waitFor("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
         touch(x, "Ferma e modifica"); waitFor("scrittura") { Shadows.shadowOf(x).peekNextStartedActivity() != null }
         val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }; assertEquals("Per domani", fields(s).first { "domani" in it.text }.text.toString()); assertTrue(Api.listing(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
     }
@@ -280,7 +280,7 @@ class ScreensTest {
         fun comeBack(k: String) = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("it.posta.app:/accesso?code=$k"))).setup().get()
         val k = codeOf(); Store.signIn(c, ""); val x = comeBack(k); waitFor("entrata") { c(x, "Fattura di dicembre") }; assertNotEquals(own, Store.signIn(c))
         // Un codice arrivato senza averlo chiesto da qui non fa niente.
-        val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.obj(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
+        val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.obj(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(c); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
     }
     @Test fun u_formatting() {
         enter(); val x = list().get(); val e = Editore(x.v)
@@ -363,7 +363,7 @@ class ScreensTest {
         fun s(p: Int) = JSONObject().put("host", "127.0.0.1").put("port", p).put("tls", "none").put("user", "anna@libero.it").put("password", "x")
         Api.text(c, "POST", "/api/accounts", JSONObject().put("name", "Libero").put("displayName", "Anna").put("email", "anna@libero.it").put("color", "#10b981").put("imap", s(bring)).put("smtp", s(bring - 1)).put("appendSent", true), 60_000)
         for (themeOf in listOf("light", "amoled", "darcula", "sepia")) {
-            preference("theme", themeOf); Mail.forgetIt(); Store.of(c).edit().putString("tema", themeOf).commit()
+            preference("theme", themeOf); Mail.forgetIt(c); Store.of(c).edit().putString("tema", themeOf).commit()
             val x = list().get(); waitFor("cartelle") { Mail.mailboxes.size == 2 && Mail.mailboxes.all { it.folders != null } }; foto(x, "90-elenco-$themeOf")
             touch(x, "Cartelle"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$themeOf")
             if (themeOf == "light") { touch(x, "Tutti gli inviati"); waitFor("inviati") { Mail.place.folder == Where.SENT && Mail.place.singleOne && Mail.messages.any { it.mailRef.folder == "Sent" } && still(x) }; assertTrue(Mail.messages.all { it.mailRef.folder == "Sent" }); foto(x, "92-inviati") }
