@@ -15,7 +15,7 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
 
     /** With a virus inside, only after a yes. */
     private fun safely(l: List<JSONObject>, go: () -> Unit) {
-        val bad = blockedIn(check(), l.map { it.optString("filename") })
+        val bad = blockedIn(check()?.optJSONArray("blocked")?.let { b -> (0 until b.length()).map { i -> b.optString(i) } }, l.map { it.optString("filename") })
         if (bad.isEmpty()) go() else s.ask(s.tr("Allegato pericoloso"), s.tr("L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.", bad.joinToString(", ")), s.tr("Scarica lo stesso"), redOne = true) { go() }
     }
 
@@ -124,7 +124,7 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
 
     companion object {
         /** Which of these the antivirus has blocked; an older server doesn't say. */
-        fun blockedIn(check: JSONObject?, labels: List<String>): List<String> { val l = check?.optJSONArray("blocked") ?: return emptyList(); val bad = (0 until l.length()).map { l.optString(it) }; return labels.filter { it in bad } }
+        fun blockedIn(bad: List<String>?, labels: List<String>) = labels.filter { bad != null && it in bad }
         /** As web/src/components/AttachmentViewer.tsx. */
         fun eMessage(label: String, kind: String) = kind == "message/rfc822" || label.endsWith(".eml", ignoreCase = true)
     }
