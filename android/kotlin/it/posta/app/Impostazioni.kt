@@ -139,6 +139,7 @@ class Impostazioni : Schermata() {
         // Un server non ancora aggiornato può non averle.
         if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
         if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { rileggi(); disegna() })
+        if (p.has("inviteTarget")) inviti()
         if (p.has("spamFilter")) corpo.addView(spam())
         val regole = v.colonna(0); corpo.addView(regole); Contrassegni(this, regole)
         // From the starred list one comes here for the rules.
@@ -146,6 +147,20 @@ class Impostazioni : Schermata() {
         if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
+    }
+    /** Dove vanno gli appuntamenti (.ics) ricevuti per posta. */
+    private fun inviti() {
+        val c = v.scheda(); corpo.addView(c)
+        fun mostra(l: List<Agenda>, letti: Boolean) {
+            c.removeAllViews(); val ora = Posta.preferenze.optString("inviteTarget")
+            // Un calendario che non c'è più vale come non aver scelto.
+            val voci = listOf("" to tr("Chiedi ogni volta dove metterli")) + l.map { it.id to tr("Nel calendario {0}", it.nome) } + ("app" to tr("Aprili con un'altra app"))
+            val nome = tr("Appuntamenti ricevuti per posta")
+            c.addView(v.etichetta(nome)); c.addView(v.tendina((voci.find { it.first == ora } ?: voci[0]).second.takeIf { letti || ora.isEmpty() || ora == "app" } ?: "…", nome) { scegli(nome, voci.map { (k, n) -> Voce(n, scelta = k == ora) { Preferenze.cambia(this, "inviteTarget", k) { mostra(l, letti) } } }) })
+            c.addView(v.spiega(tr("Vale per gli allegati .ics, come inviti e prenotazioni: li aggiungi con un tocco dal messaggio, e se cambiano si aggiornano lì. A chi li manda non parte nessuna risposta.") + if (letti && l.isEmpty()) " " + tr("Per salvarli in Posta collega prima un calendario in cui si può scrivere.") else ""))
+        }
+        mostra(emptyList(), false)
+        fai({ Api.lista(this, "/api/calendars").flatMap { it.optJSONArray("calendars").oggetti() }.map(::Agenda).filter { it.scrive } }, {}) { mostra(it, true) }
     }
     /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
     private fun spam(): View {

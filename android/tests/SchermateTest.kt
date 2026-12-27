@@ -268,9 +268,41 @@ class SchermateTest {
         aspetta("originale") { c(y, "Contratto firmato") && c(y, "Contratto.pdf") && fermo(y) }; filo.idle(); foto(y, "53-pec")
         assertTrue(c(y, "Mostra la busta")); assertFalse(c(y, "daticert.xml")); tocca(y, "Mostra la busta"); assertTrue(c(y, "daticert.xml") && c(y, "Nascondi la busta")); foto(y, "54-busta")
         tocca(y, "Nascondi la busta"); assertFalse(c(y, "daticert.xml"))
-        tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Stampa") && c(y, "Esporta in PDF") && !c(y, "Solo testo")); foto(y, "55-stampa"); tocca(y, "Esporta in PDF"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Continua")); foto(y, "56-pdf"); tocca(y, "Annulla"); filo.idle()
+        tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Stampa") && c(y, "Esporta in PDF") && !c(y, "Solo testo")); foto(y, "55-stampa"); filo.idle()
+        // Il PDF va da solo in Download; se il telefono non lo permette si dice e resta la finestra di stampa.
+        val (vero, scritto) = Stampa.adattatore to java.io.ByteArrayOutputStream(); for (n in 1..9) Shadows.shadowOf(y.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
+        fun pronta() = Stampa::class.java.getDeclaredField("pagina").run { isAccessible = true; get(null) as WebView }.let { Shadows.shadowOf(it).webViewClient.onPageFinished(it, null) }
+        try {
+            Stampa.adattatore = { _, _ -> object : android.print.PrintDocumentAdapter() {
+                override fun onLayout(a: android.print.PrintAttributes?, b: android.print.PrintAttributes, s: android.os.CancellationSignal, r: LayoutResultCallback, x: android.os.Bundle?) = r.onLayoutFinished(android.print.PrintDocumentInfo.Builder("x").build(), true)
+                override fun onWrite(p: Array<out android.print.PageRange>, d: android.os.ParcelFileDescriptor, s: android.os.CancellationSignal, r: WriteResultCallback) { java.io.FileOutputStream(d.fileDescriptor).write("%PDF-finto".toByteArray()); r.onWriteFinished(p) }
+            } }
+            tocca(y, "Esporta in PDF"); filo.idle(); pronta(); aspetta("pdf") { c(y, "Contratto firmato.pdf è in Download") }; assertEquals("%PDF-finto", scritto.toString()); foto(y, "56-pdf"); assertFalse(c(y, "Continua"))
+            Stampa.adattatore = { _, _ -> null }; tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(y, "Esporta in PDF"); filo.idle(); pronta(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Continua")); tocca(y, "Annulla"); filo.idle()
+        } finally { Stampa.adattatore = vero }
         tocca(y, "bozza.eml"); aspetta("eml interno") { c(y, "Ecco la prima bozza.") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "57-eml")
         val d = Posta.letti[Rif(j)]!!; assertTrue(Stampa.titolo(y, d).endsWith("POSTA CERTIFICATA Contratto firmato")); assertFalse("<b>x" in Stampa.testata(y, JSONObject().put("subject", "<b>x")))
+    }
+    private fun viaggio(oggetto: String): Lettura { val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { it.getString("subject") == oggetto }; return Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", Rif(j).json().toString())).setup().get() }
+    /** Un appuntamento per posta: si sceglie dove, poi si aggiorna da solo dov'è, e se l'annullano si toglie. */
+    @Test fun sg_inviti() {
+        entra(); elenco(); preferenza("inviteTarget", ""); fun eventi() = Api.ogg(c, "GET", "/api/events?from=${java.time.Instant.now()}&to=${java.time.Instant.now().plusSeconds(864000)}&tz=UTC").getJSONArray("events").oggetti().filter { it.getString("title") == "Controllo della vista" }
+        val y = viaggio("Appuntamento confermato"); aspetta("invito") { c(y, "Aggiungi al calendario") && fermo(y) }; assertEquals("una volta sola", 1, trova(y, "Aggiungi al calendario").size); assertTrue(c(y, "Controllo della vista") && c(y, "Via Roma 1")); foto(y, "59-invito")
+        aspetta("calendari") { filo.idle(); tocca(y, "Aggiungi al calendario"); filo.idleFor(java.time.Duration.ofSeconds(1)); c(y, "Dove lo metto?") }; assertTrue(c(y, "Un'altra app") && c(y, "Lavoro") && !c(y, "Feste")); foto(y, "60-invito-dove"); tocca(y, "Lavoro")
+        aspetta("aggiunto") { c(y, "✓ Aggiunto al calendario") && !c(y, "Aggiungi al calendario") }; foto(y, "61-invito-fatto"); assertEquals(1, eventi().size); val prima = eventi()[0].getString("start")
+        tocca(y, "Fai sempre così"); aspetta("ricordato") { Posta.preferenze.optString("inviteTarget").length > 5 }
+        val z = viaggio("Appuntamento spostato"); aspetta("spostato") { c(z, "Aggiorna nel calendario") }; assertTrue(c(z, "è segnato così")); foto(z, "62-invito-spostato"); tocca(z, "Aggiorna nel calendario"); aspetta("aggiornato") { c(z, "✓ Aggiornato nel calendario") }; assertTrue(eventi().size == 1 && eventi()[0].getString("start") > prima)
+        val w = viaggio("Appuntamento annullato"); aspetta("annullato") { c(w, "Togli dal calendario") }; assertTrue(c(w, "Annullato da chi l'ha mandato.")); foto(w, "63-invito-annullato"); tocca(w, "Togli dal calendario"); aspetta("tolto") { c(w, "✓ Tolto dal calendario") }; assertTrue(eventi().isEmpty())
+        // Dalle impostazioni si passa a un'altra app: il file si apre subito.
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get(); aspetta("impostazioni") { c(i, "Nel calendario Lavoro") }; tocca(i, "Nel calendario Lavoro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Chiedi ogni volta dove metterli")); tocca(i, "Aprili con un'altra app")
+        aspetta("preferenza") { Posta.preferenze.optString("inviteTarget") == "app" && c(i, "Aprili con un'altra app") }; foto(i, "64-inviti-impostazioni")
+        val k = viaggio("Appuntamento confermato"); aspetta("altra app") { c(k, "Apri con un'altra app") && c(k, "Scegli dove") }; val scritto = java.io.ByteArrayOutputStream(); for (n in 1..9) Shadows.shadowOf(k.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
+        tocca(k, "Apri con un'altra app"); aspetta("aperto") { generateSequence { Shadows.shadowOf(k).nextStartedActivity }.any { it.type == "text/calendar" } }; assertTrue("BEGIN:VEVENT" in scritto.toString()); preferenza("inviteTarget", "")
+    }
+    /** Una fattura tedesca in XML si legge come un messaggio. */
+    @Test fun sh_fattura() {
+        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; tocca(y, "xrechnung.xml"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
+        assertFalse(c(y, "(mittente sconosciuto)")); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "Muster GmbH" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data })
     }
     @Test fun sd_codice() {
         entra(); elenco(); val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { "verify" in it.getString("subject") }

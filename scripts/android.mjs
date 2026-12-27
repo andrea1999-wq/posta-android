@@ -25,7 +25,7 @@ try {
   run(java, '-Xmx1500m', '-cp', join(T, 'kotlinc/lib') + '/*', 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-jdk', '-no-stdlib', '-no-reflect', '-jvm-target', '11', '-Xno-param-assertions', '-Xno-call-assertions', '-Xno-receiver-assertions',
     '-classpath', [jar, std, join(O, 'classi')].join(':'), '-d', join(O, 'kt'), join(A, 'kotlin'))
   // R8 toglie ciò che non si usa della libreria di Kotlin. I nomi restano, così un errore si capisce.
-  writeFileSync(join(O, 'r8.pro'), '-dontobfuscate\n-dontwarn kotlin.**\n-dontwarn org.jetbrains.annotations.**\n-assumenosideeffects class kotlin.jvm.internal.Intrinsics { static void check*(...); }\n')
+  writeFileSync(join(O, 'r8.pro'), '-dontobfuscate\n-keep class android.print.** { *; }\n-dontwarn kotlin.**\n-dontwarn org.jetbrains.annotations.**\n-assumenosideeffects class kotlin.jvm.internal.Intrinsics { static void check*(...); }\n')
   run('python3', '-I', '-c', "import sys,os,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w')\nfor d in sys.argv[2:]:\n for r,_,f in os.walk(d):\n  for x in f:\n   if x.endswith('.class'): z.write(os.path.join(r,x),os.path.relpath(os.path.join(r,x),d))", join(O, 'app.jar'), join(O, 'classi'), join(O, 'kt'))
   run(java, '-Xmx1500m', '-cp', join(bt, 'lib/d8.jar'), 'com.android.tools.r8.R8', '--release', '--min-api', '29', '--lib', jar, '--pg-conf', join(O, 'r8.pro'), '--pg-conf', join(O, 'manifesto.pro'), '--output', join(O, 'dex'), join(O, 'app.jar'), std)
   run('python3', '-I', '-c', "import sys,zipfile; zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED).write(sys.argv[2],'classes.dex')", join(O, 'base.apk'), join(O, 'dex/classes.dex'))
