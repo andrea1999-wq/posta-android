@@ -50,8 +50,9 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}"
             val fine = if (semplice) "html,body{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${tinta(col.bordo)}!important}a,a *{color:${tinta(col.accento)}!important}"
                 else "html,body{background:${if (impaginato) "#fff" else tinta(foglio)};color:#1d1f23}a{color:#1a5fd0}"
+            // On a light sheet ours come before the message's: its own background stays, or its white text would vanish.
             return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
-                (if (semplice) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>$css</style><style>$fine</style></head><body>$html</body></html>"
+                (if (semplice) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (semplice) "<style>$base</style><style>$css</style><style>$fine</style>" else "<style>$base$fine</style><style>$css</style>") + "</head><body>$html</body></html>"
         }
         /** Testo semplice come HTML, senza che possa contenere altro. */
         fun daTesto(s: String): String = TextUtils.htmlEncode(s).replace(Regex("\r?\n"), "<br>")

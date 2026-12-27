@@ -10,7 +10,7 @@ import { canale, STRUMENTI, versione } from './canale.mjs'
 const A = resolve(import.meta.dirname, '../android'), T = process.env.POSTA_ANDROID ?? join(STRUMENTI, 'android')
 const O = mkdtempSync(join(tmpdir(), 'posta-apk-')), bt = join(T, 'bt'), jar = join(T, 'android.jar'), java = join(T, 'jdk/bin/java')
 const run = (c, ...a) => execFileSync(c, a, { stdio: ['ignore', 'pipe', 'inherit'] })
-const solo = process.argv[2], U = resolve(A, '../uscita'), grezzo = join(U, 'da-firmare.apk'), version = versione(), code = version.split('.').reduce((n, x) => n * 100 + Number(x), 0)
+const solo = process.argv[2], U = resolve(A, '../uscita'), grezzo = join(U, 'da-firmare.apk'), version = versione(), /* Always three numbers: "1.0" must come after "0.22.6", or phones refuse it. */ code = [...version.split('.'), 0, 0].slice(0, 3).reduce((n, x) => n * 100 + Number(x), 0)
 mkdirSync(U, { recursive: true })
 try {
   if (solo !== 'firma') {

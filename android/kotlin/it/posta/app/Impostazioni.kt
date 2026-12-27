@@ -231,8 +231,9 @@ class Impostazioni : Schermata() {
         fun tasto(n: String, fai: () -> Unit) = v.bottone(n, false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             riquadro(v.testo(tr("Android non lascia mostrare gli avvisi di Posta."), 15.5), tasto(tr("Permetti le notifiche")) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) })
-        if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
-            riquadro(v.spiega(tr("A telefono fermo Android può sospendere il collegamento e gli avvisi arriverebbero in ritardo.")).apply { layoutParams = posto() }, tasto(tr("Lascia attivi gli avvisi a telefono fermo")) { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) })
+        riquadro(v.spiega(if (Avvisi.segno > 0) tr("Ultimo segno dal server alle {0}.", Quando.ora(this, Avvisi.segno)) else tr("In questo momento il server non risponde agli avvisi.")).apply { layoutParams = posto() })
+        if (!Avvisi.libera(this))
+            riquadro(v.spiega(tr("Per risparmiare batteria Android ferma il collegamento quando il telefono riposa, e gli avvisi arrivano solo riaprendo Posta. Se raggiungi il server con una VPN, togli il risparmio batteria anche alla sua app.")).apply { layoutParams = posto() }, tasto(tr("Lascia attivi gli avvisi a telefono fermo")) { Avvisi.chiediBatteria(this) })
         Avvisi.canali(this)
         if (getSystemService(NotificationManager::class.java).getNotificationChannel(Avvisi.CANALE_STATO).importance != NotificationManager.IMPORTANCE_NONE)
             riquadro(v.spiega(tr("Per questo Android mostra sempre la notifica “Avvisi attivi”. Puoi spegnere solo quella: la posta nuova continua ad arrivare.")).apply { layoutParams = posto() }, tasto(tr("Nascondi la notifica fissa")) { startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Avvisi.CANALE_STATO)) })

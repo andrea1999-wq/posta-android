@@ -21,7 +21,7 @@ internal class Pacchetto(val versione: String?, val file: String?, val sha256: S
                 if (s.verify(Base64.getDecoder().decode(String(b, 0, n, Charsets.US_ASCII)))) String(b, n + 1, b.size - n - 1, Charsets.UTF_8) else null
             } catch (e: GeneralSecurityException) { null } catch (e: IllegalArgumentException) { null }
         }
-        /** "1.2.3" -> numero confrontabile, -1 se non è una versione. */
-        fun numero(v: String?): Long = if (v == null || !v.matches(Regex("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}"))) -1 else v.split(".").fold(0L) { n, x -> n * 10000 + x.toInt() }
+        /** "1.2" o "1.2.3" -> numero confrontabile, -1 se non è una versione. */
+        fun numero(v: String?): Long = if (v == null || !v.matches(Regex("\\d{1,4}\\.\\d{1,4}(\\.\\d{1,4})?"))) -1 else (v.split(".") + "0").take(3).fold(0L) { n, x -> n * 10000 + x.toInt() }
     }
 }

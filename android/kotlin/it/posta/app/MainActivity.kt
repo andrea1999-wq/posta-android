@@ -15,7 +15,7 @@ import org.json.JSONObject
 class MainActivity : Schermata() {
     private var lista: Scorrevole? = null
     /** The header, always in sight: folder and view, starred to read, search. Under it, moving with the list, the mailbox. */
-    private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; /** The calendar, in every mailbox's inbox; elsewhere its place goes to the way back there. */ private lateinit var angolo: ImageButton; private lateinit var tutteLe: ImageButton; private lateinit var cercaDove: FrameLayout
+    private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; /** The way back to every mailbox's inbox, when looking elsewhere. */ private lateinit var tutteLe: ImageButton; private lateinit var cercaDove: FrameLayout
     private lateinit var account: TextView; private lateinit var daLeggere: TextView; private lateinit var tutti: ImageButton; private var cercaAperta = false; private var tinteAperte = false
     private lateinit var vuoto: LinearLayout; private lateinit var vuotoTesto: TextView
     private lateinit var giro: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
@@ -78,7 +78,7 @@ class MainActivity : Schermata() {
             Posta.io = io
             val cambia = segui(this)
             if (cambia) { recreate(); return@fai }
-            disegna(); disegnaCartelle(); chiediContenuto()
+            disegna(); disegnaCartelle(); chiediContenuto(); chiediBatteria()
             Avvisi.sveglia(this)
         }
         cartelle()
@@ -168,13 +168,12 @@ class MainActivity : Schermata() {
         }
         lista = l
         val nome = v.colonna(0, v.fila(titolo, v.figura(R.drawable.i_giu, v.col.testo, 18).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(4) }), vista).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)); background = v.tocco(null, 14); accessibilityDelegate = Vista.PULSANTE; tooltipText = tr("Come vedere l'elenco"); setOnClickListener { viste() }; layoutParams = posto(0, PIENO, 1f) }
-        titolo.maxWidth = resources.displayMetrics.widthPixels - v.dp(46 * 4 + 54)
         quanteStelle = v.testo("", 10.5, true, Color.WHITE).apply { gravity = Gravity.CENTER; minWidth = v.dp(18); minHeight = v.dp(17); setPadding(v.dp(4), 0, v.dp(4), 0); background = v.tondo(v.col.pieno, 99); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         stelle = FrameLayout(this).apply { visibility = View.GONE; addView(v.icona(R.drawable.i_stella_piena, "", v.col.accento, misura = 46, dentro = 22) { passa(Dove(cartella = Dove.STELLE)) }, FrameLayout.LayoutParams(v.dp(46), v.dp(46))); addView(quanteStelle, FrameLayout.LayoutParams(GIUSTO, GIUSTO, Gravity.TOP or Gravity.END).apply { topMargin = v.dp(2) }) }
-        lente = v.icona(R.drawable.i_cerca, tr("Cerca"), misura = 46, dentro = 24) { apriCerca() }
-        angolo = v.icona(R.drawable.i_calendario, tr("Calendario"), misura = 46, dentro = 24) { pagina(1) }
-        tutteLe = v.icona(R.drawable.i_tutte, tr("Tutte le caselle"), v.col.accento, v.col.attivo, misura = 46, dentro = 24) { passa(Dove()) }
-        testata = v.fila(v.icona(R.drawable.i_menu, tr("Cartelle"), misura = 46, dentro = 25) { apriMenu() }, nome, stelle, lente, angolo, tutteLe).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
+        lente = v.icona(R.drawable.i_cerca, tr("Cerca"), misura = 42, dentro = 24) { apriCerca() }
+        val calendario = v.icona(R.drawable.i_calendario, tr("Calendario"), misura = 42, dentro = 24) { pagina(1) }
+        tutteLe = v.icona(R.drawable.i_tutte, tr("Tutte le caselle"), v.col.accento, v.col.attivo, misura = 42, dentro = 22) { passa(Dove()) }
+        testata = v.fila(v.icona(R.drawable.i_menu, tr("Cartelle"), misura = 46, dentro = 25) { apriMenu() }, nome, stelle, lente, tutteLe, calendario).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
         cercaDove = FrameLayout(this).apply { visibility = View.GONE; setPadding(v.dp(14), v.dp(2), v.dp(14), v.dp(8)); addView(cerca, FrameLayout.LayoutParams(PIENO, GIUSTO)) }
         scelta = v.fila().apply { background = v.tondo(v.col.superficie, 99, v.col.bordo); elevation = v.dp(10).toFloat(); isClickable = true; setPadding(v.dp(18), 0, v.dp(6), 0); visibility = View.GONE }
         vuotoTesto = v.testo("", 15.5, colore = v.col.tenue).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(10)) }
@@ -261,6 +260,14 @@ class MainActivity : Schermata() {
         d.edit().putBoolean("contenutoChiesto", true).apply()
         fun una(k: String, nome: String, icona: Int) = Voce(nome, icona, k == "minimal") { if (k != "minimal") Preferenze.cambia(this, "notificationContent", k) { avviso(tr("Fatto. Si cambia nelle impostazioni.")) } }
         scegli(tr("Cosa mostrano gli avvisi"), listOf(una("preview", tr("Mittente, oggetto e inizio del messaggio"), R.drawable.i_letto), una("full", tr("Mittente e oggetto"), R.drawable.i_persone), una("minimal", tr("Con privacy: solo “Nuovo messaggio” e la casella"), R.drawable.i_campana)))
+    }
+
+    /** Once per phone. Without it Android cuts the network of a resting phone, and mail is announced only when the app opens. */
+    private fun chiediBatteria() {
+        val d = Dati.di(this)
+        if (foglioAperto || !Dati.avvisi(this) || d.getBoolean("batteriaChiesta", false) || Avvisi.libera(this)) return
+        d.edit().putBoolean("batteriaChiesta", true).apply()
+        chiedi(tr("Ricevere le mail anche ad app chiusa?"), tr("Per risparmiare batteria Android ferma il collegamento quando il telefono riposa, e gli avvisi arrivano solo riaprendo Posta. Se raggiungi il server con una VPN, togli il risparmio batteria anche alla sua app."), tr("Lascia attiva")) { Avvisi.chiediBatteria(this) }
     }
 
     // ---- cartelle ------------------------------------------------------------------------------------
@@ -432,7 +439,9 @@ class MainActivity : Schermata() {
         daLeggere.text = if (da > 0) tr("{0} da leggere", da) else ""; tutti.visibility = if (da > 0 && !d.unica) View.VISIBLE else View.GONE
         stelle.visibility = if (Posta.stelle > 0 && !(d.unica && uso == "flagged")) View.VISIBLE else View.GONE; quanteStelle.text = if (Posta.stelle > 99) "99+" else Posta.stelle.toString()
         tr("Contrassegnate da leggere: {0}", Posta.stelle).let { stelle.getChildAt(0).contentDescription = it; stelle.getChildAt(0).tooltipText = it }
-        angolo.visibility = if (d.arrivoUnico) View.VISIBLE else View.GONE; tutteLe.visibility = if (d.arrivoUnico) View.GONE else View.VISIBLE
+        tutteLe.visibility = if (d.arrivoUnico) View.GONE else View.VISIBLE
+        // One more button: the name gives up some room, so it still fits.
+        titolo.textSize = if (d.arrivoUnico) 22f else 19f; titolo.maxWidth = resources.displayMetrics.widthPixels - v.dp(46 * 2 + 42 * (if (d.arrivoUnico) 2 else 3) + 54)
         mostraCerca()
         cerca.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         avvisi.removeAllViews()

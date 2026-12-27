@@ -42,9 +42,17 @@ class Avvisi : Service() {
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         if (Build.VERSION.SDK_INT >= 34) startForeground(N_STATO, stato(detto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(N_STATO, stato(detto))
         if (!vivo) { vivo = true; Thread(::gira, "avvisi").start() }
-        else if (corrente == null || SystemClock.elapsedRealtime() - ultimoSegno > SILENZIO) ricollega()
+        else {
+            // On a resting phone a dead connection looks alive, above all through a VPN: at each check little silence is enough to redo it.
+            val controllo = i?.action == CONTROLLO
+            if (controllo) blocco.acquire(10_000)
+            if (corrente == null || muta(SystemClock.elapsedRealtime() - ultimoSegno, controllo)) ricollega()
+        }
         // Se il telefono dorme profondamente il filo può restare fermo: ogni tanto si controlla.
-        getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60_000, controllo())
+        val sveglie = getSystemService(AlarmManager::class.java); val quando = SystemClock.elapsedRealtime() + OGNI
+        // Exact ones only for whom Android allows them: with battery saving lifted, it does.
+        if (Build.VERSION.SDK_INT < 31 || sveglie.canScheduleExactAlarms()) sveglie.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quando, controllo())
+        else sveglie.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quando, controllo())
         Aggiorna.cerca(this)
         return START_STICKY
     }
@@ -98,7 +106,7 @@ class Avvisi : Service() {
             if (s == 401) return false
             if (s != 200) throw IOException("HTTP $s")
             Rete.eventi(c.inputStream, object : Rete.Ascolto {
-                override fun vivo() { ultimoSegno = SystemClock.elapsedRealtime() }
+                override fun vivo() { ultimoSegno = SystemClock.elapsedRealtime(); segno = System.currentTimeMillis() }
                 override fun evento(nome: String, dati: String) {
                     if (nome == "pronto") { if (Dati.ultimo(this@Avvisi) == 0L) Dati.ultimo(this@Avvisi, dati.toLong()); dice("Collegata al tuo server"); if (blocco.isHeld) blocco.release() }
                     if (nome == "avviso") { blocco.acquire(10_000); try { arriva(JSONObject(dati)) } catch (e: JSONException) { Log.w("Posta", "avviso illeggibile") } }
@@ -165,6 +173,14 @@ class Avvisi : Service() {
         /** Ogni quanti secondi il server manda un segno di vita: più è raro, meno la radio si sveglia. */
         private const val BATTITO = 240
         private const val SILENZIO = (BATTITO + 40) * 1000
+        private const val OGNI = 5 * 60_000L
+        /** When the server was last heard, for the settings. 0: not since the app started. */
+        @Volatile var segno = 0L; private set
+        /** Silent for too long: the connection is to be made again. */
+        fun muta(silenzio: Long, controllo: Boolean) = silenzio > if (controllo) 150_000 else SILENZIO
+        /** Android doesn't put the connection to sleep. */
+        fun libera(c: Context) = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
+        fun chiediBatteria(c: Context) = c.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.packageName)))
 
         /** The message a notification is about, from the address it opens. */
         fun messaggio(url: String) = Regex("/\\?open=([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(url)?.groupValues?.let { Rif(it[1], "INBOX", it[3].toLong(), it[2]) }
@@ -189,8 +205,8 @@ class Avvisi : Service() {
             }
         }
         /** Accende, spegne o ricollega secondo le impostazioni. */
-        fun sveglia(c: Context) {
-            val i = Intent(c, Avvisi::class.java)
+        fun sveglia(c: Context, controllo: Boolean = false) {
+            val i = Intent(c, Avvisi::class.java).setAction(if (controllo) CONTROLLO else null)
             if (Dati.base(c) == null || !Dati.avvisi(c)) { c.stopService(i); return }
             // Da spento e sullo sfondo Android può rifiutare: ripartirà alla prossima apertura.
             try { c.startForegroundService(i) } catch (e: RuntimeException) { Log.w("Posta", "avvisi non avviati: $e") }

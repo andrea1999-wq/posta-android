@@ -36,7 +36,8 @@ private fun pacchetto() {
     for (x in listOf("$firma\n$corpo ", "AAAA\n$corpo", corpo, "", "\n$corpo")) ok(Pacchetto.verificato(x.toByteArray(), pub) == null, "da rifiutare: $x")
     val s = "a".repeat(64)
     ok(Pacchetto("1.10.0", "Posta-1.10.0.apk", s, 9).buono("1.9.9"), "più nuova")
-    for (p in listOf(Pacchetto("1.9.9", "x.apk", s, 9), Pacchetto("1.9.8", "x.apk", s, 9), Pacchetto("2.0.0", "../x.apk", s, 9), Pacchetto("2.0.0", "x.apk", "zz", 9), Pacchetto("2.0.0", "x.apk", s, 0), Pacchetto("2.0", "x.apk", s, 9), Pacchetto("2.0.0", null, null, 9))) ok(!p.buono("1.9.9"), "da rifiutare ${p.versione} ${p.file}")
+    ok(Pacchetto("1.0", "Posta-1.0.apk", s, 9).buono("0.22.6") && Pacchetto("1.1", "Posta-1.1.apk", s, 9).buono("1.0") && !Pacchetto("1.0", "x.apk", s, 9).buono("1.0.0"), "versioni con due numeri")
+    for (p in listOf(Pacchetto("1.9.9", "x.apk", s, 9), Pacchetto("1.9.8", "x.apk", s, 9), Pacchetto("2.0.0", "../x.apk", s, 9), Pacchetto("2.0.0", "x.apk", "zz", 9), Pacchetto("2.0.0", "x.apk", s, 0), Pacchetto("2", "x.apk", s, 9), Pacchetto("2.0.0", null, null, 9))) ok(!p.buono("1.9.9"), "da rifiutare ${p.versione} ${p.file}")
     ok(!Pacchetto("2.0.0", "x.apk", s, 9).buono("boh"), "versione attuale strana")
 }
 private fun conversazioni() {
@@ -152,6 +153,7 @@ private fun accessi() {
     // The menu pulled in with the finger: sideways only, in the right direction, and a flick is enough.
     ok(Cassetto.verso(5f, 2f, 16, false) == null && Cassetto.verso(40f, 6f, 16, false) == true && Cassetto.verso(-40f, 6f, 16, false) == false && Cassetto.verso(10f, 40f, 16, false) == false, "menu: apre solo verso destra")
     ok(Cassetto.verso(-40f, 6f, 16, true) == true && Cassetto.verso(40f, 6f, 16, true) == false, "menu: chiude solo verso sinistra")
+    ok(Avvisi.muta(160_000, true) && !Avvisi.muta(160_000, false) && !Avvisi.muta(100_000, true) && Avvisi.muta(300_000, false), "avvisi: quando rifare il collegamento")
     ok(Moto.durata(1f, false) == 280L && Moto.durata(-1f, false) == 280L && Moto.durata(.5f, true) == 160L && Moto.durata(0f, true) == 140L, "menu: quanto dura lo scorrimento")
     ok(Cassetto.resta(.6f, 0f) && !Cassetto.resta(.4f, 0f) && Cassetto.resta(.1f, 900f) && !Cassetto.resta(.9f, -900f), "menu: resta aperto o no")
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")
