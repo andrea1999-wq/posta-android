@@ -39,6 +39,14 @@ class Impostazioni : Schermata() {
     private val gestore get() = Posta.io?.optBoolean("manager") == true
     /** The sign-ins the manager hasn't turned on yet. */
     private val mancano get() = if (gestore) DalSito.NOMI.keys.filter { it !in Posta.accessi } else emptyList()
+    /** Google is on but its calendar or its Drive is missing. */
+    private var incompleti = false; private var guardati = false
+    /** The sign-ins are there only while something needs fixing. */
+    private fun guardaAccessi() {
+        if (guardati || !gestore || "google" !in Posta.accessi) return
+        guardati = true
+        fai({ Api.lista(this, "/api/calendars").none { it.optString("kind") == "google" } || (try { Api.ogg(this, "GET", "/api/drives/check").optString("google") } catch (e: Api.Errore) { "" }) in listOf("off", "missing") }, {}) { if (it != incompleti) { incompleti = it; schede() } }
+    }
     /** An access was turned on or off: the notices follow. */
     internal fun accessiCambiati() { linguette.tag = null; schede() }
     private var fileLetto: ((String) -> Unit)? = null
@@ -55,14 +63,15 @@ class Impostazioni : Schermata() {
 
     private val conPassword get() = Posta.io?.optBoolean("hasPassword") == true
     private fun schede() {
-        val segno = "$conPassword $gestore ${mancano.size}"
+        guardaAccessi()
+        val segno = "$conPassword $gestore ${mancano.size} $incompleti"
         if (linguette.childCount > 0 && linguette.tag == segno) return
         linguette.tag = segno; linguette.removeAllViews()
-        val nomi = SCHEDE.filter { it != "assistenti" || conPassword }.filter { it != "accessi" || gestore }
+        val nomi = SCHEDE.filter { it != "assistenti" || conPassword }.filter { it != "accessi" || inVista(gestore, mancano.isNotEmpty() || incompleti, quale == it) }
         if (quale !in nomi) scheda = 0
         val scritte = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "accessi" to tr("Accessi"))
         val icone = mapOf("aspetto" to R.drawable.i_tavolozza, "posta" to R.drawable.i_non_letto, "notifiche" to R.drawable.i_campana, "sicurezza" to R.drawable.i_scudo, "assistenti" to R.drawable.i_assistente, "accessi" to R.drawable.i_chiave)
-        linguette.addView(v.schede(nomi.map { Triple(scritte.getValue(it), icone.getValue(it), it == "accessi" && mancano.isNotEmpty()) }, nomi.indexOf(quale), tr("Da configurare")) { vai(nomi[it]) })
+        linguette.addView(v.schede(nomi.map { Triple(scritte.getValue(it), icone.getValue(it), it == "accessi" && (mancano.isNotEmpty() || incompleti)) }, nomi.indexOf(quale), tr("Da configurare")) { vai(nomi[it]) })
     }
     private val quale get() = SCHEDE.getOrElse(scheda) { SCHEDE[0] }
     private fun vai(q: String) { scheda = SCHEDE.indexOf(q); linguette.tag = null; scorre.scrollTo(0, 0); disegna() }
@@ -367,6 +376,8 @@ class Impostazioni : Schermata() {
     internal companion object {
         private val SCHEDE = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "accessi")
         const val ACCESSI = 5
+        /** Whoever is fixing them doesn't see them vanish. */
+        fun inVista(gestore: Boolean, daSistemare: Boolean, aperta: Boolean) = gestore && (daSistemare || aperta)
         fun esci(s: Schermata) = s.chiedi(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.fai({ try { Api.testo(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Dati.accesso(s, null); Avvisi.sveglia(s); s.uscito() }
         }
