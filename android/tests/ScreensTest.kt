@@ -272,10 +272,10 @@ class ScreensTest {
     @Test fun t_subscriptions_e_virus() {
         enter(); val x = list().get(); touch(x, "Cartelle"); touch(x, "Iscrizioni"); waitFor("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && still(x) }; foto(x, "50-iscrizioni")
         val y = openUp(list().get(), "Offerte"); val titles = listOf("Non ho trovato niente di sospetto", "Fai attenzione", "Questo messaggio è pericoloso")
-        // The check starts by itself and only colours the shield; the outcome opens and closes with a tap.
+        // The check starts by itself and colours the shield; orange or red also open the outcome, which a tap opens and closes.
         fun shield() = views(y.window.decorView).firstOrNull { it is ImageButton && it.contentDescription?.toString() in titles }
         waitFor("controllo da solo", 100) { shield() != null }; foto(y, "51-virus"); val heading = shield()!!.contentDescription.toString(); fun isOpen() = views(y.window.decorView).any { it is TextView && it.isSeen() && it.text.toString() == heading }
-        assertEquals("aperto da solo solo se pericoloso", heading == titles[2], isOpen()); val before = isOpen(); shield()!!.performClick(); thread.idle(); assertEquals(!before, isOpen()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
+        assertEquals("aperto da solo se arancione o rosso", heading != titles[0], isOpen()); val before = isOpen(); shield()!!.performClick(); thread.idle(); assertEquals(!before, isOpen()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
     }
     @Test fun w_invoice_e_all_the_attachments() {
         enter(); val y = openUp(list().get(), "Documenti: 12/2026"); assertTrue(c(y, "Scarica tutti (2)")); foto(y, "53-allegati")

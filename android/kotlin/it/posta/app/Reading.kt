@@ -142,8 +142,8 @@ class Reading : Screen() {
 
     private fun hideAway(c: Checker) { c.shown = false; c.place.removeAllViews() }
     /**
-     * Viruses and signs of fraud. The server says it, once per message: by itself when a message is opened, and then it only
-     * colours the shield unless it is really dangerous; with everything it found when the shield is touched (`chiesto`).
+     * Viruses and signs of fraud. The server says it, once per message: by itself when a message is opened, and then the
+     * warning shows if the shield is orange or red; with everything it found when the shield is touched (`chiesto`).
      */
     private fun inspect(q: MailRef, askedFor: Boolean) {
         val k = checks[q] ?: return; val place = k.place
@@ -157,7 +157,7 @@ class Reading : Screen() {
         perform({ Api.obj(this, "POST", "/api/message/check", q.json().put("once", true), 95_000) }, { e -> k.inRunning = false; if (k.shown) only(v.note(R.drawable.i_warning, tr("Controllo non riuscito: {0}", Api.explain(this, e)), v.button(tr("Riprova"), false, tall = 40) { inspect(q, true) })) }) { j ->
             k.inRunning = false; k.outcome = j; val how = j.optString("verdict")
             k.shield.setImageResource(shieldOf(how)); k.shield.imageTintList = android.content.res.ColorStateList.valueOf(tintOf(how)); titleOf(how).let { k.shield.contentDescription = it; k.shield.tooltipText = it }
-            if (how == "danger") k.shown = true
+            if (how != "ok") k.shown = true
             if (k.shown) only(outcome(j, k))
         }
     }
