@@ -38,7 +38,7 @@ class Reading : Screen() {
             setOnLongClickListener { mailRow?.let { copyOut(it.head.subjectLine) }; true }
         }
         // Floating: it stays above the mail while the subject and the messages scroll below it.
-        val goBack = v.glyph(R.drawable.i_back, tr("Indietro"), v.col.caption, v.col.surface, BACK) { back() }.apply { elevation = v.dp(4).toFloat() }
+        val goBack = v.glyph(R.drawable.i_back, tr("Indietro"), v.col.caption, v.col.surface, BACK) { back() }.apply { background = v.tap(v.rounded(v.col.surface, 99, v.col.edging), 99); elevation = v.dp(4).toFloat() }
         bodyOf = v.stack(0)
         scrolls = ScrollView(this).apply { sideBar(v); clipToPadding = false; setBackgroundColor(v.col.surface); addView(v.stack(0, subjectLine, bodyOf)) }
         footer = v.row().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }

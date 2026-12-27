@@ -48,7 +48,7 @@ If you have the original app, uninstall it first: the two are signed with differ
 
 ### Added in this version
 
-- Side menu, many themes, adjustable size of the whole interface, 0 to 5 preview lines.
+- Side menu, many themes, adjustable size of the whole interface, 0 to 5 preview lines, a back button that stays above the message while you scroll.
 - Categories, automatic starring rules, and sent, drafts, spam and trash of all mailboxes together.
 - Files too big for an email go to your own Google Drive or OneDrive, with a link in the message.
 - `.eml` attachments read in the app, print and PDF, original message editable when replying.
@@ -130,7 +130,7 @@ Se hai l'app originale va prima disinstallata: le due hanno firme diverse. Dalla
 
 ### Aggiunto in questa versione
 
-- Menu laterale, molti temi, dimensione regolabile di tutta l'interfaccia, da 0 a 5 righe di anteprima.
+- Menu laterale, molti temi, dimensione regolabile di tutta l'interfaccia, da 0 a 5 righe di anteprima, il tasto indietro che resta sopra il messaggio mentre scorri.
 - Categorie, regole che contrassegnano da sole, e inviati, bozze, spam e cestino di tutte le caselle insieme.
 - I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
 - Allegati `.eml` da leggere nell'app, stampa e PDF, messaggio originale modificabile quando si risponde.
