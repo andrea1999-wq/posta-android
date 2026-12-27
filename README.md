@@ -51,6 +51,7 @@ If you have the original app, uninstall it first: the two are signed with differ
 - Side menu, many themes, adjustable size of the whole interface, 0 to 5 preview lines, a back button that stays above the message while you scroll.
 - Categories, automatic starring rules, and sent, drafts, spam and trash of all mailboxes together.
 - Files too big for an email go to your own Google Drive or OneDrive, with a link in the message.
+- Attachments: PDFs open as soon as they are downloaded (Office files, apps and archives if you want), all of them at once in a folder named after the message, in the folder of your choice. Electronic invoices are read in the app.
 - `.eml` attachments read in the app, print and PDF, original message editable when replying.
 
 Some of these need server features that the original server may not have: the app hides what your server doesn't support.
@@ -133,6 +134,7 @@ Se hai l'app originale va prima disinstallata: le due hanno firme diverse. Dalla
 - Menu laterale, molti temi, dimensione regolabile di tutta l'interfaccia, da 0 a 5 righe di anteprima, il tasto indietro che resta sopra il messaggio mentre scorri.
 - Categorie, regole che contrassegnano da sole, e inviati, bozze, spam e cestino di tutte le caselle insieme.
 - I file troppo grandi per una mail vanno nel tuo Google Drive o OneDrive, con un link nel messaggio.
+- Allegati: i PDF si aprono appena scaricati (se vuoi anche i file di Office, le app e gli archivi), tutti insieme in una cartella con l'oggetto della mail, nella cartella che scegli tu. Le fatture elettroniche si leggono nell'app.
 - Allegati `.eml` da leggere nell'app, stampa e PDF, messaggio originale modificabile quando si risponde.
 
 Alcune di queste cose richiedono funzioni che il server originale potrebbe non avere: l'app nasconde ciò che il tuo server non conosce.

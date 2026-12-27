@@ -35,7 +35,7 @@ Nella mail aperta il tasto indietro è flottante: sta fermo sopra il testo, l'og
 Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
-- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.14` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.16` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
 - Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`.
 
 ## Release
@@ -55,6 +55,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Schermata di ricerca (`Search.kt`): recenti da `/api/searches` (sul server, uguali ovunque), scrivendo anche i contatti, sempre sotto. I filtri (`Filters.kt`) hanno le stesse parole di `query.rs` e `filters.ts`: si cambiano insieme, nelle tre lingue.
 - Mail su disco (`Stash.kt`): messaggi aperti e prima pagina degli elenchi e delle ricerche, cifrati in `cacheDir/scorta` (80 MB, 7 giorni), per non richiederli al server. Fuori ciò che cambia da solo (`keepable`). Chi cambia il modo in cui si vedono i messaggi chiama `Mail.forget`, non `readOnes.clear()`; uscendo si svuota.
 - Foto dei mittenti (`Foto` in `Ui.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
+- Allegati (`Attachments.kt`): dove finiscono e quali si aprono da soli sta in `Downloads.kt` (cartella scelta con il permesso del sistema, altrimenti Download; dallo spam niente si apre da solo). La fattura elettronica la legge il server (`/api/attachment/invoice`, campo `invoice` dell'allegato): qui si disegnano solo sezioni e righe.
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 
