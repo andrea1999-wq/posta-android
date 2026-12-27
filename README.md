@@ -15,6 +15,8 @@ Personal email on your own server, in a native Android app.
 
 <img src="docs/inbox.png" width="250" alt="Inbox divided into people, notifications and newsletters"> <img src="docs/message.png" width="250" alt="An open message"> <img src="docs/menu.png" width="250" alt="Side menu with categories and mailboxes">
 
+<sub>The mail in the pictures is invented.</sub>
+
 </div>
 
 > [!NOTE]
@@ -22,17 +24,24 @@ Personal email on your own server, in a native Android app.
 
 ## Install
 
-You need a [Posta server](https://github.com/andrea1999-wq/posta-api): the app does nothing without one.
+You need a Posta server: the app does nothing without one. [**posta-webui**](https://github.com/vinciraia99/posta-webui) is the one it is made for; the [original](https://github.com/andrea1999-wq/posta-api) works too, with fewer features.
 
 1. **[Download the APK](https://github.com/vinciraia99/posta-android/releases/latest)** and allow your browser to install apps.
 2. Open it and type the address of your server.
 
 If you have the original app, uninstall it first: the two are signed with different keys. From 1.9 the app updates itself from this page; earlier versions need the new APK installed by hand.
 
+| The family | |
+|---|---|
+| [posta-webui](https://github.com/vinciraia99/posta-webui) | the server, with the web page |
+| **posta-android** | this app |
+| [posta-windows](https://github.com/vinciraia99/posta-windows) | the app for Windows and Linux |
+
 ## What it does
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between. Tracking pixels are blocked.
-- **All mailboxes together**, with search, starred messages, calendar, subscriptions, scheduled send and undo.
+- **Fast search** with filters, in three languages, and the latest searches on every device; messages already opened are kept encrypted on the phone, so they open at once.
+- **All mailboxes together**, with starred messages, calendar, subscriptions, scheduled send and undo.
 - **Useful notifications**, grouped by mailbox: mark as read, archive, delete or copy a one-time code from there.
 - **Safe**: virus and fraud check, fingerprint or face lock. A self-made certificate is accepted only after you compare its fingerprint.
 - **Light**: entirely in Kotlin, about half a megabyte, without Gradle or third-party libraries. In English, German and Italian.
@@ -97,17 +106,24 @@ La posta personale sul proprio server, in un'app Android nativa.
 
 ## Installarla
 
-Serve un [server Posta](https://github.com/andrea1999-wq/posta-api): senza, l'app non fa niente.
+Serve un server Posta: senza, l'app non fa niente. Quello per cui è fatta è [**posta-webui**](https://github.com/vinciraia99/posta-webui); va bene anche l'[originale](https://github.com/andrea1999-wq/posta-api), con meno funzioni.
 
 1. **[Scarica l'APK](https://github.com/vinciraia99/posta-android/releases/latest)** e permetti al browser di installare app.
 2. Aprila e scrivi l'indirizzo del tuo server.
 
 Se hai l'app originale va prima disinstallata: le due hanno firme diverse. Dalla 1.9 l'app si aggiorna da sola da questa pagina; dalle versioni precedenti l'APK nuovo si installa a mano.
 
+| La famiglia | |
+|---|---|
+| [posta-webui](https://github.com/vinciraia99/posta-webui) | il server, con la pagina web |
+| **posta-android** | questa app |
+| [posta-windows](https://github.com/vinciraia99/posta-windows) | l'app per Windows e Linux |
+
 ## Che cosa fa
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal tuo server, senza Google in mezzo. I pixel di tracciamento sono bloccati.
-- **Tutte le caselle insieme**, con ricerca, contrassegnate, calendario, iscrizioni, invio programmato e annullabile.
+- **Ricerca veloce** con filtri, in tre lingue, e le ultime ricerche su ogni dispositivo; i messaggi già aperti restano cifrati sul telefono e si riaprono subito.
+- **Tutte le caselle insieme**, con contrassegnate, calendario, iscrizioni, invio programmato e annullabile.
 - **Avvisi utili**, raggruppati per casella: da lì si segna letto, si archivia, si elimina e si copiano i codici monouso.
 - **Sicura**: controllo di virus e truffe, blocco con impronta o volto. Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
 - **Leggera**: tutta in Kotlin, circa mezzo megabyte, senza Gradle né librerie di altri. In italiano, inglese e tedesco.
