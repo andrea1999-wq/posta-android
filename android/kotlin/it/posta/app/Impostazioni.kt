@@ -117,6 +117,7 @@ class Impostazioni : Schermata() {
         riquadro(v.etichetta(tr("Tema")), v.temi(listOf(Triple("system", tr("Automatico"), null)) + Temi.TUTTI.map { (k, t) -> Triple(k, tr(t.nome), t) }, Posta.preferenze.optString("theme").ifEmpty { "system" }) { k -> Preferenze.cambia(this, "theme", k, rifai) })
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(v.etichetta(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Dati.DIMENSIONI.indexOf(Dati.dimensione(this)))) { Dati.di(this).edit().putFloat("dimensione", Dati.DIMENSIONI[it]).commit(); recreate() }, v.spiega(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
+        grandezza()
         riquadro(v.etichetta(tr("Menu")), v.fila(anteprimaMenu(false), anteprimaMenu(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.spiega(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")),
             v.scelta(tr("Apri il menu scorrendo verso destra"), Dati.menuGesto(this)) { si -> Dati.di(this).edit().putBoolean("menuGesto", si).commit() }.apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = v.dp(10) }, v.spiega(tr("Sull'elenco dei messaggi, da sinistra verso destra. Prende il posto dell'azione «Scorri a destra», solo su questo dispositivo.")))
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
@@ -127,6 +128,31 @@ class Impostazioni : Schermata() {
         riquadro(*fra(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
         info()
     }
+    /** Size of the whole interface: the sample changes while the finger moves, the rest only when asked. */
+    private fun grandezza() {
+        val ora = Math.round(Dati.scala(this) * 100); var scelta = ora; val percento = v.testo("", 14, true, v.col.accento)
+        val vera = resources.configuration; val punti = vera.densityDpi * 100f / ora; val prova = FrameLayout(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS; layoutParams = posto(sotto = v.dp(10)) }
+        fun tieni(n: Int) { Dati.di(this).edit().putInt("scala", n).commit(); recreate() }
+        val usa = v.bottone(tr("Usa questa dimensione"), alto = 42) { tieni(scelta) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(4)) }
+        fun mostra() {
+            percento.text = "$scelta%"; usa.visibility = if (scelta == ora) View.GONE else View.VISIBLE
+            prova.removeAllViews(); prova.addView(anteprima(Vista(createConfigurationContext(android.content.res.Configuration(vera).apply { densityDpi = Math.round(punti * scelta / 100) }))))
+        }
+        val barra = SeekBar(this).apply {
+            max = (Dati.SCALA_MAX - Dati.SCALA_MIN) / Dati.SCALA_PASSO; progress = (ora - Dati.SCALA_MIN) / Dati.SCALA_PASSO; contentDescription = tr("Dimensione dell'interfaccia"); progressTintList = android.content.res.ColorStateList.valueOf(v.col.accento); thumbTintList = progressTintList; layoutParams = posto(PIENO, v.dp(44))
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(x: SeekBar?, p: Int, da: Boolean) { scelta = Dati.SCALA_MIN + p * Dati.SCALA_PASSO; mostra() }; override fun onStartTrackingTouch(x: SeekBar?) {}; override fun onStopTrackingTouch(x: SeekBar?) {} })
+        }
+        mostra()
+        val c = riquadro(v.fila(v.etichetta(tr("Dimensione dell'interfaccia")).apply { layoutParams = posto(0, peso = 1f) }, percento), barra, prova, usa)
+        if (ora != 100) c.addView(v.bottone(tr("Torna alla dimensione normale"), false, alto = 42) { tieni(100) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(8)) })
+        c.addView(v.spiega(tr("Rimpicciolisce o ingrandisce tutto insieme: icone, spazi e testo. Solo su questo dispositivo.")))
+    }
+    /** A made-up row of the list with two buttons, drawn at the size of `p`. */
+    private fun anteprima(p: Vista) = p.colonna(12,
+        p.fila(p.testo("A", 17, true, android.graphics.Color.WHITE).apply { gravity = android.view.Gravity.CENTER; background = p.tondo(p.col.pieno, 99); layoutParams = posto(p.dp(42), p.dp(42)) },
+            p.colonna(0, p.fila(p.testo("Anna Rossi", 16, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, p.testo("09:41", 13, colore = p.col.tenue)), p.testo(tr("Posta nuova"), 15, righe = 1), p.testo(tr("Mittente, oggetto e inizio del messaggio"), 14, colore = p.col.tenue, righe = 1)).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = p.dp(12) } }),
+        p.fila(p.bottone(tr("Rispondi"), alto = 40) {}.apply { isClickable = false; layoutParams = posto(GIUSTO) }, p.icona(R.drawable.i_archivia, "", fondo = p.col.velo) {}.apply { isClickable = false; (layoutParams as LinearLayout.LayoutParams).marginStart = p.dp(8) }).apply { layoutParams = posto(sopra = p.dp(10)) }
+    ).apply { background = p.tondo(p.col.superficie2, 16) }
     private fun info() {
         val novita = v.spiega("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
         riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO) }, novita,

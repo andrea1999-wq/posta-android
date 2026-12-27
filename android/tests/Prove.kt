@@ -54,6 +54,13 @@ private fun conversazioni() {
     ok(Conversazioni.chi(r[0].filo, mio, "io") == "anna, io", "chi: " + Conversazioni.chi(r[0].filo, mio, "io"))
     ok(Conversazioni.chi(listOf(m(1, null, "", nome = "Anna Rossi")), mio, "io") == "Anna Rossi", "una sola")
     ok(Persona("Rossi, \"Anna\"", "a@example.com").intero == "\"Rossi, Anna\" <a@example.com>", "destinatario")
+    for (q in listOf("da:anna@example.com", "da: anna@example.com", "fattura FROM:anna@example.com luce", "von : anna@example.com")) ok(Filtro.DA.valore(q) == "anna@example.com", "filtro $q")
+    for (q in listOf("Re: ciao", "agenda:x", "da:", "https://example.com")) ok(Filtro.DA.valore(q) == null, "non un filtro: $q")
+    ok(Filtro.OGGETTO.valore("betreff: \"due parole\"") == "due parole" && Filtro.ALLEGATI.valore("hat:anhang") != null && Filtro.NON_LETTI.valore("è:nonletto") != null && Filtro.STELLA.valore("è:nonletto") == null, "filtri nelle tre lingue")
+    ok(Filtro.DA.con("fattura from:x", "de", "y@example.com") == "fattura von:y@example.com" && Filtro.OGGETTO.con("", "en", "due parole") == "subject:\"due parole\"" && Filtro.NON_LETTI.senza("fattura is:unread luce") == "fattura luce", "filtri messi e tolti")
+    ok(Filtro.scrivendo("fattura da: pep") == ("pep" to true) && Filtro.scrivendo("pep") == ("pep" to false) && Filtro.conPersona("fattura to:pep", "p@example.com") == "fattura to:p@example.com" && Filtro.conPersona("pep", "p@example.com") == "p@example.com", "contatti suggeriti")
+    ok(Filtro.recenti(listOf("la città", "Citta di mare", "treno"), "citta", 5) == listOf("Citta di mare", "la città") && Filtro.aggiungi(listOf("a", "Treno"), "treno") == listOf("treno", "a") && Filtro.aggiungi((1..60).map { "n$it" }, "x").size == 50, "ricerche recenti")
+    ok(listOf(79, 80, 100, 130, 131).map(Dati::giusta) == listOf(100, 80, 100, 130, 100), "dimensione dell'interfaccia")
     ok(Dati.biscotto(listOf("altro=1; Path=/", "__Host-posta=abc; Path=/; HttpOnly")) == "__Host-posta=abc" && Dati.biscotto(listOf("__Host-posta=; Max-Age=0")) == null && Dati.biscotto(null) == null, "biscotto")
 }
 /** Gli stessi controlli di web/test/scuro.test.ts. */

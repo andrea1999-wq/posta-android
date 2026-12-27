@@ -487,6 +487,30 @@ class SchermateTest {
         }
         preferenza("theme", "system")
     }
+    @Test fun zg_ricerca() {
+        entra(); Api.testo(c, "POST", "/api/searches/remove", JSONObject()); val x = elenco().get()
+        tocca(x, "Cerca"); aspetta("pagina di ricerca") { c(x, "Le tue ricerche compariranno qui") }; foto(x, "45-cerca")
+        // I filtri si accendono e si spengono, e dopo "da:" si suggeriscono le persone.
+        fun campo() = campi(x).single()
+        scritta(x, "Con allegati"); assertEquals("ha:allegato", campo().text.toString()); scritta(x, "Con allegati"); assertEquals("", campo().text.toString())
+        scritta(x, "Da"); assertEquals("da:", campo().text.toString()); campo().append("stud"); aspetta("contatti") { filo.idleFor(java.time.Duration.ofMillis(200)); c(x, "studio@example.com") }; foto(x, "45b-contatti")
+        tocca(x, "studio@example.com"); aspetta("trovata") { Posta.dove.cerca == "da:studio@example.com" && fermo(x) && Posta.arrivata }
+        assertEquals(listOf("Fattura di dicembre"), Posta.messaggi.map { it.oggetto }.distinct()); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "45c-trovate")
+        // Il server se la ricorda, e indietro si torna a tutto l'elenco.
+        aspetta("ricordata") { Api.testo(c, "GET", "/api/searches").let { "da:studio@example.com" in it } }
+        @Suppress("DEPRECATION") x.onBackPressed(); assertEquals("", Posta.dove.cerca); aspetta("elenco") { c(x, "Cena di sabato") }
+        tocca(x, "Cerca"); aspetta("recenti") { c(x, "Ricerche recenti") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "45d-recenti")
+        tocca(x, "Togli dalle ricerche recenti"); aspetta("tolta") { "studio" !in Api.testo(c, "GET", "/api/searches") }
+        @Suppress("DEPRECATION") x.onBackPressed(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertFalse(c(x, "Con allegati")); assertTrue(c(x, "Cena di sabato"))
+    }
+    @Test fun zh_dimensione() {
+        entra(); elenco(); fun impostazioni() = Robolectric.buildActivity(Impostazioni::class.java).setup().get()
+        val prima = impostazioni(); val punti = prima.resources.configuration.densityDpi
+        val barra = viste(prima.window.decorView).first { it is SeekBar } as SeekBar; assertFalse(c(prima, "Usa questa dimensione"))
+        barra.progress = barra.max; assertTrue(c(prima, "130%")); foto(prima, "46-dimensione"); tocca(prima, "Usa questa dimensione")
+        val dopo = impostazioni(); assertEquals(Math.round(punti * 1.3f), dopo.resources.configuration.densityDpi); foto(dopo, "46b-grande")
+        foto(elenco().get(), "46c-elenco-grande"); tocca(dopo, "Torna alla dimensione normale"); assertEquals(punti, impostazioni().resources.configuration.densityDpi)
+    }
     @Test fun p_primoAvvio() {
         Dati.di(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()
         assertTrue(x.isFinishing); assertEquals(Impostazioni::class.java.name, Shadows.shadowOf(x).nextStartedActivity.component!!.className)

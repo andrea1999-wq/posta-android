@@ -1,17 +1,56 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="96" alt="">
+
 # Posta for Android
+
+**Personal email on your own server, in a native Android app.**
+
+[![Latest release](https://img.shields.io/github/v/release/andrea1999-wq/posta-android?label=release&color=0a64f0)](https://github.com/andrea1999-wq/posta-android/releases/latest)
+[![Build](https://github.com/andrea1999-wq/posta-android/actions/workflows/release.yml/badge.svg)](https://github.com/andrea1999-wq/posta-android/actions/workflows/release.yml)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
+![Kotlin](https://img.shields.io/badge/Kotlin-native-7f52ff)
+![English, German, Italian](https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20IT-2e7d32)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
 
 **English** · [Italiano](#posta-per-android)
 
-The Android app of [Posta](https://github.com/andrea1999-wq/posta-api), personal email on your own server. Android 10 or newer.
+<img src="docs/inbox.png" width="200" alt="The inbox divided into people, notifications and newsletters"> <img src="docs/menu.png" width="200" alt="The menu with all mailboxes"> <img src="docs/search.png" width="200" alt="Search with filters and latest searches"> <img src="docs/dark.png" width="200" alt="The dark look">
 
-**[Download the APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, allow your browser to install apps, open it and type the address of your server.
+<sub>The mail in the pictures is invented.</sub>
 
-- It contains no address, no account and no key: everything stays on your server.
-- Notifications come straight from your server, with no Google in between.
-- A self-made certificate is accepted only after you compare its fingerprint. Fingerprint or face lock.
-- It updates itself from this page and installs only what is signed with this project's key.
-- Native, entirely in Kotlin, without other libraries and without Gradle. In English, German and Italian.
-- All mailboxes together (inbox and sent mail), search, scheduled send and undo, calendar, subscriptions, virus and fraud check, blocked tracking pixels.
+</div>
+
+## Install
+
+You need a Posta server: the app does nothing without one ([how to install it](https://github.com/andrea1999-wq/posta-api#installation)).
+
+1. **[Download the APK](https://github.com/andrea1999-wq/posta-android/releases/latest)** and allow your browser to install apps.
+2. Open it and type the address of your server.
+
+| The family | |
+|---|---|
+| [posta-api](https://github.com/andrea1999-wq/posta-api) | the server, with the installation guide |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | the interface, already included in the server |
+| [posta-windows](https://github.com/andrea1999-wq/posta-windows) | the app for Windows and Linux · [download](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
+| **posta-android** | the app for Android (this one) · [download](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+
+## What it does
+
+| | |
+|---|---|
+| 📥 **All mailboxes together** | inbox, sent and starred, with conversations, gestures and a side menu |
+| 🔎 **Search** | filters, contacts and the latest searches, the same on every device |
+| ✍️ **Writing** | undo and "Send now", scheduled send, signatures, suggested addresses |
+| 📎 **Opens everything here** | PDFs, `.eml` and certified mail, electronic invoices, appointments |
+| 📅 **Calendar and subscriptions** | events to read and edit; newsletters to leave with one tap |
+| 🛡️ **Safe** | virus and fraud check, blocked tracking pixels, fingerprint or face lock |
+| 🎨 **Yours** | nine themes, size of the text and of the whole interface |
+
+- **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between.
+- **Careful**: a self-made certificate is accepted only after you compare its fingerprint.
+- **Up to date**: it updates itself from this page and installs only what is signed with this project's key.
+- **Light**: entirely in Kotlin, without other libraries and without Gradle.
 
 ## Building your own
 
@@ -34,24 +73,64 @@ Without a key in `android/firma/`, building on your own PC creates one: keep it 
 ## License
 
 AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+The search filters, the recent searches, part of the fraud check and the adjustable interface size come from the work of [vinciraia99](https://github.com/vinciraia99), who maintains [a version of their own](https://github.com/vinciraia99/posta-webui).
 Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
 
 ---
 
+<div align="center">
+
+<img src="docs/icon.svg" width="96" alt="">
+
 # Posta per Android
+
+**La posta personale sul proprio server, in un’app Android nativa.**
+
+[![Latest release](https://img.shields.io/github/v/release/andrea1999-wq/posta-android?label=release&color=0a64f0)](https://github.com/andrea1999-wq/posta-android/releases/latest)
+[![Build](https://github.com/andrea1999-wq/posta-android/actions/workflows/release.yml/badge.svg)](https://github.com/andrea1999-wq/posta-android/actions/workflows/release.yml)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
+![Kotlin](https://img.shields.io/badge/Kotlin-native-7f52ff)
+![English, German, Italian](https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20IT-2e7d32)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
 
 [English](#posta-for-android) · **Italiano**
 
-L'app Android di [Posta](https://github.com/andrea1999-wq/posta-api), la posta personale sul proprio server. Android 10 o più nuovo.
+<img src="docs/inbox.png" width="200" alt="La posta in arrivo divisa in persone, notifiche e newsletter"> <img src="docs/menu.png" width="200" alt="Il menu con tutte le caselle"> <img src="docs/search.png" width="200" alt="La ricerca con filtri e ultime ricerche"> <img src="docs/dark.png" width="200" alt="L’aspetto scuro">
 
-**[Scarica l'APK](https://github.com/andrea1999-wq/posta-android/releases/latest)**, permetti al browser di installare app, aprila e scrivi l'indirizzo del tuo server.
+<sub>La posta nelle immagini è inventata.</sub>
 
-- Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
-- Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
-- Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con impronta o volto.
-- Si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
-- Nativa, tutta in Kotlin, senza altre librerie e senza Gradle. In italiano, inglese e tedesco.
-- Tutte le caselle insieme (posta in arrivo e inviati), ricerca, invio programmato e annullabile, calendario, iscrizioni, controllo di virus e truffe, pixel di tracciamento bloccati.
+</div>
+
+## Installazione
+
+Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://github.com/andrea1999-wq/posta-api#installazione)).
+
+1. **[Scarica l'APK](https://github.com/andrea1999-wq/posta-android/releases/latest)** e permetti al browser di installare app.
+2. Aprila e scrivi l'indirizzo del tuo server.
+
+| La famiglia | |
+|---|---|
+| [posta-api](https://github.com/andrea1999-wq/posta-api) | il server, con la guida all’installazione |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | l’interfaccia, già compresa nel server |
+| [posta-windows](https://github.com/andrea1999-wq/posta-windows) | l’app per Windows e Linux · [scarica](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
+| **posta-android** | l’app per Android (questo) · [scarica](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+
+## Che cosa fa
+
+| | |
+|---|---|
+| 📥 **Tutte le caselle insieme** | in arrivo, inviati e contrassegnate, con conversazioni, gesti e menu laterale |
+| 🔎 **Ricerca** | filtri, contatti e ultime ricerche, uguali su ogni dispositivo |
+| ✍️ **Scrivere** | annulla e «Invia ora», invio programmato, firme, indirizzi suggeriti |
+| 📎 **Apre tutto da sé** | PDF, `.eml` e PEC, fatture elettroniche, appuntamenti |
+| 📅 **Calendario e iscrizioni** | eventi da leggere e modificare; newsletter da lasciare con un tocco |
+| 🛡️ **Sicura** | controllo di virus e truffe, pixel di tracciamento bloccati, blocco con impronta o volto |
+| 🎨 **Come piace a te** | nove temi, dimensione del testo e di tutta l'interfaccia |
+
+- **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
+- **Attenta**: un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
+- **Aggiornata**: si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
+- **Leggera**: tutta in Kotlin, senza altre librerie e senza Gradle.
 
 ## Compilarla da sé
 
@@ -74,4 +153,5 @@ Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: 
 ## Licenza
 
 AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+I filtri e le ultime ricerche, parte del controllo antitruffa e la dimensione dell’interfaccia vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99), che mantiene [una propria versione](https://github.com/vinciraia99/posta-webui).
 Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).

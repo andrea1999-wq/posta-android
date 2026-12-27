@@ -19,7 +19,7 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; cacheMode = WebSettings.LOAD_NO_CACHE
-            textZoom = (textZoom * Dati.dimensione(c)).toInt()
+            textZoom = (textZoom * Dati.dimensione(c) * Dati.scala(c)).toInt()
             useWideViewPort = true; loadWithOverviewMode = true; builtInZoomControls = true; displayZoomControls = false
             // Al buio i colori li adatta Scuro, uguale su ogni telefono: il sistema non deve rimetterci mano.
             if (Build.VERSION.SDK_INT >= 33) isAlgorithmicDarkeningAllowed = false else @Suppress("DEPRECATION") { forceDark = WebSettings.FORCE_DARK_OFF }

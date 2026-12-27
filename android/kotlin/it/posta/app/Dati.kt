@@ -15,6 +15,10 @@ internal object Dati {
     /** Text size on this phone, on top of the system's: as web/src/textSize.ts. */
     val DIMENSIONI = listOf(.9f, 1f, 1.15f, 1.3f)
     fun dimensione(c: Context) = di(c).getFloat("dimensione", 1f)
+    /** Size of the whole interface on this phone, in hundredths: icons, spaces and text together. */
+    const val SCALA_MIN = 80; const val SCALA_MAX = 130; const val SCALA_PASSO = 5
+    fun scala(c: Context) = giusta(di(c).getInt("scala", 100)) / 100f
+    fun giusta(n: Int) = if (n in SCALA_MIN..SCALA_MAX) n else 100
     /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
     fun menuSotto(c: Context) = di(c).getBoolean("menuSotto", false)
     /** Scorrendo verso destra sull'elenco si apre il menu delle caselle, al posto dell'azione sul messaggio. Spento di serie. */
