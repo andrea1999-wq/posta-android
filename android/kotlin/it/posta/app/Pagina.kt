@@ -52,7 +52,8 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
         private fun tinta(n: Int) = "#%06x".format(n and 0xFFFFFF)
         fun documento(html: String, css: String, scura: Boolean, impaginato: Boolean, foglio: Int, col: Colori, titolo: String? = null, testata: String = ""): String {
             val semplice = scura && !impaginato; val adatta = if (scura && impaginato) Scuro(foglio, col.testo) else null
-            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}" +
+            // Non `anywhere`: una tabella stretta metterebbe una lettera per riga. Ciò che può spezzarsi ovunque lo segna il server.
+            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (impaginato) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${tinta(col.bordo)}}table{max-width:100%}" +
                 // Prima dello stile del messaggio: se porta il suo sfondo e il colore delle sue scritte, valgono tutti e due.
                 (if (adatta != null) "html{background:${tinta(foglio)};color:${tinta(col.testo)};color-scheme:dark}a{color:${tinta(col.accento)}}" +

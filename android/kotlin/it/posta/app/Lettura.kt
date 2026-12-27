@@ -292,12 +292,14 @@ class Lettura : Schermata() {
             else -> tr("Ricevuta PEC: il messaggio non è stato consegnato.")
         }
     }
-    /** Un allegato: toccandolo si scarica, o si legge se è un messaggio. `via` e `dentro`: come arrivarci. */
+    /** Un allegato: toccandolo si scarica, o si legge se è un messaggio, una fattura o un PDF. `via` e `dentro`: come arrivarci. */
     private fun allegato(q: Rif, x: JSONObject, via: String, dentro: List<Int>): View {
-        val nome = x.optString("filename"); val fattura = x.optBoolean("invoice"); val leggibile = (eEml(x) || fattura) && dentro.size < 5; val prendi = { scarica(q, x, strada(via, dentro)) }
+        val nome = x.optString("filename"); val fattura = x.optBoolean("invoice"); val interno = (eEml(x) || fattura) && dentro.size < 5; val pdf = LettorePdf.ePdf(x); val leggibile = interno || pdf; val prendi = { scarica(q, x, strada(via, dentro)) }
+        val sfoglia = { startActivity(Intent(this, LettorePdf::class.java).putExtra("nome", nome).putExtra("dove", "${q.chiesta}&${strada(via, dentro)}")) }
+        val tocco = { if (interno && pdf) scegli(null, listOf(Voce(tr("Leggi la fattura"), R.drawable.i_fattura) { leggi(q, nome, via, dentro) }, Voce(tr("Apri il PDF"), R.drawable.i_pdf) { sfoglia() })) else if (interno) leggi(q, nome, via, dentro) else if (pdf) sfoglia() else prendi() }
         val giu = if (leggibile) v.icona(R.drawable.i_scarica, tr("Scarica {0}", nome), v.col.tenue, misura = 42, dentro = 17) { prendi() } else v.figura(R.drawable.i_scarica, v.col.tenue, 17)
-        return v.fila(v.figura(if (fattura) R.drawable.i_fattura else if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, giu)
-            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { if (leggibile) leggi(q, nome, via, dentro) else prendi() } }
+        return v.fila(v.figura(if (fattura) R.drawable.i_fattura else if (pdf) R.drawable.i_pdf else if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, giu)
+            .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { tocco() } }
     }
     private fun strada(via: String, dentro: List<Int>) = via + if (dentro.isEmpty()) "" else "&inside=" + dentro.joinToString(".")
     private fun leggi(q: Rif, nome: String, via: String, dentro: List<Int>) {
@@ -380,19 +382,14 @@ class Lettura : Schermata() {
 
     /** Gli allegati finiscono in Download. `apri`: e subito nell'app che li sa leggere. */
     internal fun scarica(q: Rif, x: JSONObject, strada: String, apri: Boolean = false) {
-        val nome = x.optString("filename").replace(Regex("[\\p{Cntrl}/\\\\:*?\"<>|]"), "_").take(150).ifBlank { "allegato" }; val tipo = if (Inviti.eIcs(x)) "text/calendar" else x.optString("mimeType").ifEmpty { "application/octet-stream" }
+        val nome = Scaricati.nome(x.optString("filename")); val tipo = if (Inviti.eIcs(x)) "text/calendar" else x.optString("mimeType").ifEmpty { "application/octet-stream" }
         if (!apri) avviso(tr("Scarico {0}…", nome))
         val c = applicationContext; val r = contentResolver
         fai({
             val h = Api.apri(c, "GET", "/api/attachment?${q.chiesta}&$strada", tempo = 120_000)
-            val k = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, nome); put(MediaStore.Downloads.MIME_TYPE, tipo); put(MediaStore.Downloads.IS_PENDING, 1) }
-            val u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, k) ?: throw IOException("Download")
-            try { h.inputStream.use { i -> r.openOutputStream(u)!!.use { i.copyTo(it) } } } catch (e: Exception) { r.delete(u, null, null); throw e }
-            k.clear(); k.put(MediaStore.Downloads.IS_PENDING, 0); r.update(u, k, null, null)
-            u
+            Scaricati.metti(r, nome, tipo) { o -> h.inputStream.use { it.copyTo(o) } }
         }, { e -> avviso(tr("{0} non scaricato: {1}", nome, Api.spiega(this, e))) }) { u ->
-            fun vedi(s: Schermata) = try { s.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { s.avviso(tr("Nessuna app per aprire questo file")) }
-            if (apri) vedi(this) else avviso(tr("{0} è in Download", nome), tr("Apri"), premuto = ::vedi)
+            if (apri) Scaricati.vedi(this, u, tipo) else avviso(tr("{0} è in Download", nome), tr("Apri")) { Scaricati.vedi(it, u, tipo) }
         }
     }
     /** Si risponde all'ultimo messaggio della conversazione. */

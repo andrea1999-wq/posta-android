@@ -304,6 +304,39 @@ class SchermateTest {
         entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; tocca(y, "xrechnung.xml"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
         assertFalse(c(y, "(mittente sconosciuto)")); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "Muster GmbH" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data })
     }
+    /** Un PDF si sfoglia dentro Posta: si scorre, si ingrandisce, si scarica. Robolectric non ha il motore dei PDF: qui ce n'è uno finto. */
+    @Test fun si_pdf() {
+        val vero = LettorePdf.apri; var chiuso = false; val fatte = java.util.Collections.synchronizedSet(HashSet<Int>())
+        class Finto : FontePdf {
+            override val pagine = 30
+            override fun misura(i: Int) = if (i == 1) 842 to 595 else 595 to 842
+            override fun disegna(i: Int, su: Bitmap, dove: android.graphics.Rect, come: android.graphics.Matrix) { fatte += i; Canvas(su).run { clipRect(dove); concat(come); val p = android.graphics.Paint().apply { textSize = 40f }; drawText("Pagina ${i + 1}", 50f, 90f, p); p.textSize = 12f; for (r in 1..20) drawText("Riga $r: testo di prova", 50f, 120f + r * 30, p) } }
+            override fun collegamenti(i: Int) = listOf(android.graphics.RectF(50f, 60f, 300f, 100f) to android.net.Uri.parse("https://example.com/conto"), android.graphics.RectF(50f, 300f, 300f, 400f) to android.net.Uri.parse("javascript:alert(1)"))
+            override fun chiudi() { chiuso = true }
+        }
+        try {
+            LettorePdf.apri = { f, k -> assertTrue(f.readText().startsWith("%PDF")); if (k != "prova") throw SecurityException(); Finto() }
+            entra(); val m = apri(elenco().get(), "Fattura"); aspetta("messaggi") { fermo(m) && c(m, "Studio") }; if (!c(m, "Fattura 2026-12.pdf")) tocca(m, "Studio Verdi"); aspetta("allegato") { c(m, "Fattura 2026-12.pdf") && fermo(m) }; while (Shadows.shadowOf(m).nextStartedActivity != null) Unit
+            tocca(m, "Fattura 2026-12.pdf"); val i = Shadows.shadowOf(m).nextStartedActivity; assertEquals(LettorePdf::class.java.name, i.component!!.className)
+            val q = Robolectric.buildActivity(LettorePdf::class.java, i).setup(); val y = q.get()
+            aspetta("password") { c(y, "Questo PDF è protetto da password.") }; campi(y)[0].setText("no"); tocca(y, "Apri"); aspetta("sbagliata") { c(y, "Password sbagliata. Riprova.") }; foto(y, "66-pdf-password"); campi(y)[0].setText("prova"); tocca(y, "Apri")
+            aspetta("pagine") { trova(y, "1 / 30").any { it.width > (it as TextView).paint.measureText("1 / 30") } }; val f = viste(y.window.decorView).first { it is FogliPdf } as FogliPdf
+            fun disegna() { f.draw(Canvas(Bitmap.createBitmap(f.width, f.height, Bitmap.Config.ARGB_8888))) }
+            aspetta("disegnate") { disegna(); 0 in fatte && 1 in fatte }; filo.idleFor(java.time.Duration.ofMillis(300)); foto(y, "67-pdf"); assertTrue("solo le vicine: $fatte", fatte.size <= 5)
+            fun dito(a: Int, px: Float, py: Float, t: Long) = MotionEvent.obtain(t, t, a, px, py, 0).let { f.dispatchTouchEvent(it); it.recycle() }
+            // Il collegamento si chiede prima; quello pericoloso non fa niente.
+            val k = (f.width - 2 * y.v.dp(10)) / 595f; fun tap(px: Float, py: Float) { val t = android.os.SystemClock.uptimeMillis(); dito(MotionEvent.ACTION_DOWN, px, py, t); dito(MotionEvent.ACTION_UP, px, py, t); filo.idleFor(java.time.Duration.ofMillis(500)) }
+            tap(y.v.dp(10) + 100 * k, y.v.dp(10) + 350 * k); Thread.sleep(200); filo.idle(); assertFalse(y.foglioAperto); tap(y.v.dp(10) + 100 * k, y.v.dp(10) + 80 * k); aspetta("collegamento") { c(y, "https://example.com/conto") }; y.chiudiFogli(); filo.idleFor(java.time.Duration.ofSeconds(1))
+            f.ingrandisci(3f, 200f, 300f); assertEquals(3f, f.zoom); assertEquals(400f, f.x, 1f); assertEquals(600f, f.y, 1f); filo.idleFor(java.time.Duration.ofMillis(300)); Thread.sleep(400); filo.idle(); foto(y, "68-pdf-zoom")
+            f.ingrandisci(0.2f, 0f, 0f); assertEquals(1f, f.zoom); assertEquals(0f, f.x)
+            f.ingrandisci(6f, 0f, 1e7f); f.ingrandisci(1f, 0f, f.height.toFloat()); filo.idle(); assertTrue(c(y, "30 / 30")); assertFalse(f.canScrollVertically(1)); aspetta("ultima") { disegna(); 29 in fatte }
+            val scritto = java.io.ByteArrayOutputStream(); for (n in 1..20) Shadows.shadowOf(y.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
+            tocca(y, "Scarica Fattura 2026-12.pdf"); aspetta("scaricato") { c(y, "Fattura 2026-12.pdf è in Download") }; assertTrue(scritto.toString().startsWith("%PDF"))
+            q.pause().stop().destroy(); aspetta("chiuso") { chiuso && File(c.cacheDir, "lettore").list()!!.isEmpty() }
+            // Un file che non è un PDF si può almeno scaricare.
+            LettorePdf.apri = { _, _ -> throw java.io.IOException() }; val r = Robolectric.buildActivity(LettorePdf::class.java, i).setup().get(); aspetta("rovinato") { c(r, "Questo PDF non si può mostrare") }; foto(r, "69-pdf-rovinato")
+        } finally { LettorePdf.apri = vero }
+    }
     @Test fun sd_codice() {
         entra(); elenco(); val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { "verify" in it.getString("subject") }
         val y = Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", Rif(j).json().toString())).setup().get(); aspetta("codice") { c(y, "Copia codice") && fermo(y) }; foto(y, "58-codice"); tocca(y, "Copia codice")

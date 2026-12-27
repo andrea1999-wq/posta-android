@@ -54,12 +54,10 @@ internal object Stampa {
             if (!si) { file.delete(); ripiego(); return@scrivi }
             s.fai({
                 try {
-                    val u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, scritto); put(MediaStore.Downloads.MIME_TYPE, "application/pdf"); put(MediaStore.Downloads.IS_PENDING, 1) }) ?: throw IOException("Download")
-                    try { r.openOutputStream(u)!!.use { o -> file.inputStream().use { it.copyTo(o) } } } catch (e: Exception) { r.delete(u, null, null); throw e }
-                    r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null); u
+                    Scaricati.metti(r, scritto, "application/pdf") { o -> file.inputStream().use { it.copyTo(o) } }
                 } finally { file.delete() }
             }, { e -> s.avviso(s.tr("{0} non scaricato: {1}", scritto, Api.spiega(s, e))) }) { u ->
-                s.avviso(s.tr("{0} è in Download", scritto), s.tr("Apri")) { x -> try { x.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { x.avviso(x.tr("Nessuna app per aprire questo file")) } }
+                s.avviso(s.tr("{0} è in Download", scritto), s.tr("Apri")) { Scaricati.vedi(it, u, "application/pdf") }
             }
         }
     }

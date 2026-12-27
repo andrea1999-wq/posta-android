@@ -29,6 +29,7 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/scorciatoie" />
     </activity>
     <activity android:name=".Lettura" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+    <activity android:name=".LettorePdf" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
     <activity android:name=".Scrivi" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale" />
     <!-- Aperta anche dalla scorciatoia dell'icona, che passa dal sistema: non serve esporla ad altre app. -->
     <activity android:name=".Impostazioni" android:exported="false" android:label="@string/impostazioni_di_posta" android:windowSoftInputMode="adjustResize" />
