@@ -155,8 +155,32 @@ class Impostazioni : Schermata() {
     ).apply { background = p.tondo(p.col.superficie2, 16) }
     private fun info() {
         val novita = v.spiega("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
-        riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO) }, novita,
+        riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO); setOnLongClickListener { daDove(); true } }, novita,
             v.spiega(tr("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr")).apply { layoutParams = posto(sopra = v.dp(10)) })
+    }
+
+    /** Holding "Check for updates": another repo, and the token if it is private. */
+    private fun daDove() {
+        val f = Foglio(this, tr("Da dove si aggiorna")); val semplice = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val repo = v.campo("", semplice or InputType.TYPE_TEXT_VARIATION_URI).apply { setText(Aggiorna.da(this@Impostazioni)); isSingleLine = true; contentDescription = tr("Repo su GitHub") }
+        val gettone = v.campo(tr("Solo se la repo è privata"), semplice or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply { setText(Dati.gettoneGitHub(this@Impostazioni) ?: ""); isSingleLine = true; contentDescription = tr("Token di GitHub") }
+        f.corpo.addView(v.etichetta(tr("Repo su GitHub"))); f.corpo.addView(repo); f.corpo.addView(v.etichetta(tr("Token di GitHub")).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = v.dp(16) }); f.corpo.addView(gettone)
+        f.corpo.addView(v.spiega(tr("Creane uno che legge soltanto quella repo (Contents: Read-only). Resta su questo telefono e va solo a GitHub.")).apply { layoutParams = posto(sopra = v.dp(8)) })
+        f.corpo.addView(v.spiega(tr("Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.")).apply { layoutParams = posto(sopra = v.dp(12)) })
+        val esito = v.testo("", 14.5, true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE; layoutParams = posto(sopra = v.dp(12)) }; f.corpo.addView(esito)
+        fun dico(t: String) { esito.text = t; esito.visibility = View.VISIBLE }
+        /** What is typed, if it makes sense: the repo (null: ours) and the token. */
+        fun scritti(): Pair<String?, String?>? {
+            val t = repo.text.toString().trim(); val r = Pacchetto.repo(t); val g = gettone.text.toString().trim()
+            if (t.isNotEmpty() && r == null) { dico(tr("Questa non è una repo di GitHub.")); return null }
+            if (!g.matches(Regex("[A-Za-z0-9_]*"))) { dico(tr("Questo non sembra un token di GitHub.")); return null }
+            nascondiTastiera(); return r.takeIf { it != Pacchetto.repo(Canale.BASE) } to g.ifEmpty { null }
+        }
+        // Only the answer to the last try is shown.
+        var giro = 0
+        f.pulsanti(v.bottone(tr("Prova"), false) { scritti()?.let { (r, g) -> val n = ++giro; dico(tr("Provo…")); Aggiorna.prova(this, r, g) { t -> runOnUiThread { if (n == giro) dico(t) } } } },
+            v.bottone(tr("Salva")) { scritti()?.let { (r, g) -> Dati.aggiornaDa(this, r, g); f.chiudi(); avviso(tr("Salvato")) } })
+        f.apri()
     }
 
     // ---- posta ----------------------------------------------------------------------------------------

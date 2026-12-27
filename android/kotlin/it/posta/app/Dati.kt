@@ -41,5 +41,10 @@ internal object Dati {
     /** Il nostro cookie fra quelli dati, se c'è e non è vuoto. */
     fun biscotto(l: List<String>?) = l?.map { it.substringBefore(';').trim() }?.firstOrNull { it.startsWith("__Host-posta=") && it.length > 13 }
 
+    /** Another GitHub repo to take updates from ("user/repo") and, if it is private, the token to read it. On this phone only. */
+    fun aggiornaDa(c: Context): String? = di(c).getString("aggiornaDa", null)
+    fun gettoneGitHub(c: Context): String? = di(c).getString("aggiornaGettone", null)
+    fun aggiornaDa(c: Context, repo: String?, gettone: String?) { di(c).edit().putString("aggiornaDa", repo).putString("aggiornaGettone", gettone).remove("rimandata").apply(); Aggiorna.riguarda() }
+
     fun versione(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
 }

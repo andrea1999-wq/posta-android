@@ -10,6 +10,12 @@ internal class Pacchetto(val versione: String?, val file: String?, val sha256: S
         sha256 != null && sha256.matches(Regex("[0-9a-f]{64}")) && misura > 0 && misura < (100L shl 20)
 
     companion object {
+        /** "user/repo" out of what is typed: that alone, or the address of the repo or of its releases. Null if it is not GitHub. */
+        fun repo(t: String): String? = Regex("(?:(?:https://)?(?:www\\.)?github\\.com/)?([A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}?)(?:\\.git)?(?:/releases(?:/latest)?)?/?").matchEntire(t.trim())?.groupValues?.get(1)?.takeUnless { it.substringAfter('/').matches(Regex("\\.+")) || it.startsWith("github.com/", true) }
+        /** A version put off is proposed again after a day; a newer one at once. */
+        fun daProporre(v: String, rimandata: String?, quando: Long, ora: Long) = v != rimandata || ora - quando !in 0 until 24 * 3600_000L
+        /** The GitHub token goes to its API alone: files are on another server, with their own signed address. */
+        fun conGettone(u: java.net.URL) = u.protocol == "https" && u.host == "api.github.com" && u.port == -1 && u.userInfo == null
         /** Prima riga: firma. Il resto è l'avviso, che si legge solo se la firma è giusta. */
         fun verificato(b: ByteArray, chiave: String): String? {
             val n = b.indexOf('\n'.code.toByte())

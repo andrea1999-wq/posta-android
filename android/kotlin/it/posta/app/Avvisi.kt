@@ -45,7 +45,6 @@ class Avvisi : Service() {
         else if (corrente == null || SystemClock.elapsedRealtime() - ultimoSegno > SILENZIO) ricollega()
         // Se il telefono dorme profondamente il filo può restare fermo: ogni tanto si controlla.
         getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60_000, controllo())
-        Aggiorna.cerca(this)
         return START_STICKY
     }
     private fun controllo() = PendingIntent.getBroadcast(this, 0, Intent(this, Riavvio::class.java).setAction(CONTROLLO), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

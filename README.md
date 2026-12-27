@@ -51,7 +51,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between.
 - **Careful**: a self-made certificate is accepted only after you compare its fingerprint.
-- **Up to date**: it updates itself from this page and installs only what is signed with this project's key.
+- **Up to date**: when a new version is out it tells you and asks before installing it. Only what is signed with this project's key is installed. Holding "Check for updates" in the settings lets you choose another repo, private ones included.
 - **Light**: entirely in Kotlin, without other libraries and without Gradle.
 
 ## Building your own
@@ -75,7 +75,7 @@ Without a key in `android/firma/`, building on your own PC creates one: keep it 
 ## License
 
 AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
-The search filters, the recent searches, part of the fraud check and the adjustable interface size come from the work of [vinciraia99](https://github.com/vinciraia99), who maintains [a version of their own](https://github.com/vinciraia99/posta-webui).
+The search filters, the recent searches, part of the fraud check, the adjustable interface size and the update notice on Android come from the work of [vinciraia99](https://github.com/vinciraia99), who maintains [a version of their own](https://github.com/vinciraia99/posta-webui).
 Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
 
 ---
@@ -133,7 +133,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
 - **Attenta**: un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
-- **Aggiornata**: si aggiorna da sola da questa pagina e installa solo ciò che è firmato con la chiave di questo progetto.
+- **Aggiornata**: quando esce una versione nuova te lo dice e chiede prima di installarla. Si installa solo ciò che è firmato con la chiave di questo progetto. Tenendo premuto "Cerca aggiornamenti" nelle impostazioni si sceglie un'altra repo, anche privata.
 - **Leggera**: tutta in Kotlin, senza altre librerie e senza Gradle.
 
 ## Compilarla da sé
@@ -157,5 +157,5 @@ Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: 
 ## Licenza
 
 AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
-I filtri e le ultime ricerche, parte del controllo antitruffa e la dimensione dell’interfaccia vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99), che mantiene [una propria versione](https://github.com/vinciraia99/posta-webui).
+I filtri e le ultime ricerche, parte del controllo antitruffa, la dimensione dell’interfaccia e l’avviso di aggiornamento su Android vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99), che mantiene [una propria versione](https://github.com/vinciraia99/posta-webui).
 Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).

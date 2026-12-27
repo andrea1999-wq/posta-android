@@ -38,6 +38,11 @@ private fun pacchetto() {
     ok(Pacchetto("1.10.0", "Posta-1.10.0.apk", s, 9).buono("1.9.9"), "più nuova")
     for (p in listOf(Pacchetto("1.9.9", "x.apk", s, 9), Pacchetto("1.9.8", "x.apk", s, 9), Pacchetto("2.0.0", "../x.apk", s, 9), Pacchetto("2.0.0", "x.apk", "zz", 9), Pacchetto("2.0.0", "x.apk", s, 0), Pacchetto("2.0", "x.apk", s, 9), Pacchetto("2.0.0", null, null, 9))) ok(!p.buono("1.9.9"), "da rifiutare ${p.versione} ${p.file}")
     ok(!Pacchetto("2.0.0", "x.apk", s, 9).buono("boh"), "versione attuale strana")
+    for (t in listOf("anna/posta", " https://github.com/anna/posta/ ", "github.com/anna/posta.git", "https://github.com/anna/posta/releases", "https://www.github.com/anna/posta/releases/latest")) ok(Pacchetto.repo(t) == "anna/posta", "repo da: $t")
+    for (t in listOf("", "anna", "http://github.com/anna/posta", "https://evil.example/anna/posta", "https://github.com.evil.example/a/b", "anna/..", "anna/posta/altro", "anna/po sta", "anna@github.com/a/b", "github.com/anna")) ok(Pacchetto.repo(t) == null, "non è una repo: $t")
+    val ora = 100 * 3600_000L; ok(Pacchetto.daProporre("1.2.0", null, 0, ora) && !Pacchetto.daProporre("1.2.0", "1.2.0", ora - 3600_000, ora) && Pacchetto.daProporre("1.2.0", "1.2.0", ora - 25 * 3600_000, ora) && Pacchetto.daProporre("1.3.0", "1.2.0", ora, ora) && Pacchetto.daProporre("1.2.0", "1.2.0", ora + 9, ora), "quando si ripropone")
+    fun va(u: String) = Pacchetto.conGettone(java.net.URL(u))
+    ok(va("https://api.github.com/repos/a/b") && !va("http://api.github.com/x") && !va("https://github.com/a/b") && !va("https://api.github.com.evil.example/") && !va("https://x@api.github.com/") && !va("https://api.github.com:444/"), "il token va solo a GitHub")
 }
 private fun conversazioni() {
     fun m(uid: Long, id: String?, oggetto: String, cartella: String = "INBOX", casella: String = "a", risponde: String? = null, citati: List<String> = emptyList(), da: String = "anna@example.com", nome: String = "", letto: Boolean = true) =

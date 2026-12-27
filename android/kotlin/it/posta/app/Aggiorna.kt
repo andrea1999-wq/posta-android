@@ -16,7 +16,8 @@ import org.json.*
 /**
  * Aggiornamenti dalle release di GitHub: se non si raggiunge non succede nulla.
  * Vale solo ciò che è firmato con la nostra chiave; poi Android controlla anche la firma dell'app.
- * La prima volta Android chiede conferma, da allora si aggiorna da sola quando non la si sta usando.
+ * Another repo can be chosen by holding "Check for updates", with a token if it is private: the signature asked for stays the same.
+ * Opening the app looks for a new version and asks; nothing is downloaded or installed without a yes, and the last one is asked by Android itself.
  */
 class Aggiorna : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
@@ -26,7 +27,6 @@ class Aggiorna : BroadcastReceiver() {
         if (s != PackageInstaller.STATUS_PENDING_USER_ACTION) { Log.w("Posta", "aggiornamento non riuscito: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)); return }
         @Suppress("DEPRECATION") val conferma = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         val v = i.getStringExtra("versione")
-        Dati.di(c).edit().putString("proposta", v).apply()
         conferma.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Schermata.davanti) try { c.startActivity(conferma); return } catch (e: RuntimeException) { Log.i("Posta", "conferma: $e") }
         val n = c.getSystemService(NotificationManager::class.java)
@@ -40,59 +40,107 @@ class Aggiorna : BroadcastReceiver() {
         private const val ESITO = "it.posta.app.INSTALLATO"
         private const val CANALE = "aggiornamenti"
         private const val N = 3
-        private const val DOPO = 3 * 3600_000L
+        private const val DOPO = 3600_000L
         private const val RIPROVA = 14 * 60_000L
         private val gira = AtomicBoolean()
         @Volatile private var prossima = 0L
 
-        /** Si può chiamare spesso: cerca solo quando è ora. `esito` se lo chiede l'utente. */
-        fun cerca(c: Context, esito: ((String) -> Unit)? = null) {
-            if (Canale.BASE.isEmpty()) { esito?.invoke(Testi.di(c, "Questa versione non si aggiorna da sola.")); return }
-            if (esito == null && (SystemClock.elapsedRealtime() < prossima || Schermata.occupata())) return
-            if (!gira.compareAndSet(false, true)) { esito?.invoke(Testi.di(c, "Sto già cercando.")); return }
-            val a = c.applicationContext
+        /** When the app comes to the front: at most once an hour, and in silence if there is nothing new or no network. `nuova` gets the version, on another thread. */
+        fun guarda(c: Context, nuova: (String) -> Unit) {
+            if (Canale.FIRMA.isEmpty() || SystemClock.elapsedRealtime() < prossima || !gira.compareAndSet(false, true)) return
+            val a = c.applicationContext; prossima = SystemClock.elapsedRealtime() + RIPROVA
             Thread({
-                prossima = SystemClock.elapsedRealtime() + RIPROVA
-                val t = try { prova(a, esito != null) } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Testi.di(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") } finally { gira.set(false) }
-                esito?.invoke(t)
+                val p = try { trova(a, ultima(da(a), Dati.gettoneGitHub(a))).also { prossima = SystemClock.elapsedRealtime() + DOPO } } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); null } finally { gira.set(false) }
+                val v = p?.versione; val d = Dati.di(a)
+                if (v != null && Pacchetto.daProporre(v, d.getString("rimandata", null), d.getLong("rimandataIl", 0), System.currentTimeMillis())) nuova(v)
             }, "aggiornamenti").start()
         }
-        private fun chiedi(cosa: String): HttpsURLConnection {
-            // Certificati normali. GitHub rinvia a un altro indirizzo: Android segue i rinvii solo se restano cifrati.
-            val h = URL(Canale.BASE + "/" + cosa).openConnection() as HttpsURLConnection
-            h.connectTimeout = 15_000; h.readTimeout = 20_000; h.useCaches = false
-            h.setRequestProperty("Accept-Encoding", "identity")
-            val s = h.responseCode
-            if (s != 200) { h.disconnect(); throw IOException("HTTP $s") }
-            return h
+        /** It could not be shown now: the next time the app comes to the front it looks again. */
+        fun riguarda() { prossima = 0 }
+        /** "Not now": the same version is proposed again after a day. */
+        fun rimanda(c: Context, versione: String) = Dati.di(c).edit().putString("rimandata", versione).putLong("rimandataIl", System.currentTimeMillis()).apply()
+
+        /** The user asked: looks, downloads and hands the package to Android, which asks for the last yes. `esito` gets what to tell them. */
+        fun cerca(c: Context, esito: (String) -> Unit) {
+            // Without a key to check them with, updates are never installed, wherever they come from.
+            if (Canale.FIRMA.isEmpty()) { esito(Testi.di(c, "Questa versione non si aggiorna da sola.")); return }
+            if (!gira.compareAndSet(false, true)) { esito(Testi.di(c, "Sto già cercando.")); return }
+            val a = c.applicationContext
+            Thread({
+                val t = try { scarica(a) }
+                    catch (e: Manca) { Log.i("Posta", "aggiornamenti: $e"); if (e.stato == 401) Testi.di(a, "GitHub non accetta il token: è scaduto o sbagliato.") else Testi.di(a, "Non trovo aggiornamenti in {0}. Se la repo è privata serve un token: tieni premuto “Cerca aggiornamenti”.", da(a)) }
+                    catch (e: SecurityException) { Log.w("Posta", "aggiornamenti: $e"); Testi.di(a, "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.") }
+                    catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Testi.di(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") } finally { gira.set(false) }
+                esito(t)
+            }, "aggiornamenti").start()
+        }
+        /** Tries a repo and a token before they are saved: reads and checks the notice, installs nothing. */
+        fun prova(c: Context, repo: String?, gettone: String?, esito: (String) -> Unit) {
+            if (Canale.FIRMA.isEmpty()) { esito(Testi.di(c, "Questa versione non si aggiorna da sola.")); return }
+            val a = c.applicationContext
+            Thread({
+                esito(try { Testi.di(a, "Funziona: l'ultima versione è la {0}.", avviso(ultima(repo ?: nostra, gettone)).versione) }
+                catch (e: Manca) { if (e.stato == 401) Testi.di(a, "GitHub non accetta il token: è scaduto o sbagliato.") else if (gettone == null) Testi.di(a, "Non trovo aggiornamenti qui. Se la repo è privata serve il token.") else Testi.di(a, "Non trovo aggiornamenti qui: controlla la repo e che il token possa leggerla.") }
+                catch (e: SecurityException) { Testi.di(a, "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.") }
+                catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Testi.di(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") })
+            }, "aggiornamenti").start()
+        }
+        private class Manca(val stato: Int) : IOException("HTTP $stato")
+        private val nostra get() = Pacchetto.repo(Canale.BASE) ?: ""
+        /** "user/repo" the updates come from. */
+        fun da(c: Context) = Dati.aggiornaDa(c) ?: nostra
+        private fun chiedi(indirizzo: String, gettone: String? = null, tipo: String? = null): HttpsURLConnection {
+            var u = URL(indirizzo)
+            // Ordinary certificates. GitHub sends elsewhere for the files: followed by hand, encrypted only, and the token doesn't go along.
+            repeat(6) {
+                if (u.protocol != "https") throw IOException("rinvio non cifrato")
+                val h = u.openConnection() as HttpsURLConnection
+                h.connectTimeout = 15_000; h.readTimeout = 20_000; h.useCaches = false; h.instanceFollowRedirects = false
+                h.setRequestProperty("Accept-Encoding", "identity")
+                if (tipo != null) h.setRequestProperty("Accept", tipo)
+                if (gettone != null && Pacchetto.conGettone(u)) h.setRequestProperty("Authorization", "Bearer $gettone")
+                val s = h.responseCode
+                if (s == 200) return h
+                val poi = h.getHeaderField("Location"); h.disconnect()
+                if (s !in 301..308 || poi == null) throw if (s in listOf(401, 403, 404)) Manca(s) else IOException("HTTP $s")
+                u = URL(u, poi)
+            }
+            throw IOException("troppi rinvii")
+        }
+        /** Opens a file of the latest release by name. A private repo answers only through the API. */
+        private fun ultima(repo: String, g: String?): (String, String?) -> HttpsURLConnection {
+            if (g == null) return { nome, versione -> chiedi("https://github.com/$repo/releases/" + (if (versione == null) "latest/download/" else "download/v$versione/") + nome) }
+            val h = chiedi("https://api.github.com/repos/$repo/releases/latest", g, "application/vnd.github+json"); val o = ByteArrayOutputStream()
+            try { h.inputStream.use { copia(it, o, 2L shl 20) } } finally { h.disconnect() }
+            val l = JSONObject(o.toString("UTF-8")).optJSONArray("assets").oggetti()
+            return { nome, _ -> chiedi(l.find { it.optString("name") == nome }?.optString("url") ?: throw Manca(404), g, "application/octet-stream") }
         }
         /** Copia al massimo `max` byte: oltre, è un errore. */
         private fun copia(i: InputStream, o: OutputStream, max: Long) {
             val b = ByteArray(65536); var tot = 0L
             while (true) { val n = i.read(b); if (n <= 0) return; tot += n; if (tot > max) throw IOException("più grande del previsto"); o.write(b, 0, n) }
         }
-        private fun prova(c: Context, chiesto: Boolean): String {
-            var h = chiedi("latest/download/ultima.txt")
-            val o = ByteArrayOutputStream()
+        private fun avviso(apri: (String, String?) -> HttpsURLConnection): Pacchetto {
+            val h = apri("ultima.txt", null); val o = ByteArrayOutputStream()
             try { h.inputStream.use { copia(it, o, 65536) } } finally { h.disconnect() }
             val a = JSONObject(Pacchetto.verificato(o.toByteArray(), Canale.FIRMA) ?: throw SecurityException("la firma dell'aggiornamento non è valida"))
             val x = a.optJSONObject("android")
-            val p = Pacchetto(a.optString("versione"), x?.optString("file"), x?.optString("sha256"), x?.optLong("misura") ?: 0)
-            val d = File(c.cacheDir, "aggiornamento")
-            if (!p.buono(Dati.versione(c))) { d.deleteRecursively(); prossima = SystemClock.elapsedRealtime() + DOPO; return Testi.di(c, "Hai già la versione più recente.") }
-            // Già proposta: non si ripete la domanda a ogni giro, basta l'avviso rimasto o il pulsante nelle impostazioni.
-            if (!chiesto && p.versione == Dati.di(c).getString("proposta", null)) { prossima = SystemClock.elapsedRealtime() + DOPO; return "" }
+            return Pacchetto(a.optString("versione"), x?.optString("file"), x?.optString("sha256"), x?.optLong("misura") ?: 0)
+        }
+        /** The version announced by the latest release, if newer than this one. */
+        private fun trova(c: Context, apri: (String, String?) -> HttpsURLConnection) = avviso(apri).takeIf { it.buono(Dati.versione(c)) }
+        private fun scarica(c: Context): String {
+            val apri = ultima(da(c), Dati.gettoneGitHub(c)); val p = trova(c, apri); val d = File(c.cacheDir, "aggiornamento")
+            if (p == null) { d.deleteRecursively(); return Testi.di(c, "Hai già la versione più recente.") }
             val f = File(d, "Posta-${p.versione}.apk")
             if (p.sha256 != impronta(f)) {
                 d.deleteRecursively(); d.mkdirs()
-                h = chiedi("download/v${p.versione}/${p.file}")
-                h.readTimeout = 60_000
+                val h = apri(p.file!!, p.versione); h.readTimeout = 60_000
                 try { h.inputStream.use { i -> f.outputStream().use { copia(i, it, p.misura) } } } finally { h.disconnect() }
-                if (p.sha256 != impronta(f)) { f.delete(); throw SecurityException("il pacchetto non corrisponde a quello firmato") }
+                if (p.sha256 != impronta(f)) { f.delete(); throw IOException("il pacchetto non corrisponde a quello firmato") }
             }
-            if (!chiesto && Schermata.occupata()) return ""
             installa(c, f, p.versione!!)
-            return Testi.di(c, "Installo la versione {0}…", p.versione)
+            return Testi.di(c, "La versione {0} è pronta: conferma nella finestra di Android.", p.versione)
         }
         private fun impronta(f: File): String? {
             val m = MessageDigest.getInstance("SHA-256")
@@ -105,7 +153,8 @@ class Aggiorna : BroadcastReceiver() {
             val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             p.setAppPackageName(c.packageName)
             p.setSize(f.length())
-            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // Android's own window always shows, as for any other app: without this, from the second time on it would update in silence.
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
             val id = q.createSession(p)
             q.openSession(id).use { s ->
                 f.inputStream().use { i -> s.openWrite("posta.apk", 0, f.length()).use { o -> i.copyTo(o); s.fsync(o) } }

@@ -494,6 +494,15 @@ class SchermateTest {
         Dati.accesso(c, anna); Posta.dimentica(); val k = apri(); aspetta("elenco") { trova(k, "Gestisci bea").isNotEmpty() }; tocca(k, "Gestisci bea"); tocca(k, "Elimina utente"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(k, "106-elimina")
         campi(k).last().setText("una-password-lunga"); trova(k, "Elimina utente").last().performClick(); aspetta("eliminata") { trova(k, "Gestisci bea").isEmpty() && c(k, "anna · tu") }
     }
+    /** A new version is proposed when the app opens; from the settings one chooses where updates come from. */
+    @Test fun zda_aggiornamenti() {
+        entra(); Dati.di(c).edit().remove("rimandata").commit(); val x = elenco().get(); aspetta("fermo") { fermo(x) }; x.proponi("9.9.9"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(x, "È uscita la versione 9.9.9")); foto(x, "107-novita")
+        tocca(x, "Non ora"); assertEquals("9.9.9", Dati.di(c).getString("rimandata", null)); assertFalse(c(x, "È uscita la versione"))
+        x.proponi("9.9.9"); filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(x, "Scarica e installa"); aspetta("risposta") { c(x, "Questa versione non si aggiorna da sola.") }
+        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Cerca aggiornamenti") }; trova(i, "Cerca aggiornamenti").first().performLongClick(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Da dove si aggiorna")); foto(i, "108-da-dove")
+        campi(i).last().setText("non un token!"); tocca(i, "Prova"); assertTrue(c(i, "Questo non sembra un token di GitHub.")); campi(i).last().setText(""); campi(i).let { it[it.size - 2] }.setText("https://altro.example.com/a/b"); scritta(i, "Salva"); assertTrue(c(i, "Questa non è una repo di GitHub."))
+        campi(i).let { it[it.size - 2] }.setText("https://github.com/anna/posta"); scritta(i, "Salva"); assertEquals("anna/posta", Dati.aggiornaDa(c)); Dati.aggiornaDa(c, null, null)
+    }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun ze_accessi() {
         entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
