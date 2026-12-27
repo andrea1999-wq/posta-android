@@ -255,7 +255,7 @@ class ScreensTest {
         enter(); val x = list().get(); touch(x, "Cartelle"); touch(x, "Calendario"); waitFor("eventi") { c(x, "Ferie di Natale") }; foto(x, "30-calendario")
         val monthOf = views(x.window.decorView).filterIsInstance<TextView>().first { Regex("\\p{L}+ 20\\d\\d").matches(it.text) }; assertEquals("mese tagliato", 0, monthOf.layout.getEllipsisCount(0))
         touch(x, "Nuovo evento"); thread.idle(); foto(x, "31-evento"); touch(x, "Salva"); assertTrue(Shadows.shadowOf(x).let { c(x, "Dai un titolo") })
-        fields(x)[0].setText("Dentista"); touch(x, "Salva"); waitFor("creato") { c(x, "Dentista") && !c(x, "Nuovo evento\u0000") }
+        fields(x)[0].setText("Dentista"); touch(x, "Salva"); waitFor("creato") { fields(x).isEmpty() && c(x, "Dentista") }
         touch(x, "Settimana"); waitFor("settimana") { still(x) }; foto(x, "32-settimana"); touch(x, "Elenco"); waitFor("elenco") { c(x, "Dentista") }; foto(x, "33-elenco")
         touch(x, "Dentista"); thread.idle(); foto(x, "34-dettaglio"); touch(x, "Elimina"); thread.idle(); written(x, "Elimina"); waitFor("tolto") { !c(x, "Dentista") }
         touch(x, "Mese"); touch(x, "Gestisci i calendari"); waitFor("fonti") { c(x, "Feste") && c(x, "Ufficio") }; foto(x, "35-calendari")
@@ -353,7 +353,6 @@ class ScreensTest {
     @Test fun zc_pixel_sent() {
         enter(); val x = list().get(); touch(x, "Cartelle"); written(x, "Pixel di lettura"); waitFor("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && still(x) }; foto(x, "99-pixel")
     }
-    /** Text size and theme changed in the settings reach a screen that was already open. */
     @Test fun zg_search_in_one_mailbox() {
         enter(); val x = list().get(); val own = Mail.mailboxes
         fun field() = fields(x).first()
@@ -371,6 +370,7 @@ class ScreensTest {
             waitFor("trovati") { Mail.place.search == "cena casella:${own[0].email}" && Mail.messages.isNotEmpty() && Mail.messages.all { "cena" in it.subjectLine.lowercase() } }
         } finally { Mail.mailboxes = own }
     }
+    /** Text size and theme changed in the settings reach a screen that was already open. */
     @Test fun zd_look_resumed() {
         enter(); val e = list(); val before = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
         written(i, "Massimo"); assertEquals(1.3f, Store.sizeOf(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(before * 1.3f, y.resources.configuration.fontScale, .01f)
