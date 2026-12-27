@@ -364,13 +364,15 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
 }
 /** Senders' pictures: one's own server gives them. They stay in memory and, for a month, in the app's own folder, under names that don't tell whose they are. */
 internal object Foto {
-    private const val MESE = 30 * 86_400_000L; private const val FILE = 800
+    private const val MESE = 30 * 86_400_000L; private const val FILE = 2000
     private val tante = object : LinkedHashMap<String, Bitmap?>(32, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap?>) = size > 120 }
     private val attese = HashMap<String, ArrayList<(Bitmap?) -> Unit>>()
     /** What the lists say of each one's picture, for the places where it isn't written. */
     private val versioni = HashMap<String, String>()
     fun nome(di: String, versione: String) = java.security.MessageDigest.getInstance("SHA-256").digest("$di $versione".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
     private fun cartella(c: Context) = java.io.File(c.cacheDir, "foto")
+    /** How long a saved picture is good. Without a version we wouldn't notice that it changed: a day. */
+    fun vale(versione: String?) = if (versione == null) MESE / 30 else MESE
     /** `versione`: from the server; empty if there is no picture, null if it doesn't say (never looked up, or an older server). */
     fun chiedi(c: Context, di: String, versione: String?, fatto: (Bitmap?) -> Unit) {
         if (versione != null) versioni[di] = versione
@@ -382,10 +384,10 @@ internal object Foto {
         attese[k]?.let { it += fatto; return }
         attese[k] = arrayListOf(fatto); val app = c.applicationContext
         Schermata.FILI.execute {
-            var sbagliata = false; val f = quale?.let { java.io.File(cartella(app), nome(di, it)) }
+            var sbagliata = false; val f = java.io.File(cartella(app), nome(di, quale ?: "?"))
             val b = try {
-                val pronta = f?.takeIf { System.currentTimeMillis() - it.lastModified() < MESE }?.let { BitmapFactory.decodeFile(it.path) }
-                pronta ?: Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di) + if (quale != null) "&v=" + Api.q(quale) else "").inputStream.use { it.readBytes() }.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.also { if (f != null) salva(f, d) } }
+                val pronta = f.takeIf { System.currentTimeMillis() - it.lastModified() < vale(quale) }?.let { BitmapFactory.decodeFile(it.path) }
+                pronta ?: Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di) + if (quale != null) "&v=" + Api.q(quale) else "").inputStream.use { it.readBytes() }.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.also { salva(f, d) } }
             } catch (e: Api.Errore) { null } catch (e: Exception) { sbagliata = true; null }
             Schermata.FILO.post { if (!sbagliata) tante[k] = b; attese.remove(k)?.forEach { it(b) } }
         }

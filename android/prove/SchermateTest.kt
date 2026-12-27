@@ -328,6 +328,14 @@ class SchermateTest {
         e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > prima); Dati.di(c).edit().remove("dimensione").commit()
     }
     /** The server's manager turns on Google and Microsoft from here. */
+    @Test fun zc_dueDita() {
+        val c = Robolectric.buildActivity(android.app.Activity::class.java).setup().get(); var fermato = false
+        val dentro = object : android.widget.FrameLayout(c) { override fun requestDisallowInterceptTouchEvent(si: Boolean) { fermato = si } }
+        val p = Pagina(c) {}; dentro.addView(p)
+        fun tocco(dita: Int) = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_MOVE, dita, Array(dita) { i -> android.view.MotionEvent.PointerProperties().apply { id = i } }, Array(dita) { i -> android.view.MotionEvent.PointerCoords().apply { x = 10f * i; y = 10f } }, 0, 0, 1f, 1f, 0, 0, 0, 0)
+        p.onTouchEvent(tocco(1)); if (fermato) throw AssertionError("un dito scorre la pagina")
+        p.onTouchEvent(tocco(2)); if (!fermato) throw AssertionError("due dita ingrandiscono la mail")
+    }
     @Test fun zd_scorta() {
         fun controlla(b: Boolean, s: String) { if (!b) throw AssertionError(s) }
         fun j(s: String) = org.json.JSONObject(s)

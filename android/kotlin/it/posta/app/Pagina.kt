@@ -31,6 +31,11 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
             override fun onRenderProcessGone(w: WebView, d: RenderProcessGoneDetail): Boolean { (w.parent as? android.view.ViewGroup)?.removeView(w); w.destroy(); return true }
         }
     }
+    /** Two fingers enlarge the message: the page around it, which scrolls, must not take the gesture away. */
+    @SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (e.pointerCount > 1) parent?.requestDisallowInterceptTouchEvent(true)
+        return super.onTouchEvent(e)
+    }
     fun mostra(html: String, css: String, impaginato: Boolean, col: Colori, /** Al buio, com'è: su foglio bianco. */ chiara: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = !chiara
         // Un messaggio semplice prende i colori dell'app; uno impaginato al buio lo scurisce il sistema (da Android 13) o resta su foglio bianco.

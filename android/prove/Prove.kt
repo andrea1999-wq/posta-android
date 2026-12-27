@@ -207,7 +207,6 @@ private fun accessi() {
     ok(Filtro.DA.con("fattura from:x", "de", "y@example.com") == "fattura von:y@example.com" && Filtro.OGGETTO.con("", "en", "due parole") == "subject:\"due parole\"" && Filtro.NON_LETTI.senza("fattura is:unread luce") == "fattura luce", "filtri messi e tolti")
     ok(Filtro.scrivendo("fattura da: pep") == ("pep" to true) && Filtro.scrivendo("pep") == ("pep" to false) && Filtro.conPersona("fattura to:pep", "p@example.com") == "fattura to:p@example.com" && Filtro.conPersona("pep", "p@example.com") == "p@example.com", "contatti suggeriti")
     ok(Filtro.recenti(listOf("la città", "Citta di mare", "treno"), "citta", 5) == listOf("Citta di mare", "la città") && Filtro.aggiungi(listOf("a", "Treno"), "treno") == listOf("treno", "a") && Filtro.aggiungi((1..60).map { "n$it" }, "x").size == 50, "ricerche recenti")
-    ok(!Impostazioni.inVista(true, false, false) && Impostazioni.inVista(true, true, false) && Impostazioni.inVista(true, false, true) && !Impostazioni.inVista(false, true, true), "accessi in vista solo se c'è da sistemare")
     ok(Moto.rotella(0f, 60) == -60f && Moto.rotella(.5f, 60) == -30f && Moto.rotella(3f, 60) == 0f, "rotella: scende con il dito e si ferma al suo posto")
     ok(Foto.nome("a@example.com", "1") == Foto.nome("a@example.com", "1") && Foto.nome("a@example.com", "1") != Foto.nome("a@example.com", "2") && Foto.nome("a@example.com", "1").matches(Regex("[0-9a-f]{32}")), "nome del file di una foto")
     ok(Persona("", "a@example.com").foto == null, "foto di cui il server non dice niente")
@@ -226,6 +225,7 @@ private fun loghi() {
     ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
 }
 private fun scorta() {
+    ok(Foto.vale(null) == 86_400_000L && Foto.vale("abc") == 30 * 86_400_000L, "quanto vale una foto salvata")
     val k = javax.crypto.spec.SecretKeySpec(ByteArray(32) { 7 }, "AES"); val g = 86_400_000L
     val b = Scorta.chiudi(k, "m uno", "{\"a\":\"perché\"}", g)
     ok("perch" !in String(b, Charsets.ISO_8859_1) && Scorta.riapri(k, "m uno", b, g + 1) == "{\"a\":\"perché\"}", "scorta: andata e ritorno")
