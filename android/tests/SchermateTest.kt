@@ -468,6 +468,32 @@ class SchermateTest {
         scritta(i, "Massimo"); assertEquals(1.3f, Dati.dimensione(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(prima * 1.3f, y.resources.configuration.fontScale, .01f)
         e.pause().resume(); aspetta("l'elenco già aperto si rifà") { e.get().resources.configuration.fontScale > prima }; Dati.di(c).edit().remove("dimensione").commit()
     }
+    /** The manager invites, the guest gets in from the first screen, then comes back in with a link and is finally removed. */
+    @Test fun zea_utenti() {
+        entra(); fun apri() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.UTENTI)).setup().get()
+        fun link(x: Activity) = viste(x.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }.first { "#invito=" in it }
+        val i = apri(); aspetta("utenti") { c(i, "anna · tu") }
+        tocca(i, "Invita qualcuno"); campi(i).last().setText("Bea"); tocca(i, "Crea l'invito"); aspetta("collegamento") { c(i, "Manda questo collegamento a chi vuoi invitare") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(i, "101-invito")
+        val url = link(i); tocca(i, "Fatto"); filo.idleFor(java.time.Duration.ofSeconds(1)); aspetta("in attesa") { c(i, "Inviti in attesa") && c(i, "Bea") }; foto(i, "101b-utenti")
+        val anna = Dati.accesso(c); Dati.accesso(c, null)
+        // A phone where Posta was just installed: the link is enough, server and code together.
+        Dati.di(c).edit().remove("indirizzo").commit(); val p = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); campi(p).first().setText(url); tocca(p, "Collega"); aspetta("impronta") { c(p, "Riconosci questo server?") }
+        tocca(p, "È il mio server, collega"); aspetta("collegato") { p.isFinishing }; Dati.di(c).edit().putBoolean("avvisi", false).commit()
+        val m = Robolectric.buildActivity(MainActivity::class.java, Shadows.shadowOf(p).nextStartedActivity).setup().get(); aspetta("invitata") { c(m, "Sei stato invitato: scegli come entrare.") }; foto(m, "102-invitata")
+        campi(m).let { it[0].setText("bea"); it[1].setText("una frase molto lunga"); it[2].setText("una frase molto lunga") }; tocca(m, "Crea utente"); aspetta("dentro") { Dati.accesso(c) != null }
+        assertEquals("bea", Api.ogg(c, "GET", "/api/me").getString("name")); Dati.accesso(c, anna); Posta.dimentica()
+        // Bea lost her password.
+        val j = apri(); aspetta("bea c'è") { trova(j, "Gestisci bea").isNotEmpty() }; tocca(j, "Gestisci bea"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(j, "103-gestisci"); tocca(j, "Ha perso la password")
+        campi(j).last().setText("una-password-lunga"); tocca(j, "Crea il collegamento"); aspetta("rientro") { c(j, "Manda questo collegamento a bea") }; val ritorno = link(j)
+        Dati.accesso(c, null); val n = Robolectric.buildActivity(MainActivity::class.java).setup().get(); aspetta("modi") { c(n, "Crea un utente") }; tocca(n, "Ho un invito"); foto(n, "104-incolla")
+        campi(n).single().setText("https://altro.example.com/" + ritorno.substring(ritorno.indexOf('#'))); tocca(n, "Continua"); assertTrue(c(n, "Questo invito è per un altro server: tocca «Cambia server» e incollalo lì."))
+        campi(n).single().setText(ritorno); tocca(n, "Continua"); aspetta("ciao") { c(n, "Ciao bea, scegli una password nuova.") }; foto(n, "105-rientro")
+        campi(n).forEach { it.setText("una frase tutta nuova") }; tocca(n, "Entra"); aspetta("rientrata") { Dati.accesso(c) != null }; assertEquals("bea", Api.ogg(c, "GET", "/api/me").getString("name"))
+        // Whoever doesn't manage the server doesn't even see the tab.
+        Posta.dimentica(); val b = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("bea") { Posta.io != null && c(b, "Assistenti") }; assertFalse(c(b, "Utenti"))
+        Dati.accesso(c, anna); Posta.dimentica(); val k = apri(); aspetta("elenco") { trova(k, "Gestisci bea").isNotEmpty() }; tocca(k, "Gestisci bea"); tocca(k, "Elimina utente"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(k, "106-elimina")
+        campi(k).last().setText("una-password-lunga"); trova(k, "Elimina utente").last().performClick(); aspetta("eliminata") { trova(k, "Gestisci bea").isEmpty() && c(k, "anna · tu") }
+    }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun ze_accessi() {
         entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }

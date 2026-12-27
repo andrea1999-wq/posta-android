@@ -61,10 +61,10 @@ class Impostazioni : Schermata() {
         val segno = "$conPassword $gestore ${mancano.size}"
         if (linguette.childCount > 0 && linguette.tag == segno) return
         linguette.tag = segno; linguette.removeAllViews()
-        val nomi = SCHEDE.filter { it != "assistenti" || conPassword }.filter { it != "accessi" || gestore }
+        val nomi = SCHEDE.filter { it != "assistenti" || conPassword }.filter { it != "accessi" && it != "utenti" || gestore }
         if (quale !in nomi) scheda = 0
-        val scritte = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "accessi" to tr("Accessi"))
-        val icone = mapOf("aspetto" to R.drawable.i_tavolozza, "posta" to R.drawable.i_non_letto, "notifiche" to R.drawable.i_campana, "sicurezza" to R.drawable.i_scudo, "assistenti" to R.drawable.i_assistente, "accessi" to R.drawable.i_chiave)
+        val scritte = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "utenti" to tr("Utenti"), "accessi" to tr("Accessi"))
+        val icone = mapOf("aspetto" to R.drawable.i_tavolozza, "posta" to R.drawable.i_non_letto, "notifiche" to R.drawable.i_campana, "sicurezza" to R.drawable.i_scudo, "assistenti" to R.drawable.i_assistente, "utenti" to R.drawable.i_utente, "accessi" to R.drawable.i_chiave)
         linguette.addView(v.schede(nomi.map { Triple(scritte.getValue(it), icone.getValue(it), it == "accessi" && mancano.isNotEmpty()) }, nomi.indexOf(quale), tr("Da configurare")) { vai(nomi[it]) })
     }
     private val quale get() = SCHEDE.getOrElse(scheda) { SCHEDE[0] }
@@ -91,7 +91,7 @@ class Impostazioni : Schermata() {
         if (Posta.io == null) { corpo.addView(v.gira()); if (scheda < 4) schede(); return }
         schede()
         if (mancano.isNotEmpty() && quale != "accessi") corpo.addView(v.nota(R.drawable.i_attento, if (mancano.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", DalSito.NOMI[mancano[0]]), v.bottone(tr("Configura"), false, alto = 38) { vai("accessi") }, colore = v.col.notifica, fondo = v.col.velata(v.col.notifica, .14f)))
-        when (quale) { "aspetto" -> aspetto(); "posta" -> posta(); "notifiche" -> notifiche(); "sicurezza" -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; "assistenti" -> Assistenti(this, corpo); else -> Accessi(this, corpo) }
+        when (quale) { "aspetto" -> aspetto(); "posta" -> posta(); "notifiche" -> notifiche(); "sicurezza" -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; "assistenti" -> Assistenti(this, corpo); "utenti" -> Utenti(this, corpo); else -> Accessi(this, corpo) }
     }
     private fun riquadro(vararg x: View) = v.scheda(*x).also(corpo::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -315,6 +315,8 @@ class Impostazioni : Schermata() {
             val m = Dati.di(this).edit().putString("indirizzo", base).putString("chiave", chiave)
             // Su un altro server l'accesso e i dati di prima non devono restare.
             if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Posta.dimentica() }
+            // An invitation link carries both the server and the code to get in.
+            if (Dati.accesso(this) == null || base != Dati.base(this)) m.putString("invito", Utenti.codice(indirizzo.text.toString()) ?: "")
             m.commit()
             startActivity(Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)); finish()
         }
@@ -324,13 +326,13 @@ class Impostazioni : Schermata() {
             else { val chiave = if (base == vistoPer) vistaChiave else null; collega.isEnabled = false; dice(""); nascondiTastiera(); fai({ Rete.prova(base, chiave) }) { finito(base, chiave, it) } }
         }
         indirizzo.quandoCambia { pulisci() }
-        riquadro(v.etichetta(tr("Indirizzo di Posta")), indirizzo, v.spiega(tr("È lo stesso indirizzo che apriresti nel browser.")), esito, certificato, collega.apply { layoutParams = posto(sopra = v.dp(12)) })
+        riquadro(v.etichetta(tr("Indirizzo di Posta")), indirizzo, v.spiega(tr("È lo stesso indirizzo che apriresti nel browser. Se ti hanno invitato, incolla qui il collegamento.")), esito, certificato, collega.apply { layoutParams = posto(sopra = v.dp(12)) })
         pulisci()
     }
 
     internal companion object {
-        private val SCHEDE = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "accessi")
-        const val ACCESSI = 5
+        private val SCHEDE = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "utenti", "accessi")
+        const val UTENTI = 5; const val ACCESSI = 6
         fun esci(s: Schermata) = s.chiedi(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.fai({ try { Api.testo(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Dati.accesso(s, null); Avvisi.sveglia(s); s.uscito() }
         }

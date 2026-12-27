@@ -34,6 +34,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 | [posta-webui](https://github.com/andrea1999-wq/posta-webui) | the interface, already included in the server |
 | [posta-windows](https://github.com/andrea1999-wq/posta-windows) | the app for Windows and Linux · [download](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | **posta-android** | the app for Android (this one) · [download](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+| [posta-ios](https://github.com/andrea1999-wq/posta-ios) | the version for iPhone and iPad: from Safari to the Home Screen · [how to install it](https://github.com/andrea1999-wq/posta-ios#install) |
 
 ## What it does
 
@@ -45,6 +46,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 | 📎 **Opens everything here** | PDFs, `.eml` and certified mail, electronic invoices, appointments |
 | 📅 **Calendar and subscriptions** | events to read and edit; newsletters to leave with one tap |
 | 🛡️ **Safe** | virus and fraud check, blocked tracking pixels, fingerprint or face lock |
+| 👥 **Shared server** | invite others with a link; everyone has their own mail |
 | 🎨 **Yours** | nine themes, size of the text and of the whole interface |
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between.
@@ -114,6 +116,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 | [posta-webui](https://github.com/andrea1999-wq/posta-webui) | l’interfaccia, già compresa nel server |
 | [posta-windows](https://github.com/andrea1999-wq/posta-windows) | l’app per Windows e Linux · [scarica](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | **posta-android** | l’app per Android (questo) · [scarica](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+| [posta-ios](https://github.com/andrea1999-wq/posta-ios) | la versione per iPhone e iPad: da Safari alla schermata Home · [come si installa](https://github.com/andrea1999-wq/posta-ios#installazione) |
 
 ## Che cosa fa
 
@@ -125,6 +128,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 | 📎 **Apre tutto da sé** | PDF, `.eml` e PEC, fatture elettroniche, appuntamenti |
 | 📅 **Calendario e iscrizioni** | eventi da leggere e modificare; newsletter da lasciare con un tocco |
 | 🛡️ **Sicura** | controllo di virus e truffe, pixel di tracciamento bloccati, blocco con impronta o volto |
+| 👥 **Server condiviso** | si invitano gli altri con un collegamento; ognuno ha la sua posta |
 | 🎨 **Come piace a te** | nove temi, dimensione del testo e di tutta l'interfaccia |
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal server, senza Google in mezzo.

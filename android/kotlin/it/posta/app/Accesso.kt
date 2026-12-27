@@ -19,25 +19,64 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
     private val v = s.v
     private val scheda = v.colonna(28).apply { background = v.tondo(v.col.velata(v.col.superficie, .91f), 36, v.col.contorno); elevation = v.dp(if (v.col.scuro) 0 else 10).toFloat() }
     private var modi = JSONObject(); private var nuovo = false
+    /** The invitation's code, once the server has recognised it, and the name of whoever is coming back (null: a new user). */
+    private var invito: String? = null; private var rientra: String? = null; private var incolla = false
 
     init {
         disegna()
         val fuori = v.colonna(0, scheda.apply { layoutParams = posto(minOf(v.dp(400), s.resources.displayMetrics.widthPixels - v.dp(40))) },
             v.bottone(s.tr("Cambia server"), nudo = true, principale = false) { s.startActivity(Intent(s, Impostazioni::class.java)) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }).apply { gravity = Gravity.CENTER; v.dp(20).let { setPadding(it, it, it, it) } }
         s.mostra(ScrollView(s).apply { background = Sfondo(v); isFillViewport = true; addView(fuori) })
-        s.fai({ Api.ogg(s, "GET", "/auth/methods") }, {}) { modi = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) nuovo = true; if (it.optBoolean("passkey") || it.optBoolean("registration")) disegna() }
+        s.fai({ Api.ogg(s, "GET", "/auth/methods") }, {}) { modi = it; /* Al primissimo avvio non c'è ancora nessuno: si apre subito la registrazione. */ if (it.optBoolean("registrationCode")) nuovo = true; if (invito == null && !incolla && (it.optBoolean("passkey") || it.optBoolean("registration"))) disegna() }
+        Dati.di(s).getString("invito", "")!!.takeIf { it.isNotEmpty() }?.let { c -> Dati.di(s).edit().remove("invito").commit(); riconosci(c) { incolla = true; disegna(it) } }
     }
-    private fun disegna() {
+    private fun riconosci(codice: String, no: (String) -> Unit) = s.fai({ Api.ogg(s, "POST", "/auth/invite", JSONObject().put("code", codice)) }, { no(Api.spiega(s, it)) }) { invito = codice; rientra = it.str("username"); incolla = false; disegna() }
+    /** Where the link received is pasted. */
+    private fun disegnaIncolla(giu: (View, Number) -> Unit, detto: String) {
+        giu(v.testo(s.tr("Incolla il collegamento che hai ricevuto da chi gestisce il server."), 15, colore = v.col.tenue).apply { gravity = Gravity.CENTER }, 6)
+        val campo = v.campo(s.tr("Collegamento"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { isSingleLine = true; contentDescription = s.tr("Collegamento") }
+        val errore = errore(detto); giu(campo, 22); giu(errore, 4)
+        giu(v.bottone(s.tr("Continua")) {
+            val t = campo.text.toString().trim(); val c = Utenti.codice(t); val base = if ('#' in t) Rete.indirizzo(t) else null
+            if (c == null) errore.text = s.tr("Questo non è un invito di Posta.")
+            else if (base != null && base != Dati.base(s)) errore.text = s.tr("Questo invito è per un altro server: tocca «Cambia server» e incollalo lì.")
+            else { errore.text = ""; s.nascondiTastiera(); riconosci(c) { errore.text = it } }
+        }, 8)
+        giu(v.bottone(s.tr("Indietro"), principale = false, nudo = true) { incolla = false; disegna() }, 6)
+    }
+    private fun errore(detto: String) = v.testo(detto, 14, colore = v.col.pericolo).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+    private fun disegnaInvito(giu: (View, Number) -> Unit, codice: String) {
+        giu(v.testo(rientra?.let { s.tr("Ciao {0}, scegli una password nuova.", it) } ?: s.tr("Sei stato invitato: scegli come entrare."), 15, colore = v.col.tenue).apply { gravity = Gravity.CENTER }, 6)
+        val segreto = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val nome = v.campo(s.tr("Nome utente"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, View.AUTOFILL_HINT_USERNAME); val parola = v.campo("Password", segreto); val ancora = v.campo(s.tr("Ripeti la password"), segreto)
+        if (rientra == null) giu(nome, 22)
+        giu(parola, if (rientra == null) 10 else 22); giu(ancora, 10); giu(v.testo(s.tr("Almeno {0} caratteri.", 8) + if (rientra == null) "" else " " + s.tr("Gli altri dispositivi, gli assistenti, le passkey e la verifica in due passaggi saranno scollegati."), 13, colore = v.col.tenue), 6)
+        val errore = errore(""); giu(errore, 4)
+        lateinit var ok: TextView
+        val prova = prova@{
+            if (parola.text.toString() != ancora.text.toString()) { errore.text = s.tr("Le due password non coincidono"); return@prova }
+            errore.text = ""; ok.isEnabled = false; s.nascondiTastiera()
+            s.fai({ Api.testo(s, "POST", "/auth/invite/accept", JSONObject().put("code", codice).put("username", nome.text.toString().trim()).put("password", parola.text.toString())) }, { ok.isEnabled = true; errore.text = Api.spiega(s, it) }) {
+                if (Dati.accesso(s) == null) { ok.isEnabled = true; errore.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Posta.dimentica(); dentro() }
+            }
+        }
+        ok = v.bottone(if (rientra == null) s.tr("Crea utente") else s.tr("Entra"), fai = prova)
+        ancora.imeOptions = EditorInfo.IME_ACTION_GO; ancora.setOnEditorActionListener { _, _, _ -> prova(); true }
+        giu(ok, 8); giu(v.bottone(s.tr("Annulla"), principale = false, nudo = true) { invito = null; rientra = null; disegna() }, 6)
+    }
+    private fun disegna(detto: String = "") {
         val testi = scheda.scritti(); scheda.removeAllViews()
         fun giu(x: View, n: Number = 10) = scheda.addView(x, posto(sopra = v.dp(n)))
         scheda.addView(ImageView(s).apply { setImageResource(R.mipmap.icona); clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(x: View, o: Outline) = o.setRoundRect(0, 0, x.width, x.height, v.dp(16).toFloat()) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, posto(v.dp(68), v.dp(68), sopra = v.dp(8)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         giu(v.testo("Posta", 28, true).apply { gravity = Gravity.CENTER }, 12)
+        invito?.let { disegnaInvito(::giu, it); return }
+        if (incolla) { disegnaIncolla(::giu, detto); return }
         giu(v.testo(if (nuovo) s.tr("Crea il tuo accesso.") else s.tr("La tua posta, sul tuo server."), 15, colore = v.col.tenue).apply { gravity = Gravity.CENTER }, 6)
         val segreto = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; val semplice = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         val nome = v.campo(s.tr("Nome utente"), semplice, View.AUTOFILL_HINT_USERNAME); val parola = v.campo("Password", segreto, View.AUTOFILL_HINT_PASSWORD); val ancora = v.campo(s.tr("Ripeti la password"), segreto)
         val conAvvio = nuovo && modi.optBoolean("registrationCode")
         val codice = v.campo(if (nuovo) s.tr("Codice di avvio") else s.tr("Codice di verifica o di recupero"), semplice).apply { visibility = if (conAvvio) View.VISIBLE else View.GONE }
-        val errore = v.testo("", 14, colore = v.col.pericolo).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        val errore = errore("")
         testi.getOrNull(0)?.let(nome::setText); testi.getOrNull(1)?.let(parola::setText)
         giu(nome, 22); giu(parola)
         if (nuovo) { giu(ancora); giu(v.testo(s.tr("Almeno {0} caratteri.", 8), 13, colore = v.col.tenue), 6) }
@@ -58,6 +97,7 @@ internal class Accesso(private val s: MainActivity, private val dentro: () -> Un
         giu(entra, 8)
         if (modi.optBoolean("passkey") && !nuovo) giu(v.bottone(s.tr("Entra con impronta, volto o PIN"), false, R.drawable.i_impronta) { DalBrowser.vai(s) })
         if (modi.optBoolean("registration") && !modi.optBoolean("registrationCode")) giu(v.bottone(if (nuovo) s.tr("Ho già un utente") else s.tr("Crea un utente"), principale = false, nudo = true) { nuovo = !nuovo; disegna() }, 6)
+        if (!conAvvio) giu(v.bottone(s.tr("Ho un invito"), principale = false, nudo = true) { incolla = true; disegna() }, 0)
     }
     private fun LinearLayout.scritti() = (0 until childCount).map { getChildAt(it) }.filterIsInstance<EditText>().map { it.text.toString() }
 
