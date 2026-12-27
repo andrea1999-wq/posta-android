@@ -167,7 +167,10 @@ class Lettura : Schermata() {
         val gia = if (remoto == null) Posta.letti[q] else null
         if (gia != null && dove != null) { riempi(q, dove, gia); return }
         (dove ?: corpo).run { removeAllViews(); addView(v.gira()) }
-        fai({ Api.ogg(this, "GET", "/api/message?" + q.chiesta + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", tempo = 75_000) }, { e ->
+        // Already opened once: from the phone, unless the list says something that can change by itself.
+        val r = riga?.filo?.find { it.rif == q }; val app = applicationContext; val da = Scorta.giro
+        val k = if (remoto == null && !pixel && r != null && r.torna == 0L && !r.sembraSpam && r.aperture == null && !r.bozza) Scorta.messaggio(q, Posta.preferenze) else null
+        fai({ k?.let { Scorta.leggi(app, it) } ?: Api.ogg(this, "GET", "/api/message?" + q.chiesta + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", tempo = 75_000).also { d -> if (k != null && Scorta.tenibile(d)) FILI.execute { Scorta.scrivi(app, k, d, da) } } }, { e ->
             (dove ?: corpo).run {
                 removeAllViews()
                 addView(v.colonna(if (dove == null) 18 else 0, v.testo(if (e is Api.Errore && e.scaduto) tr("Il messaggio non è più qui.") else Api.spiega(this@Lettura, e), 15, colore = v.col.testo2), v.bottone(tr("Riprova"), false) { carica(q, dove, remoto, pixel) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }))
@@ -177,7 +180,7 @@ class Lettura : Schermata() {
             if (dove != null) riempi(q, dove, d) else { val m = Messaggio(d); riga = Riga(m, listOf(m), listOf(m)); disegna(); segnaLetto() }
         }
     }
-    private fun rileggi(q: Rif, dove: LinearLayout) { Posta.letti.clear(); carica(q, dove, null) }
+    private fun rileggi(q: Rif, dove: LinearLayout) { Posta.scorda(this); carica(q, dove, null) }
 
     private fun riempi(q: Rif, dove: LinearLayout, d: JSONObject) {
         dove.removeAllViews()

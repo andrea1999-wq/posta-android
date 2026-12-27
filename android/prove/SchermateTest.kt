@@ -328,6 +328,13 @@ class SchermateTest {
         e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > prima); Dati.di(c).edit().remove("dimensione").commit()
     }
     /** The server's manager turns on Google and Microsoft from here. */
+    @Test fun zd_scorta() {
+        fun controlla(b: Boolean, s: String) { if (!b) throw AssertionError(s) }
+        fun j(s: String) = org.json.JSONObject(s)
+        controlla(Scorta.tenibile(j("{\"html\":\"x\"}")) && Scorta.tenibile(j("{\"remoteContentBlocked\":2,\"remoteContentLoaded\":true}")), "scorta: si tiene")
+        for (s in listOf("{\"reads\":{}}", "{\"snoozedUntil\":\"2026-01-01T00:00:00Z\"}", "{\"draft\":true}", "{\"spam\":[\"x\"]}", "{\"remoteContentBlocked\":1}")) controlla(!Scorta.tenibile(j(s)), "scorta: non si tiene $s")
+        controlla(Scorta.intera(j("{\"errors\":[],\"pending\":[]}")) && !Scorta.intera(j("{\"stale\":true}")) && !Scorta.intera(j("{\"pending\":[\"a\"]}")) && !Scorta.intera(j("{\"errors\":[{}]}")), "scorta: elenchi interi")
+    }
     @Test fun ze_accessi() {
         entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
         tocca(i, "Configura"); aspetta("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")

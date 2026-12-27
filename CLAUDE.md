@@ -49,6 +49,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - La rotella in alto (`giro`, `mostraGiro` in `MainActivity.kt`) scende da sotto la testata con il dito e quando si aggiorna, poi risale; quella in fondo (`altre`) sta fra le righe, senza sfondo, finché ci sono mail più vecchie.
 - La ricerca chiede `fast=1`: finché il server dice `pending` si chiede subito la pagina dopo, e i risultati si rimettono in ordine di data.
 - Schermata di ricerca (`Ricerca.kt`): recenti da `/api/searches` (sul server, uguali ovunque), scrivendo anche i contatti, sempre sotto. I filtri (`Filtri.kt`) hanno le stesse parole di `query.rs` e `filters.ts`: si cambiano insieme, nelle tre lingue.
+- Mail su disco (`Scorta.kt`): messaggi aperti e prima pagina degli elenchi e delle ricerche, cifrati in `cacheDir/scorta` (80 MB, 7 giorni), per non richiederli al server. Fuori ciò che cambia da solo (`tenibile`). Chi cambia il modo in cui si vedono i messaggi chiama `Posta.scorda`, non `letti.clear()`; uscendo si svuota.
 - Foto dei mittenti (`Foto` in `Vista.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
 - In Impostazioni la scheda Accessi c'è solo se qualcosa va sistemato (`guardaAccessi`): accesso non configurato, calendario o Drive mancante.
 - Tasti negli avvisi (`nota`): sempre affiancati (`Affiancati`), anche con l'interfaccia al 130%.

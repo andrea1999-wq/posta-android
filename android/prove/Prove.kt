@@ -225,8 +225,17 @@ private fun loghi() {
     // Outlook resta fra le prime scelte anche se il server non lo ha ancora acceso.
     ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
 }
+private fun scorta() {
+    val k = javax.crypto.spec.SecretKeySpec(ByteArray(32) { 7 }, "AES"); val g = 86_400_000L
+    val b = Scorta.chiudi(k, "m uno", "{\"a\":\"perché\"}", g)
+    ok("perch" !in String(b, Charsets.ISO_8859_1) && Scorta.riapri(k, "m uno", b, g + 1) == "{\"a\":\"perché\"}", "scorta: andata e ritorno")
+    ok(Scorta.riapri(k, "m due", b, g + 1) == null && Scorta.riapri(k, "m uno", b, 9 * g) == null && Scorta.riapri(k, "m uno", b.copyOf(20), g) == null && Scorta.riapri(k, "m uno", ByteArray(3), g) == null, "scorta: di altri, vecchia o rotta")
+    ok(Scorta.nome(k, "a").length == 32 && Scorta.nome(k, "a") != Scorta.nome(k, "b"), "scorta: nomi")
+    ok(Scorta.via(listOf(Triple("a", 40L, 3L), Triple("b", 40L, 1L), Triple("c", 40L, 2L)), 100) == listOf("b") && Scorta.via(listOf(Triple("a", 40L, 1L)), 100).isEmpty(), "scorta: escono le meno usate")
+    ok(Scorta.elenco(Dove(cerca = " Ciao")) == Scorta.elenco(Dove(cerca = "ciao")) && Scorta.elenco(Dove()) != Scorta.elenco(Dove(nonLetti = true)), "scorta: elenchi diversi")
+}
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario(); temi(); scelte(); inviatiEPixel(); loghi(); accessi()
+    rete(a.drop(1)); pacchetto(); conversazioni(); testi(a[0]); calendario(); temi(); scelte(); inviatiEPixel(); loghi(); accessi(); scorta()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
     val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")

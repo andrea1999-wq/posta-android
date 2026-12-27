@@ -118,7 +118,7 @@ internal data class Dove(val casella: String? = null, val cartella: String = "IN
     }
 }
 
-/** La posta tenuta in memoria finché vive l'app: mai su disco. */
+/** La posta tenuta in memoria finché vive l'app; su disco c'è solo ciò che tiene `Scorta`, cifrato. */
 internal object Posta {
     var io: JSONObject? = null
     var caselle: List<Casella> = emptyList()
@@ -163,6 +163,8 @@ internal object Posta {
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
     /** Latest searches, newest first: the server keeps them, the same for every device. */
     var ricerche: List<String> = emptyList()
-    fun dimentica(c: android.content.Context) { io = null; ricerche = emptyList(); Foto.dimentica(c.applicationContext); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
+    /** Something changed how messages look: the ones kept are old. */
+    fun scorda(c: android.content.Context) { letti.clear(); Scorta.svuota(c) }
+    fun dimentica(c: android.content.Context) { io = null; Scorta.svuota(c); ricerche = emptyList(); Foto.dimentica(c.applicationContext); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }

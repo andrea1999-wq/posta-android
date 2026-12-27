@@ -84,7 +84,7 @@ internal object Azioni {
     fun icona(uso: String?) = when (uso) { "inbox" -> R.drawable.i_arrivo; "sent" -> R.drawable.i_invia; "drafts" -> R.drawable.i_bozze; "archive" -> R.drawable.i_archivia; "all" -> R.drawable.i_tutte; "junk" -> R.drawable.i_spam; "trash" -> R.drawable.i_elimina; "flagged" -> R.drawable.i_stella; "snoozed" -> R.drawable.i_sveglia; else -> R.drawable.i_cartella }
     /** Il gruppo della posta smart in cui va un mittente. */
     fun scegliGruppo(s: Schermata, chi: Persona, ora: String?) {
-        fun metti(k: String?) = s.fai({ Api.testo(s, "POST", "/api/categories", JSONObject().put("address", chi.indirizzo).put("category", k ?: JSONObject.NULL)) }) { giro++; Schermata.novita(); s.avviso(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
+        fun metti(k: String?) = s.fai({ Api.testo(s, "POST", "/api/categories", JSONObject().put("address", chi.indirizzo).put("category", k ?: JSONObject.NULL)) }) { giro++; Posta.scorda(s); Schermata.novita(); s.avviso(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
         val c = s.v.col
         s.scegli(s.tr("Metti {0} in", chi.vista), listOf(Schermata.Voce(s.tr("Persone"), R.drawable.i_persone, ora == "person", tinta = c.persona) { metti("person") }, Schermata.Voce(s.tr("Notifiche"), R.drawable.i_campana, ora == "notification", tinta = c.notifica) { metti("notification") },
             Schermata.Voce(s.tr("Newsletter"), R.drawable.i_giornale, ora == "newsletter", tinta = c.giornale) { metti("newsletter") }, Schermata.Voce(s.tr("Decidi da solo"), R.drawable.i_gruppo) { metti(null) }))

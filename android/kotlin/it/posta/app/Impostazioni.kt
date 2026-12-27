@@ -201,7 +201,7 @@ class Impostazioni : Schermata() {
     // ---- posta ----------------------------------------------------------------------------------------
 
     private fun posta() {
-        val p = Posta.preferenze; val rileggi = { Posta.letti.clear() }
+        val p = Posta.preferenze; val rileggi = { Posta.scorda(this) }
         riquadro(*si(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
         val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
@@ -221,7 +221,7 @@ class Impostazioni : Schermata() {
     }
     /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
     private fun spam(): View {
-        val c = v.scheda(*si(tr("Avvisami se un messaggio sembra spam"), "spamFilter", tr("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu. Tutto avviene sul tuo server, che non conserva le parole ma solo impronte illeggibili.")) { Posta.letti.clear(); disegna() })
+        val c = v.scheda(*si(tr("Avvisami se un messaggio sembra spam"), "spamFilter", tr("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu. Tutto avviene sul tuo server, che non conserva le parole ma solo impronte illeggibili.")) { Posta.scorda(this); disegna() })
         if (!Posta.preferenze.optBoolean("spamFilter")) return c
         val quanti = v.spiega(""); lateinit var impara: TextView; lateinit var scorda: TextView
         fun mostra(j: JSONObject) {
@@ -232,7 +232,7 @@ class Impostazioni : Schermata() {
         fun chiama(come: String, via: String) {
             impara.isEnabled = false; scorda.isEnabled = false; impara.text = tr("Un momento…")
             fun pronto() { impara.isEnabled = true; scorda.isEnabled = true; impara.text = tr("Impara dalla posta che ho già") }
-            fai({ Api.ogg(this, come, via, tempo = 120_000) }, { e -> pronto(); sbaglio(e) }) { j -> pronto(); mostra(j); Posta.letti.clear() }
+            fai({ Api.ogg(this, come, via, tempo = 120_000) }, { e -> pronto(); sbaglio(e) }) { j -> pronto(); mostra(j); Posta.scorda(this) }
         }
         impara = v.bottone(tr("Impara dalla posta che ho già"), false, alto = 42) { chiama("POST", "/api/spam/learn") }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
         scorda = v.bottone(tr("Dimentica tutto"), false, nudo = true, alto = 42) { chiedi(tr("Dimentica tutto"), tr("Dimenticare tutto quello che il filtro ha imparato?"), tr("Dimentica tutto"), true) { chiama("DELETE", "/api/spam") } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(4)); visibility = View.GONE }
@@ -269,7 +269,7 @@ class Impostazioni : Schermata() {
         fun mostra(l: List<String>) {
             c.removeAllViews(); c.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
             c.addView(v.etichetta(tr("Possono sapere quando apri i loro messaggi")))
-            c.addView(v.lista(l.map { n -> v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).stringhe() }) { Posta.letti.clear(); mostra(it) } }) }))
+            c.addView(v.lista(l.map { n -> v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).stringhe() }) { Posta.scorda(this); mostra(it) } }) }))
         }
         // Un server non ancora aggiornato non ha l'elenco.
         fai({ org.json.JSONArray(Api.testo(this, "GET", "/api/pixel-allowed")).stringhe() }, {}) { mostra(it) }
@@ -282,10 +282,10 @@ class Impostazioni : Schermata() {
         fun mostra(l: List<JSONObject>) {
             elenco.removeAllViews()
             if (l.isEmpty()) elenco.addView(v.spiega(tr("Nessuno: le immagini restano bloccate finché non le chiedi tu.")).apply { layoutParams = posto(sotto = v.dp(10)) })
-            else elenco.addView(v.lista(l.map { d -> val n = d.optString("display"); v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).oggetti() }) { Posta.letti.clear(); mostra(it) } }) }))
+            else elenco.addView(v.lista(l.map { d -> val n = d.optString("display"); v.fila(v.testo(n, 15.5, righe = 1).apply { layoutParams = posto(0, peso = 1f) }, v.icona(R.drawable.i_chiudi, tr("Togli {0}", n), dentro = 17) { fai({ org.json.JSONArray(Api.testo(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).oggetti() }) { Posta.scorda(this); mostra(it) } }) }))
         }
         c.addView(elenco)
-        c.addView(v.fila(campo.apply { layoutParams = posto(0, peso = 1f) }, v.bottone(tr("Aggiungi"), false) { val d = campo.text.toString().trim(); if (d.isNotEmpty()) { nascondiTastiera(); fai({ org.json.JSONArray(Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).oggetti() }) { Posta.letti.clear(); campo.setText(""); mostra(it) } } }.apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }))
+        c.addView(v.fila(campo.apply { layoutParams = posto(0, peso = 1f) }, v.bottone(tr("Aggiungi"), false) { val d = campo.text.toString().trim(); if (d.isNotEmpty()) { nascondiTastiera(); fai({ org.json.JSONArray(Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).oggetti() }) { Posta.scorda(this); campo.setText(""); mostra(it) } } }.apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } }))
         c.addView(v.spiega(tr("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC).")))
         fai({ Api.lista(this, "/api/image-domains") }, { elenco.removeAllViews(); elenco.addView(v.testo(Api.spiega(this, it), 14, colore = v.col.pericolo)) }) { mostra(it) }
         return c

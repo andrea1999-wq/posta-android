@@ -415,7 +415,7 @@ class MainActivity : Schermata() {
         chiudiPoi()
     }
 
-    private fun chiesta(d: Dove, cursore: String?, svelta: Boolean, fresco: Boolean): JSONObject {
+    private fun chiesta(d: Dove, cursore: String?, svelta: Boolean, fresco: Boolean, /** Something is already on screen: better all the results together than fewer than before. */ insieme: Boolean = false): JSONObject {
         val p = ArrayList<String>()
         if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) } else if (d.insieme) p += "folder=" + Api.q(d.cartella)
         if (cursore != null) p += "cursor=" + Api.q(cursore)
@@ -423,7 +423,7 @@ class MainActivity : Schermata() {
         if (d.nonLetti) p += "unread=1"
         if (svelta) p += "quick=1"
         // Searching, the slower mailboxes don't hold up the others: they come with the next pages.
-        if (d.cerca.isNotEmpty()) p += "fast=1"
+        if (d.cerca.isNotEmpty() && !insieme) p += "fast=1"
         if (fresco) p += "fresh=1"
         return Api.ogg(this, "GET", "/api/messages?" + p.joinToString("&"), tempo = 60_000)
     }
@@ -436,7 +436,12 @@ class MainActivity : Schermata() {
         // A refresh nobody asked for shows only if it takes a while.
         if (Posta.messaggi.isEmpty() || fresco) mostraGiro(true) else FILO.postDelayed(giroTardi, 700)
         fun fine() { if (d != Posta.dove) return; caricando = false; aggiorna = false; disegna(); if (rileggere) { rileggere = false; leggi(false) } else mostraGiro(false) }
-        fai({ val j = chiesta(d, null, svelta, fresco); Triple(j, messaggi(j, "messages"), messaggi(j, "related")) }, { e -> fine(); if (d == Posta.dove) { if (Posta.messaggi.isEmpty()) { vuotoTesto.text = Api.spiega(this, e); vuoto.visibility = View.VISIBLE } else sbaglio(e) } }) { (j, nuovi, altri) ->
+        val app = applicationContext; val da = Scorta.giro; val piena = Posta.messaggi.isNotEmpty()
+        fai({
+            // The list as it was last time, from the phone; the real one is asked for right after.
+            val pronto = if (svelta) Scorta.leggi(app, Scorta.elenco(d))?.put("stale", true) else null
+            val j = pronto ?: chiesta(d, null, svelta, fresco, piena).also { if (Scorta.intera(it)) FILI.execute { Scorta.scrivi(app, Scorta.elenco(d), it, da) } }
+            Triple(j, messaggi(j, "messages"), messaggi(j, "related")) }, { e -> fine(); if (d == Posta.dove) { if (Posta.messaggi.isEmpty()) { vuotoTesto.text = Api.spiega(this, e); vuoto.visibility = View.VISIBLE } else sbaglio(e) } }) { (j, nuovi, altri) ->
             if (d != Posta.dove) return@fai
             // Un'azione partita nel frattempo rende vecchia questa risposta.
             if (Posta.arrivata && (g != Azioni.giro || Azioni.inCorso > 0)) { rileggere = Azioni.inCorso == 0; fine(); return@fai }
