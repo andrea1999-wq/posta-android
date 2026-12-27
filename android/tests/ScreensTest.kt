@@ -317,10 +317,10 @@ class ScreensTest {
     }
     /** Reading everything asks twice, and only the second yes does it. */
     @Test fun zb_everything_read() {
-        enter(); val x = list().get()
+        enter(); val before = list().get()
         // The button is there only with something to read, and the tests before this one may have read everything.
-        Mail.messages.first().let { m -> Actions.read(x, Row(m, listOf(m), listOf(m)), false) }; waitFor("da leggere") { Actions.inRunning == 0 && Mail.messages.any { !it.read } }; x.repaint()
-        touch(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); written(x, "Segna letti"); waitFor("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
+        Mail.messages.first().let { m -> Actions.read(before, Row(m, listOf(m), listOf(m)), false) }; waitFor("da leggere") { Actions.inRunning == 0 && Mail.messages.any { !it.read } }
+        val x = list().get(); waitFor("tasto") { c(x, "Segna tutto come letto") }; touch(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); written(x, "Segna letti"); waitFor("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
         written(x, "Annulla"); thread.idle(); assertFalse(c(x, "Confermi di nuovo?")); assertTrue(Mail.messages.any { !it.read })
         // Il titolo apre i modi di vedere l'elenco.
         touch(x, "Posta in arrivo"); waitFor("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
