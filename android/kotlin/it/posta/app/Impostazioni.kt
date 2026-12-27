@@ -167,19 +167,26 @@ class Impostazioni : Schermata() {
 
     /** Holding "Check for updates": another repo, and the token if it is private. */
     private fun daDove() {
-        val f = Foglio(this, tr("Da dove si aggiorna")); val nostra = Pacchetto.repo(Canale.BASE) ?: ""
+        val f = Foglio(this, tr("Da dove si aggiorna"))
         val semplice = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        val repo = v.campo(nostra.ifEmpty { "utente/repo" }, semplice or android.text.InputType.TYPE_TEXT_VARIATION_URI).apply { setText(Dati.daDove(this@Impostazioni) ?: ""); isSingleLine = true; contentDescription = tr("Repo su GitHub") }
+        val repo = v.campo("", semplice or android.text.InputType.TYPE_TEXT_VARIATION_URI).apply { setText(Aggiorna.dove(this@Impostazioni)); isSingleLine = true; contentDescription = tr("Repo su GitHub") }
         val gettone = v.campo(tr("Solo se la repo è privata"), semplice or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD).apply { setText(Dati.gettoneGitHub(this@Impostazioni) ?: ""); isSingleLine = true; contentDescription = tr("Token di GitHub") }
-        f.corpo.addView(v.scheda(v.etichetta(tr("Repo su GitHub")), repo, v.spiega(tr("Il suo indirizzo, o solo utente/repo. Vuoto: {0}.", nostra.ifEmpty { "—" })).apply { layoutParams = posto(sopra = v.dp(8), sotto = v.dp(16)) },
-            v.etichetta(tr("Token di GitHub")), gettone, v.spiega(tr("Creane uno che legge soltanto quella repo (Contents: Read-only). Resta su questo telefono e va solo a GitHub.")).apply { layoutParams = posto(sopra = v.dp(8)) }))
+        f.corpo.addView(v.scheda(v.etichetta(tr("Repo su GitHub")), repo, v.etichetta(tr("Token di GitHub")).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = v.dp(16) }, gettone, v.spiega(tr("Creane uno che legge soltanto quella repo (Contents: Read-only). Resta su questo telefono e va solo a GitHub.")).apply { layoutParams = posto(sopra = v.dp(8)) }))
         f.corpo.addView(v.spiega(tr("Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.")).apply { layoutParams = posto(sopra = v.dp(12)) })
-        f.pulsanti(v.bottone(tr("Annulla"), false) { f.chiudi() }, v.bottone(tr("Salva")) {
+        val esito = v.testo("", 14.5, true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE; layoutParams = posto(sopra = v.dp(12)) }; f.corpo.addView(esito)
+        fun dico(t: String) { esito.text = t; esito.visibility = View.VISIBLE }
+        /** What is typed, if it makes sense: the repo (null: ours) and the token. */
+        fun scritto(): Pair<String?, String?>? {
             val t = repo.text.toString().trim(); val r = Pacchetto.repo(t); val g = gettone.text.toString().trim()
-            if (t.isNotEmpty() && r == null) { f.errore(tr("Scrivi l'indirizzo di una repo di GitHub, per esempio utente/repo.")); return@bottone }
-            if (!g.matches(Regex("[A-Za-z0-9_]*"))) { f.errore(tr("Questo non sembra un token di GitHub.")); return@bottone }
-            nascondiTastiera(); Dati.daDove(this, r.takeIf { it != nostra }, g.ifEmpty { null }); f.chiudi(); avviso(tr("Salvato. Tocca “Cerca aggiornamenti” per provare."))
-        }); f.apri()
+            if (t.isNotEmpty() && r == null) { dico(tr("Questa non è una repo di GitHub.")); return null }
+            if (!g.matches(Regex("[A-Za-z0-9_]*"))) { dico(tr("Questo non sembra un token di GitHub.")); return null }
+            nascondiTastiera(); return r.takeIf { it != Pacchetto.repo(Canale.BASE) } to g.ifEmpty { null }
+        }
+        // Only the answer to the last try is shown.
+        var giro = 0
+        f.pulsanti(v.bottone(tr("Prova"), false) { scritto()?.let { (r, g) -> val n = ++giro; dico(tr("Provo…")); Aggiorna.assaggia(this, r, g) { t -> runOnUiThread { if (n == giro) dico(t) } } } },
+            v.bottone(tr("Salva")) { scritto()?.let { (r, g) -> Dati.daDove(this, r, g); f.chiudi(); avviso(tr("Salvato")) } })
+        f.apri()
     }
 
     // ---- posta ----------------------------------------------------------------------------------------

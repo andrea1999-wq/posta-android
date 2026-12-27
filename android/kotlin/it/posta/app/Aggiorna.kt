@@ -93,8 +93,7 @@ class Aggiorna : BroadcastReceiver() {
             throw IOException("troppi rinvii")
         }
         /** Opens a file of the latest release by name. A private repo answers only through the API. */
-        private fun ultimi(c: Context): (String, String?) -> HttpsURLConnection {
-            val repo = dove(c); val g = Dati.gettoneGitHub(c)
+        private fun ultimi(c: Context, repo: String = dove(c), g: String? = Dati.gettoneGitHub(c)): (String, String?) -> HttpsURLConnection {
             if (g == null) return { nome, versione -> chiedi("https://github.com/$repo/releases/" + (if (versione == null) "latest/download/" else "download/v$versione/") + nome) }
             val h = chiedi("https://api.github.com/repos/$repo/releases/latest", g, "application/vnd.github+json"); val o = ByteArrayOutputStream()
             try { h.inputStream.use { copia(it, o, 2L shl 20) } } finally { h.disconnect() }
@@ -106,15 +105,26 @@ class Aggiorna : BroadcastReceiver() {
             val b = ByteArray(65536); var tot = 0L
             while (true) { val n = i.read(b); if (n <= 0) return; tot += n; if (tot > max) throw IOException("più grande del previsto"); o.write(b, 0, n) }
         }
+        /** Tries a repo and a token before they are saved: reads and checks the notice, installs nothing. */
+        fun assaggia(c: Context, repo: String?, gettone: String?, esito: (String) -> Unit) {
+            if (Canale.FIRMA.isEmpty()) { esito(Testi.di(c, "Questa versione non si aggiorna da sola.")); return }
+            val a = c.applicationContext
+            Thread({
+                esito(try { Testi.di(a, "Funziona: l'ultima versione è la {0}.", annuncio(ultimi(a, repo ?: Pacchetto.repo(Canale.BASE) ?: "", gettone)).versione) }
+                catch (e: Assente) { Testi.di(a, if (e.stato == 401) "GitHub non accetta il token: è scaduto o sbagliato." else if (gettone == null) "Non trovo aggiornamenti qui. Se la repo è privata serve il token." else "Non trovo aggiornamenti qui: controlla la repo e che il token possa leggerla.") }
+                catch (e: SecurityException) { Testi.di(a, "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.") }
+                catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Testi.di(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") })
+            }, "aggiornamenti").start()
+        }
         /** The version announced by the latest release, if newer than this one. */
-        private fun trova(c: Context, apri: (String, String?) -> HttpsURLConnection): Pacchetto? {
+        private fun trova(c: Context, apri: (String, String?) -> HttpsURLConnection): Pacchetto? = annuncio(apri).takeIf { it.buono(Dati.versione(c)) }
+        private fun annuncio(apri: (String, String?) -> HttpsURLConnection): Pacchetto {
             val h = apri("ultima.txt", null)
             val o = ByteArrayOutputStream()
             try { h.inputStream.use { copia(it, o, 65536) } } finally { h.disconnect() }
             val a = JSONObject(Pacchetto.verificato(o.toByteArray(), Canale.FIRMA) ?: throw SecurityException("la firma dell'aggiornamento non è valida"))
             val x = a.optJSONObject("android")
-            val p = Pacchetto(a.optString("versione"), x?.optString("file"), x?.optString("sha256"), x?.optLong("misura") ?: 0)
-            return p.takeIf { it.buono(Dati.versione(c)) }
+            return Pacchetto(a.optString("versione"), x?.optString("file"), x?.optString("sha256"), x?.optLong("misura") ?: 0)
         }
         private fun prova(c: Context): String {
             val apri = ultimi(c); val p = trova(c, apri)
