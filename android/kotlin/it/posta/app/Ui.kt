@@ -351,7 +351,8 @@ internal class Avatar(private val v: Ui, private val measured: Number = 44) : Vi
         val r = width / 2f; val b = foto
         p.shader = null
         if (chosenOne) { p.color = v.col.full; k.drawCircle(r, r, r, p); val d = v.c.getDrawable(R.drawable.i_done)!!.mutate(); d.setTint(Color.WHITE); val m = (width * .28f).toInt(); d.setBounds(m, m, width - m, width - m); d.draw(k); return }
-        if (b != null) { p.color = Color.WHITE; p.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { val z = width.toFloat() / minOf(b.width, b.height); setScale(z, z); postTranslate((width - b.width * z) / 2, (width - b.height * z) / 2) }) }; k.drawCircle(r, r, r, p); return }
+        // White behind: a transparent logo would vanish on a dark sheet.
+        if (b != null) { p.color = Color.WHITE; k.drawCircle(r, r, r, p); p.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { val z = width.toFloat() / minOf(b.width, b.height); setScale(z, z); postTranslate((width - b.width * z) / 2, (width - b.height * z) / 2) }) }; k.drawCircle(r, r, r, p); return }
         p.color = hue; k.drawCircle(r, r, r, p)
         p.color = Color.WHITE; p.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0x47FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP); k.drawCircle(r, r, r, p)
         k.drawText(letters, r, r - (t.ascent() + t.descent()) / 2, t)

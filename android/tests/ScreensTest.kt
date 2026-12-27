@@ -107,6 +107,7 @@ class ScreensTest {
         fun data() = Shadows.shadowOf(views(y.window.decorView).last { it is WebView } as WebView).lastLoadDataWithBaseURL.data
         assertFalse("color-scheme:dark" in data() || "#1a1b1f" in data()); touch(y, "Messaggio su sfondo scuro"); assertTrue(c(y, "Messaggio su sfondo bianco")); assertTrue("scuro", "background:#1a1b1f" in data())
         touch(y, "Messaggio su sfondo bianco"); assertFalse("chiaro", "background:#1a1b1f" in data())
+        assertTrue("colonne strette", "th,td{overflow-wrap:break-word}" in data())
         // Names open the addresses, sender's and recipients', and close them again.
         fun whole() = views(y.window.decorView).any { it is TextView && it.isSeen() && Regex("<[^<> ]+@[^<> ]+>").containsMatchIn(it.text) }
         for (label in listOf("a io", lookFor(y, "a io").last().let { ((it.parent as ViewGroup).getChildAt(0) as TextView).text.toString() })) {
@@ -390,6 +391,10 @@ class ScreensTest {
             if (themeOf == "light") { touch(x, "Tutti gli inviati"); waitFor("inviati") { Mail.place.folder == Where.SENT && Mail.place.singleOne && Mail.messages.any { it.mailRef.folder == "Sent" } && still(x) }; assertTrue(Mail.messages.all { it.mailRef.folder == "Sent" }); foto(x, "92-inviati") }
             val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$themeOf"); whole(i, "AMOLED")
         }
+        // The open message says which mailbox it is in, and its details give the whole date too.
+        val y = openUp(list().get(), "Cena di sabato"); fun seen(t: String) = views(y.window.decorView).any { it is TextView && it.isSeen() && t in it.text }
+        assertTrue("casella", seen("●  ")); assertFalse(seen("Casella\t")); foto(y, "94-casella")
+        written(y, "a io"); assertTrue("dettagli", seen("Casella\t") && seen("Data\t")); assertFalse("una volta sola", seen("●  ")); foto(y, "95-dettagli")
         preference("theme", "system")
     }
     @Test fun p_first_startup() {

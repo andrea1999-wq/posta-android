@@ -50,8 +50,8 @@ internal object Addresses {
         return listOf(tr("Da") to l(from), tr("A") to l(a).ifEmpty { listOf(tr("(nascosti)")) }, "Cc" to l(cc), tr("Ccn") to l(ccn)).filter { it.second.isNotEmpty() }
     }
     /** One address per line, with the name of the row on the left. */
-    fun drawn(v: Ui, rows: List<Pair<String, List<String>>>): CharSequence = SpannableStringBuilder().apply {
-        val wide = v.dp(42)
+    fun drawn(v: Ui, rows: List<Pair<String, List<String>>>, side: Int = 42): CharSequence = SpannableStringBuilder().apply {
+        val wide = v.dp(side)
         for ((label, l) in rows) l.forEachIndexed { i, x ->
             if (isNotEmpty()) append("\n")
             val from = length

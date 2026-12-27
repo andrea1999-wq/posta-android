@@ -96,12 +96,14 @@ class Reading : Screen() {
     private fun tab(m: Message): View {
         val r = mailRow!!; val only = r.thread.size == 1; val who = m.from.firstOrNull(); val label = who?.viewOf ?: tr("(mittente sconosciuto)")
         val inner = v.stack(0).apply { clipToPadding = false; setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
-        val outcome = v.stack(0); val details = v.caption("", 14, hue = v.col.text2).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
+        val outcome = v.stack(0); val details = v.caption("", 14, hue = v.col.text2).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.25f); visibility = View.GONE; background = v.rounded(v.col.veil, 16); setPadding(v.dp(15), v.dp(11), v.dp(15), v.dp(12)); layoutParams = spot(side = v.dp(17), below = v.dp(12)) }
         val short = v.caption(m.preview, 14, hue = v.col.muted, rows = 1)
         val below = v.caption(tr("a {0}", m.a.joinToString(", ") { if (Mail.own(it.address)) tr("io") else it.viewOf }.ifEmpty { tr("(nascosti)") }), 13.5, hue = v.col.muted, rows = 1).apply { layoutParams = LinearLayout.LayoutParams(-2, -2); compoundDrawablePadding = v.dp(4); gravity = android.view.Gravity.CENTER_VERTICAL }
         /** The arrow says that behind the names there are the addresses. */
         fun arrow(up: Boolean) = below.setCompoundDrawablesRelative(null, null, (if (up) android.graphics.drawable.RotateDrawable().apply { drawable = getDrawable(R.drawable.i_down)!!.mutate(); fromDegrees = 180f; toDegrees = 180f; level = 1 } else getDrawable(R.drawable.i_down)!!.mutate()).apply { setTint(v.col.muted); setBounds(0, 0, v.dp(15), v.dp(15)) }, null)
         arrow(false)
+        /** With several mailboxes, the one it is in; under the names, where it has the whole width. */
+        val inside = Mail.mailboxes.takeIf { it.size > 1 }?.find { it.id == m.mailRef.mailbox }?.let { c -> v.caption(dotted(c), 13, hue = v.col.muted, rows = 1).apply { setPadding(v.dp(73), 0, v.dp(17), v.dp(12)); layoutParams = spot(above = -v.dp(8)) } }
         val lightMode = v.caption(label, 16.5, true, rows = 1)
         val shield = v.glyph(R.drawable.i_shield_empty, tr("Controlla se ci sono virus o truffe"), v.col.text2, v.col.veil, 40, 19) { checks[m.mailRef]?.let { if (it.shown) hideAway(it) else inspect(m.mailRef, true) } }
         checks[m.mailRef] = Checker(shield, outcome)
@@ -114,25 +116,29 @@ class Reading : Screen() {
         val head = v.row(Avatar(v).apply { putIn(who) }, meta, data, shield, backdrop, eye, moreOf).apply { setPadding(v.dp(17), v.dp(15), v.dp(13), v.dp(13)) }
         fun openUp(yes: Boolean) {
             short.visibility = if (yes) View.GONE else View.VISIBLE; val q = if (yes) View.VISIBLE else View.GONE
-            inner.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; if (!yes) { details.visibility = View.GONE; arrow(false) }
+            inner.visibility = q; below.visibility = q; shield.visibility = q; outcome.visibility = q; inside?.visibility = q; if (!yes) { details.visibility = View.GONE; arrow(false) } else if (details.visibility == View.VISIBLE) inside?.visibility = View.GONE
             eye.visibility = if (yes && Mail.readOnes[m.mailRef]?.optJSONObject("trackers") != null) View.VISIBLE else View.GONE
             for (x in listOf(backdrop, moreOf)) x.visibility = if (yes && x.tag == true) View.VISIBLE else View.GONE
             if (yes) openOnes += m.mailRef else openOnes -= m.mailRef
             if (yes && inner.childCount == 0) upload(m.mailRef, inner, null)
         }
         // Il nome apre gli indirizzi; il resto della testata richiude il messaggio, se ce ne sono altri.
-        val showWho = { val d = Mail.readOnes[m.mailRef]; details.text = whoAll(m, d); val yes = details.visibility != View.VISIBLE; details.visibility = if (yes) View.VISIBLE else View.GONE; arrow(yes) }
+        val showWho = { val d = Mail.readOnes[m.mailRef]; details.text = whoAll(m, d); val yes = details.visibility != View.VISIBLE; details.visibility = if (yes) View.VISIBLE else View.GONE; inside?.visibility = if (yes) View.GONE else View.VISIBLE; arrow(yes) }
         head.background = v.tap(null, 0); head.accessibilityDelegate = Ui.PUSH
         head.setOnClickListener { if (only) showWho() else openUp(inner.visibility != View.VISIBLE) }
         meta.setOnClickListener { if (inner.visibility == View.VISIBLE) showWho() else openUp(true) }
-        val everything = v.stack(0, head, details, outcome.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, inner).apply { setBackgroundColor(v.col.surface) }
+        inside?.setOnClickListener { showWho() }
+        val everything = v.stack(0, head, *listOfNotNull(inside).toTypedArray(), details, outcome.apply { setPadding(v.dp(17), 0, v.dp(17), 0) }, inner).apply { setBackgroundColor(v.col.surface) }
         openUp(m.mailRef in openOnes)
         return everything
     }
     private fun whoAll(m: Message, d: JSONObject?): CharSequence {
-        val mailbox = Mail.mailboxes.find { it.id == m.mailRef.mailbox }
-        return android.text.TextUtils.concat(Addresses.drawn(v, Addresses.rows(m.from, d?.people("to")?.ifEmpty { null } ?: m.a, d?.people("cc").orEmpty(), d?.people("bcc").orEmpty(), ::tr)), "\n\n" + listOfNotNull(When.wholeOne(this, m.data), if (Mail.mailboxes.size > 1) mailbox?.label else null).joinToString("\n"))
+        val mailbox = Mail.mailboxes.takeIf { it.size > 1 }?.find { it.id == m.mailRef.mailbox }
+        val people = Addresses.rows(m.from, d?.people("to")?.ifEmpty { null } ?: m.a, d?.people("cc").orEmpty(), d?.people("bcc").orEmpty(), ::tr)
+        return Addresses.drawn(v, people + listOfNotNull(tr("Data") to listOf(When.wholeOne(this, m.data)), mailbox?.let { tr("Casella") to listOf(it.email.ifBlank { it.label }) }), 66)
     }
+    /** The address of the mailbox, with its colour in front. */
+    private fun dotted(c: Mailbox) = android.text.SpannableStringBuilder("●  ${c.email.ifBlank { c.label }}").apply { setSpan(android.text.style.ForegroundColorSpan(c.hue), 0, 1, 0) }
 
     private fun hideAway(c: Checker) { c.shown = false; c.place.removeAllViews() }
     /**

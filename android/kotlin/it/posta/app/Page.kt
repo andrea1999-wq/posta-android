@@ -58,7 +58,7 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         fun withoutDark(css: String) = THEME.replace(DECLARE.replace(css, "")) { if (it.groupValues[1].equals("dark", true)) "(max-width: 0px)" else "(min-width: 0px)" }
         private fun shade(n: Int) = "#%06x".format(n and 0xFFFFFF)
         fun document(html: String, css: String, plain: Boolean, laidOut: Boolean, sheet: Int, col: Colors): String {
-            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (laidOut) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}" +
+            val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (laidOut) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}th,td{overflow-wrap:break-word}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${shade(col.border)}}table{max-width:100%}"
             val ending = if (plain) "html,body{background:${shade(sheet)};color:${shade(col.caption)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${shade(col.border)}!important}a,a *{color:${shade(col.accent)}!important}"
                 else "html,body{background:${if (laidOut) "#fff" else shade(sheet)};color:#1d1f23}a{color:#1a5fd0}"
