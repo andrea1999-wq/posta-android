@@ -119,7 +119,7 @@ class SettingsScreen : Screen() {
         boxOf(v.labelOf(tr("Menu")), v.row(menuPreview(false), menuPreview(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.explain(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
         boxOf(*amid(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), redo))
         boxOf(*yes(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
-        boxOf(*yes(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))
+        boxOf(*yes(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))
         val gestures = listOf("none" to tr("Niente"), "archive" to tr("Archivia"), "delete" to tr("Elimina"), "toggleRead" to tr("Letto / da leggere"), "toggleFlag" to tr("Contrassegna"), "snooze" to tr("Posticipa a domani"))
         boxOf(*amid(tr("Scorri a destra"), "swipeRight", gestures), v.stack(0).apply { layoutParams = spot(1, v.dp(14)) }, *amid(tr("Scorri a sinistra"), "swipeLeft", gestures))
         boxOf(*amid(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
