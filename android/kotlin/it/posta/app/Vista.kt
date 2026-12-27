@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.*
 import android.graphics.drawable.*
 import android.os.Build
+import android.os.SystemClock
 import android.text.*
 import android.text.style.ImageSpan
 import android.view.*
@@ -304,17 +305,18 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
 }
 /** Le foto dei mittenti: le dà il proprio server, e restano solo in memoria. */
 internal object Foto {
-    private val tante = object : LinkedHashMap<String, Bitmap?>(32, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap?>) = size > 120 }
+    private val tante = object : LinkedHashMap<String, Pair<Bitmap?, Long>>(32, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Pair<Bitmap?, Long>>) = size > 120 }
     private val attese = HashMap<String, ArrayList<(Bitmap?) -> Unit>>()
     fun chiedi(c: Context, di: String, fatto: (Bitmap?) -> Unit) {
-        if (di in tante) { fatto(tante[di]); return }
+        // "There isn't one" holds for an hour, as on the server: then it asks again.
+        tante[di]?.let { (b, quando) -> if (b != null || SystemClock.elapsedRealtime() - quando < 3600_000) { fatto(b); return } }
         if (!Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(di)) return
         attese[di]?.let { it += fatto; return }
         attese[di] = arrayListOf(fatto); val app = c.applicationContext
         Schermata.FILI.execute {
             var sbagliata = false
             val b = try { val d = Api.apri(app, "GET", "/api/avatar?email=" + Api.q(di)).inputStream.use { it.readBytes() }; BitmapFactory.decodeByteArray(d, 0, d.size) } catch (e: Api.Errore) { null } catch (e: Exception) { sbagliata = true; null }
-            Schermata.FILO.post { if (!sbagliata) tante[di] = b; attese.remove(di)?.forEach { it(b) } }
+            Schermata.FILO.post { if (!sbagliata) tante[di] = b to SystemClock.elapsedRealtime(); attese.remove(di)?.forEach { it(b) } }
         }
     }
     fun dimentica() = tante.clear()

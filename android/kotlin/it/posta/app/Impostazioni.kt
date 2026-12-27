@@ -162,8 +162,13 @@ class Impostazioni : Schermata() {
     ).apply { background = p.tondo(p.col.superficie2, 16) }
     private fun info() {
         val novita = v.spiega("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
-        riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(10)) }, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO); setOnLongClickListener { daDove(); true } }, novita,
-            v.spiega(tr("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr")).apply { layoutParams = posto(sopra = v.dp(10)) })
+        val server = v.testo("", 14, colore = v.col.testo2).apply { visibility = View.GONE; layoutParams = posto(sotto = v.dp(10)) }
+        fun dico(io: JSONObject?) { io?.str("version")?.let { server.text = tr("Versione del server: {0}", it); server.visibility = View.VISIBLE } }
+        // The server updates by itself too: asked again every time, not remembered.
+        dico(Posta.io); if (Dati.accesso(this) != null) fai({ Api.ogg(this, "GET", "/api/me") }, {}) { dico(it) }
+        val sola = if (Aggiorna.puoSola) arrayOf<View>(v.scelta(tr("Aggiorna da sola"), Dati.aggiornaSola(this)) { si -> Dati.di(this).edit().putBoolean("aggiornaSola", si).commit() }.apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = v.dp(10) }, v.spiega(tr("Con il Wi-Fi, quando non stai usando Posta. La prima volta Android può chiedere conferma."))) else emptyArray()
+        riquadro(v.testo("Posta " + Dati.versione(this), 16, true).apply { layoutParams = posto(sotto = v.dp(4)) }, server, v.bottone(tr("Cerca aggiornamenti"), false, alto = 42) { novita.visibility = View.VISIBLE; novita.text = tr("Cerco…"); Aggiorna.cerca(this) { t -> runOnUiThread { novita.text = t } } }.apply { layoutParams = posto(GIUSTO); setOnLongClickListener { daDove(); true } }, novita, *sola,
+            v.spiega(tr("Posta è software libero, con licenza {0}.", "AGPL-3.0")).apply { layoutParams = posto(sopra = v.dp(10)); setOnClickListener { apriNelBrowser("https://github.com/andrea1999-wq/posta-api") } })
     }
 
     /** Holding "Check for updates": another repo, and the token if it is private. */

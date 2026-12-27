@@ -10,8 +10,9 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.USE_BIOMETRIC" />
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-  <!-- Updates come from the GitHub releases; Android asks for confirmation every time. -->
+  <!-- Updates come from the GitHub releases. From Android 12 the app can update itself without asking, once it has installed itself a first time. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <queries>
     <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
   </queries>

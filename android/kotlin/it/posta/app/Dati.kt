@@ -46,5 +46,8 @@ internal object Dati {
     fun gettoneGitHub(c: Context): String? = di(c).getString("aggiornaGettone", null)
     fun aggiornaDa(c: Context, repo: String?, gettone: String?) { di(c).edit().putString("aggiornaDa", repo).putString("aggiornaGettone", gettone).remove("rimandata").apply(); Aggiorna.riguarda() }
 
+    /** Updates install by themselves while the app isn't used. On this phone only. */
+    fun aggiornaSola(c: Context) = di(c).getBoolean("aggiornaSola", true)
+
     fun versione(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
 }

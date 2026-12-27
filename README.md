@@ -52,7 +52,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between.
 - **Careful**: a self-made certificate is accepted only after you compare its fingerprint.
-- **Up to date**: when a new version is out it tells you and asks before installing it. Only what is signed with this project's key is installed. Holding "Check for updates" in the settings lets you choose another repo, private ones included.
+- **Up to date**: it updates itself. From Android 12 it installs new versions by itself, on Wi-Fi and while you are not using it (the first time Android may ask you to confirm; it can be turned off). On older versions it asks first. Only what is signed with this project's key is installed. Holding "Check for updates" in the settings lets you choose another repo, private ones included.
 - **Light**: entirely in Kotlin, without other libraries and without Gradle.
 
 ## Building your own
@@ -135,7 +135,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
 - **Attenta**: un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
-- **Aggiornata**: quando esce una versione nuova te lo dice e chiede prima di installarla. Si installa solo ciò che è firmato con la chiave di questo progetto. Tenendo premuto "Cerca aggiornamenti" nelle impostazioni si sceglie un'altra repo, anche privata.
+- **Aggiornata**: si aggiorna da sola. Da Android 12 installa da sola le versioni nuove, con il Wi-Fi e mentre non la usi (la prima volta Android può chiedere conferma; si può spegnere). Sulle versioni precedenti chiede prima. Si installa solo ciò che è firmato con la chiave di questo progetto. Tenendo premuto "Cerca aggiornamenti" nelle impostazioni si sceglie un'altra repo, anche privata.
 - **Leggera**: tutta in Kotlin, senza altre librerie e senza Gradle.
 
 ## Compilarla da sé

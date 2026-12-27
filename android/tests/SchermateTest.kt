@@ -283,7 +283,7 @@ class SchermateTest {
             tocca(y, "Esporta in PDF"); filo.idle(); pronta(); aspetta("pdf") { c(y, "Contratto firmato.pdf è in Download") }; assertEquals("%PDF-finto", scritto.toString()); foto(y, "56-pdf"); assertFalse(c(y, "Continua"))
             Stampa.adattatore = { _, _ -> null }; tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(y, "Esporta in PDF"); filo.idle(); pronta(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(y, "Continua")); tocca(y, "Annulla"); filo.idle()
         } finally { Stampa.adattatore = vero }
-        tocca(y, "bozza.eml"); aspetta("eml interno") { c(y, "Ecco la prima bozza.") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "57-eml")
+        tocca(y, "bozza.eml"); aspetta("eml interno") { if (c(y, "Controllo allegati, mittente")) tocca(y, "bozza.eml"); c(y, "Ecco la prima bozza.") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "57-eml")
         val d = Posta.letti[Rif(j)]!!; assertTrue(Stampa.titolo(y, d).endsWith("POSTA CERTIFICATA Contratto firmato")); assertFalse("<b>x" in Stampa.testata(y, JSONObject().put("subject", "<b>x")))
     }
     private fun viaggio(oggetto: String): Lettura { val j = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=Viaggi").getJSONArray("messages").oggetti().first { it.getString("subject") == oggetto }; return Robolectric.buildActivity(Lettura::class.java, Intent().putExtra("rif", Rif(j).json().toString())).setup().get() }
@@ -304,7 +304,7 @@ class SchermateTest {
     }
     /** Una fattura tedesca in XML si legge come un messaggio. */
     @Test fun sh_fattura() {
-        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; foto(y, "65-allegato-fattura"); tocca(y, "Leggi fattura"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
+        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; foto(y, "65-allegato-fattura"); tocca(y, "Leggi fattura"); aspetta("fattura") { /* Touched while the check was still running: it says to wait. */ if (c(y, "Controllo allegati, mittente")) tocca(y, "Leggi fattura"); c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
         assertFalse(c(y, "(mittente sconosciuto)")); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "Muster GmbH" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data })
     }
     /** Una cartella del telefono finta: tiene in memoria ciò che le si scrive. */
@@ -543,7 +543,11 @@ class SchermateTest {
         entra(); Dati.di(c).edit().remove("rimandata").commit(); val x = elenco().get(); aspetta("fermo") { fermo(x) }; x.proponi("9.9.9"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(x, "È uscita la versione 9.9.9")); foto(x, "107-novita")
         tocca(x, "Non ora"); assertEquals("9.9.9", Dati.di(c).getString("rimandata", null)); assertFalse(c(x, "È uscita la versione"))
         x.proponi("9.9.9"); filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(x, "Scarica e installa"); aspetta("risposta") { c(x, "Questa versione non si aggiorna da sola.") }
-        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Cerca aggiornamenti") }; trova(i, "Cerca aggiornamenti").first().performLongClick(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Da dove si aggiorna")); foto(i, "108-da-dove")
+        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Cerca aggiornamenti") }
+        // Both versions, the licence, and updating by itself: on from the start, and remembered when turned off.
+        aspetta("versione del server") { c(i, "Versione del server: ") }; assertTrue(c(i, "con licenza AGPL-3.0")); assertFalse(c(i, "Ratatoskr"))
+        assertTrue(Dati.aggiornaSola(c)); val leva = trova(i, "Aggiorna da sola").first() as CompoundButton; assertTrue(leva.isChecked); foto(i, "107b-info"); generateSequence<View>(leva) { it.parent as? View }.first { it is ScrollView }.let { (it as ScrollView).fullScroll(View.FOCUS_DOWN); filo.idle() }; foto(i, "107b-info"); leva.isChecked = false; assertFalse(Dati.aggiornaSola(c)); leva.isChecked = true; assertTrue(Dati.aggiornaSola(c))
+        trova(i, "Cerca aggiornamenti").first().performLongClick(); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Da dove si aggiorna")); foto(i, "108-da-dove")
         campi(i).last().setText("non un token!"); tocca(i, "Prova"); assertTrue(c(i, "Questo non sembra un token di GitHub.")); campi(i).last().setText(""); campi(i).let { it[it.size - 2] }.setText("https://altro.example.com/a/b"); scritta(i, "Salva"); assertTrue(c(i, "Questa non è una repo di GitHub."))
         campi(i).let { it[it.size - 2] }.setText("https://github.com/anna/posta"); scritta(i, "Salva"); assertEquals("anna/posta", Dati.aggiornaDa(c)); Dati.aggiornaDa(c, null, null)
     }

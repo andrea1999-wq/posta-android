@@ -523,7 +523,7 @@ class MainActivity : Schermata() {
         disegna(); leggi(false); FILO.removeCallbacks(rinfresca); FILO.postDelayed(rinfresca, 1200)
     }
     override fun onResume() { super.onResume(); Avvisi.raccogli(this); if (Dati.accesso(this) != null) Aggiorna.guarda(this) { n -> runOnUiThread { proponi(n) } }; if (lista != null && Posta.io != null) { if (Dati.accesso(this) == null) { uscito(); return }; if (segui(this)) { recreate(); return }; disegna(); leggi(false); cartelle(); if (pagina == 1) calendario?.leggi() } }
-    override fun onPause() { super.onPause(); if (Dati.base(this) != null) Avvisi.sveglia(this) }
+    override fun onPause() { super.onPause(); if (Dati.base(this) != null) Avvisi.sveglia(this); val a = applicationContext; FILO.postDelayed({ Aggiorna.daSola(a) }, 60_000) }
     /** A new version, once the app is in front, unlocked and with nothing else open. */
     internal fun proponi(versione: String) {
         if (isFinishing || isDestroyed || !davanti) { Aggiorna.riguarda(); return }

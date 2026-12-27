@@ -43,6 +43,7 @@ class Avvisi : Service() {
         if (Build.VERSION.SDK_INT >= 34) startForeground(N_STATO, stato(detto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(N_STATO, stato(detto))
         if (!vivo) { vivo = true; Thread(::gira, "avvisi").start() }
         else if (corrente == null || SystemClock.elapsedRealtime() - ultimoSegno > SILENZIO) ricollega()
+        Aggiorna.daSola(this)
         // Se il telefono dorme profondamente il filo può restare fermo: ogni tanto si controlla.
         getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60_000, controllo())
         return START_STICKY

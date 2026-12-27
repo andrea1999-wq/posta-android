@@ -3,6 +3,7 @@ package it.posta.app
 import android.app.*
 import android.content.*
 import android.content.pm.PackageInstaller
+import android.net.ConnectivityManager
 import android.os.*
 import android.util.Log
 import java.io.*
@@ -17,7 +18,8 @@ import org.json.*
  * Aggiornamenti dalle release di GitHub: se non si raggiunge non succede nulla.
  * Vale solo ciò che è firmato con la nostra chiave; poi Android controlla anche la firma dell'app.
  * Another repo can be chosen by holding "Check for updates", with a token if it is private: the signature asked for stays the same.
- * Opening the app looks for a new version and asks; nothing is downloaded or installed without a yes, and the last one is asked by Android itself.
+ * From Android 12, on a network that isn't paid for, new versions install by themselves while the app isn't used (it can be turned off).
+ * Where that can't be done, opening the app looks for a new version and asks; the last yes is then asked by Android itself.
  */
 class Aggiorna : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
@@ -28,7 +30,7 @@ class Aggiorna : BroadcastReceiver() {
         @Suppress("DEPRECATION") val conferma = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         val v = i.getStringExtra("versione")
         conferma.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Schermata.davanti) try { c.startActivity(conferma); return } catch (e: RuntimeException) { Log.i("Posta", "conferma: $e") }
+        if (Schermata.davanti && !i.getBooleanExtra("sola", false)) try { c.startActivity(conferma); return } catch (e: RuntimeException) { Log.i("Posta", "conferma: $e") }
         val n = c.getSystemService(NotificationManager::class.java)
         n.createNotificationChannel(NotificationChannel(CANALE, Testi.di(c, "Aggiornamenti"), NotificationManager.IMPORTANCE_DEFAULT))
         n.notify(N, Notification.Builder(c, CANALE).setSmallIcon(R.drawable.segno).setColor(Vista.BLU).setContentTitle(Testi.di(c, "Aggiornamento di Posta"))
@@ -44,6 +46,31 @@ class Aggiorna : BroadcastReceiver() {
         private const val RIPROVA = 14 * 60_000L
         private val gira = AtomicBoolean()
         @Volatile private var prossima = 0L
+        @Volatile private var prossimaSola = 0L
+
+        /** Android lets an app update itself in silence only from version 12. */
+        val puoSola get() = Build.VERSION.SDK_INT >= 31
+        private fun sola(c: Context) = puoSola && Dati.aggiornaSola(c) && !c.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+        /** One try a day for each version: if Android wants a yes, or it fails, it doesn't insist. */
+        private fun daProvare(c: Context, v: String) = Dati.di(c).let { Pacchetto.daProporre(v, it.getString("solaVersione", null), it.getLong("solaIl", 0), System.currentTimeMillis()) }
+        /** Looks and installs without asking, only while nobody is using the app. Called now and then by the service and after leaving the app. */
+        fun daSola(c: Context) {
+            if (Canale.FIRMA.isEmpty() || SystemClock.elapsedRealtime() < prossimaSola || Schermata.occupata() || !sola(c) || !gira.compareAndSet(false, true)) return
+            val a = c.applicationContext; prossimaSola = SystemClock.elapsedRealtime() + RIPROVA
+            Thread({
+                try {
+                    val apri = ultima(da(a), Dati.gettoneGitHub(a)); val p = trova(a, apri)
+                    if (p != null && daProvare(a, p.versione!!)) {
+                        val f = prendi(a, p, apri)
+                        // Someone may have opened the app meanwhile: the package stays ready for the next time.
+                        if (Schermata.occupata() || Azioni.inCorso > 0) return@Thread
+                        Dati.di(a).edit().putString("solaVersione", p.versione).putLong("solaIl", System.currentTimeMillis()).commit()
+                        installa(a, f, p.versione, true)
+                    }
+                    prossimaSola = SystemClock.elapsedRealtime() + 3 * DOPO
+                } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e") } finally { gira.set(false) }
+            }, "aggiornamenti").start()
+        }
 
         /** When the app comes to the front: at most once an hour, and in silence if there is nothing new or no network. `nuova` gets the version, on another thread. */
         fun guarda(c: Context, nuova: (String) -> Unit) {
@@ -52,6 +79,8 @@ class Aggiorna : BroadcastReceiver() {
             Thread({
                 val p = try { trova(a, ultima(da(a), Dati.gettoneGitHub(a))).also { prossima = SystemClock.elapsedRealtime() + DOPO } } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); null } finally { gira.set(false) }
                 val v = p?.versione; val d = Dati.di(a)
+                // It is about to install by itself: no need to ask.
+                if (v != null && sola(a) && Dati.avvisi(a) && daProvare(a, v)) return@Thread
                 if (v != null && Pacchetto.daProporre(v, d.getString("rimandata", null), d.getLong("rimandataIl", 0), System.currentTimeMillis())) nuova(v)
             }, "aggiornamenti").start()
         }
@@ -132,34 +161,38 @@ class Aggiorna : BroadcastReceiver() {
         private fun scarica(c: Context): String {
             val apri = ultima(da(c), Dati.gettoneGitHub(c)); val p = trova(c, apri); val d = File(c.cacheDir, "aggiornamento")
             if (p == null) { d.deleteRecursively(); return Testi.di(c, "Hai già la versione più recente.") }
-            val f = File(d, "Posta-${p.versione}.apk")
+            installa(c, prendi(c, p, apri), p.versione!!, false)
+            return Testi.di(c, "La versione {0} è pronta: conferma nella finestra di Android.", p.versione)
+        }
+        /** The package, downloaded unless it is already here, and checked against the signed notice. */
+        private fun prendi(c: Context, p: Pacchetto, apri: (String, String?) -> HttpsURLConnection): File {
+            val d = File(c.cacheDir, "aggiornamento"); val f = File(d, "Posta-${p.versione}.apk")
             if (p.sha256 != impronta(f)) {
                 d.deleteRecursively(); d.mkdirs()
                 val h = apri(p.file!!, p.versione); h.readTimeout = 60_000
                 try { h.inputStream.use { i -> f.outputStream().use { copia(i, it, p.misura) } } } finally { h.disconnect() }
                 if (p.sha256 != impronta(f)) { f.delete(); throw IOException("il pacchetto non corrisponde a quello firmato") }
             }
-            installa(c, f, p.versione!!)
-            return Testi.di(c, "La versione {0} è pronta: conferma nella finestra di Android.", p.versione)
+            return f
         }
         private fun impronta(f: File): String? {
             val m = MessageDigest.getInstance("SHA-256")
             try { f.inputStream().use { i -> val b = ByteArray(65536); while (true) { val n = i.read(b); if (n <= 0) break; m.update(b, 0, n) } } } catch (e: IOException) { return null }
             return m.digest().joinToString("") { "%02x".format(it) }
         }
-        private fun installa(c: Context, f: File, versione: String) {
+        private fun installa(c: Context, f: File, versione: String, sola: Boolean) {
             val q = c.packageManager.packageInstaller
             for (s in q.mySessions) try { q.abandonSession(s.sessionId) } catch (e: RuntimeException) { Log.i("Posta", "sessione: $e") }
             val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             p.setAppPackageName(c.packageName)
             p.setSize(f.length())
-            // Android's own window always shows, as for any other app: without this, from the second time on it would update in silence.
-            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            // By itself without Android's window, when Android agrees; asked by hand, the window always shows.
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(if (sola) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED else PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
             val id = q.createSession(p)
             q.openSession(id).use { s ->
                 f.inputStream().use { i -> s.openWrite("posta.apk", 0, f.length()).use { o -> i.copyTo(o); s.fsync(o) } }
                 // Android ci scrive dentro l'esito, quindi dev'essere modificabile; è diretto solo a questa classe.
-                val i = Intent(c, Aggiorna::class.java).setAction(ESITO).putExtra("versione", versione)
+                val i = Intent(c, Aggiorna::class.java).setAction(ESITO).putExtra("versione", versione).putExtra("sola", sola)
                 s.commit(PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0).intentSender)
             }
         }
