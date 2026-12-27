@@ -16,9 +16,9 @@ class MainActivity : Schermata() {
     private var lista: Scorrevole? = null
     /** The header, always in sight: folder and view, starred to read, search. Under it, moving with the list, the mailbox. */
     private lateinit var titolo: TextView; private lateinit var vista: TextView; private lateinit var stelle: FrameLayout; private lateinit var quanteStelle: TextView; private lateinit var lente: ImageButton; /** The way back to every mailbox's inbox, when looking elsewhere. */ private lateinit var tutteLe: ImageButton; private lateinit var cercaDove: FrameLayout
-    private lateinit var account: TextView; private lateinit var daLeggere: TextView; private lateinit var tutti: ImageButton; private var cercaAperta = false; private var tinteAperte = false
+    private lateinit var account: TextView; private lateinit var daLeggere: TextView; private lateinit var tutti: ImageButton; private var tinteAperte = false
     private lateinit var vuoto: LinearLayout; private lateinit var vuotoTesto: TextView
-    private lateinit var giro: ProgressBar; private lateinit var altre: ProgressBar; private lateinit var cerca: EditText; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
+    private lateinit var giro: ProgressBar; private lateinit var altre: ProgressBar; private lateinit var cerca: TextView; private lateinit var ricerca: Ricerca; private lateinit var testata: LinearLayout; private lateinit var avvisi: LinearLayout
     private lateinit var scelta: LinearLayout; private lateinit var scrivi: ImageButton
     private lateinit var pagPosta: FrameLayout; private lateinit var cartelleDentro: LinearLayout
     /** Il menu che entra da sinistra: il velo, il pannello e la riga in fondo. */
@@ -122,6 +122,7 @@ class MainActivity : Schermata() {
 
     private fun costruisci() {
         pagPosta = paginaPosta()
+        ricerca = Ricerca(this) { q -> passa(Posta.dove.copy(cerca = q)) }
         cartelleDentro = v.colonna(0)
         val scorre = ScrollView(this).apply { barraLaterale(v); addView(cartelleDentro) }
         piedeMenu = v.fila().apply { minimumHeight = v.dp(56); setPadding(0, 0, v.dp(8), 0) }
@@ -133,12 +134,13 @@ class MainActivity : Schermata() {
         val tutto = cassetto.apply {
             addView(pagine, FrameLayout.LayoutParams(PIENO, PIENO))
             addView(scrivi, FrameLayout.LayoutParams(v.dp(62), v.dp(62), Gravity.BOTTOM or Gravity.END).apply { rightMargin = v.dp(14) })
-            addView(menu, FrameLayout.LayoutParams(PIENO, PIENO))
+            addView(ricerca.vista.apply { elevation = v.dp(10).toFloat() }, FrameLayout.LayoutParams(PIENO, PIENO))
+            addView(menu.apply { elevation = v.dp(12).toFloat() }, FrameLayout.LayoutParams(PIENO, PIENO))
         }
         sotto = { b ->
             (scrivi.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); scrivi.layoutParams = it }
             (scelta.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); scelta.layoutParams = it }
-            val piede = b + v.dp(96); lista?.setPadding(0, 0, 0, piede); pannello.setPadding(0, 0, 0, b); calendario?.piede(piede)
+            val piede = b + v.dp(96); lista?.setPadding(0, 0, 0, piede); ricerca.vista.setPadding(0, 0, 0, b); pannello.setPadding(0, 0, 0, b); calendario?.piede(piede)
         }
         mostra(tutto)
         disegnaCartelle(); pagina(pagina)
@@ -159,11 +161,8 @@ class MainActivity : Schermata() {
     private fun paginaPosta(): FrameLayout {
         titolo = v.testo("", 22, righe = 1).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0); letterSpacing = -.01f; layoutParams = posto(GIUSTO, peso = 0f) }
         vista = v.testo("", 13, colore = v.col.accento, righe = 1).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }
-        cerca = v.cerca(tr("Cerca in questa cartella"), v.col.velo)
-        cerca.setOnEditorActionListener { _, _, _ -> nascondiTastiera(); passa(Posta.dove.copy(cerca = cerca.text.toString().trim())); true }
-        cerca.setText(Posta.dove.cerca)
-        cerca.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) { if (s.isNullOrEmpty() && Posta.dove.cerca.isNotEmpty()) passa(Posta.dove.copy(cerca = "")) } })
+        // What was searched, over its results: tapped, it opens the search page again.
+        cerca = v.testo("", 16, righe = 1).apply { background = v.tocco(v.tondo(v.col.velo, 99), 99); gravity = Gravity.CENTER_VERTICAL; minHeight = v.dp(46); setPadding(v.dp(16), 0, v.dp(16), 0); setCompoundDrawablesRelative(getDrawable(R.drawable.i_cerca)!!.mutate().apply { setTint(v.col.tenue); setBounds(0, 0, v.dp(18), v.dp(18)) }, null, null, null); compoundDrawablePadding = v.dp(11); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { ricerca.apri(Posta.dove.cerca) } }
         avvisi = v.colonna(0).apply { setPadding(v.dp(12), 0, v.dp(12), 0) }
         account = v.testo("", 16, colore = v.col.testo2, righe = 1).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }
         daLeggere = v.testo("", 13.5, colore = v.col.tenue, righe = 1)
@@ -230,14 +229,8 @@ class MainActivity : Schermata() {
         if (d.uso != "inbox") { scegli(null, listOf(Voce(tr("Tutti i messaggi"), R.drawable.i_non_letto, !d.nonLetti, fai = tutte {})) + leggere); return }
         scegli(null, listOf(Voce(tr("Elenco semplice"), R.drawable.i_non_letto, !d.nonLetti && !smart, fai = tutte { smart(false) }), Voce(tr("Posta smart"), R.drawable.i_persone, !d.nonLetti && smart, fai = tutte { smart(true) })) + leggere)
     }
-    private fun apriCerca() {
-        val si = !(cercaAperta || Posta.dove.cerca.isNotEmpty()); cercaAperta = si
-        // Emptying the field already goes back to the whole list.
-        if (!si) { nascondiTastiera(); cerca.setText("") }
-        mostraCerca()
-        if (si) { cerca.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(cerca, 0) }
-    }
-    private fun mostraCerca() { val si = cercaAperta || Posta.dove.cerca.isNotEmpty(); cercaDove.visibility = if (si) View.VISIBLE else View.GONE; lente.setImageResource(if (si) R.drawable.i_chiudi else R.drawable.i_cerca); lente.isSelected = si }
+    private fun apriCerca() { if (Posta.dove.cerca.isNotEmpty()) passa(Posta.dove.copy(cerca = "")) else ricerca.apri("") }
+    private fun mostraCerca() { val si = Posta.dove.cerca.isNotEmpty(); cerca.text = Posta.dove.cerca; cercaDove.visibility = if (si) View.VISIBLE else View.GONE; lente.setImageResource(if (si) R.drawable.i_chiudi else R.drawable.i_cerca); lente.isSelected = si; (if (si) tr("Chiudi") else tr("Cerca")).let { lente.contentDescription = it; lente.tooltipText = it } }
     private fun rigaA(n: Int) = voci.getOrNull(n - 1)?.cosa as? Riga
     private fun scegliRiga(r: Riga) { if (!scelti.remove(r.testa.rif)) scelti += r.testa.rif; disegna() }
     private fun disegnaScelta(righe: List<Riga>) {
@@ -417,8 +410,6 @@ class MainActivity : Schermata() {
     private fun chiudiPoi() { if (menuAperto) pannello.postOnAnimation { pannello.post { chiudiMenu() } } }
     private fun passa(d: Dove) {
         Posta.svuota(d); lette = 1; caricando = false; aggiorna = false; cercano = false; rileggere = false; scelti.clear(); aperte.clear()
-        if (cerca.text.toString() != d.cerca) cerca.setText(d.cerca)
-        if (d.cerca.isEmpty() && !cerca.hasFocus()) cercaAperta = false
         if (pagina != 0) pagina(0)
         disegna(); lista?.run { setSelection(0); animate().cancel(); alpha = 0f; animate().alpha(1f).setDuration(Moto.TENDINA) }; leggi(true)
         chiudiPoi()
@@ -499,7 +490,7 @@ class MainActivity : Schermata() {
         // One more button: the name gives up some room, so it still fits.
         titolo.textSize = if (d.arrivoUnico) 22f else 19f; titolo.maxWidth = resources.displayMetrics.widthPixels - v.dp(46 * 2 + 42 * (if (d.arrivoUnico) 2 else 3) + 54)
         mostraCerca()
-        cerca.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
+        ricerca.campo.hint = if (d.casella == null && Posta.caselle.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         avvisi.removeAllViews()
         if (Posta.io != null && Posta.caselle.isEmpty() && Posta.arrivata) avvisi.addView(v.scheda(v.testo(tr("Collega la prima casella"), 18, true), v.spiega(tr("Aggiungi una casella di posta per cominciare.")), v.bottone(tr("Aggiungi casella"), icona = R.drawable.i_piu) { Caselle(this) { cartelle(); leggi(false) } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }), posto(sopra = v.dp(12)))
         if (d.unica && uso == "flagged" && Posta.recente) avvisi.addView(v.bottone(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_stella, nudo = true, alto = 40) { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
@@ -617,10 +608,11 @@ class MainActivity : Schermata() {
     override fun indietro() {
         when {
             Blocco.chiuso(this) || lista == null -> moveTaskToBack(true)
+            ricerca.aperta -> ricerca.chiudi()
             scelti.isNotEmpty() && pagina == 0 -> { scelti.clear(); disegna() }
             menuAperto -> chiudiMenu()
             pagina != 0 -> pagina(0)
-            cercaAperta && Posta.dove.cerca.isEmpty() -> apriCerca()
+            Posta.dove.cerca.isNotEmpty() -> passa(Posta.dove.copy(cerca = ""))
             Posta.dove != Dove() -> passa(Dove())
             else -> moveTaskToBack(true)
         }

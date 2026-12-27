@@ -48,6 +48,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 
 - La rotella in alto (`giro`, `mostraGiro` in `MainActivity.kt`) scende da sotto la testata con il dito e quando si aggiorna, poi risale; quella in fondo (`altre`) sta fra le righe, senza sfondo, finché ci sono mail più vecchie.
 - La ricerca chiede `fast=1`: finché il server dice `pending` si chiede subito la pagina dopo, e i risultati si rimettono in ordine di data.
+- Schermata di ricerca (`Ricerca.kt`): recenti da `/api/searches` (sul server, uguali ovunque), scrivendo anche i contatti, sempre sotto. I filtri (`Filtri.kt`) hanno le stesse parole di `query.rs` e `filters.ts`: si cambiano insieme, nelle tre lingue.
 - Foto dei mittenti (`Foto` in `Vista.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
 - Tasti negli avvisi (`nota`): sempre affiancati (`Affiancati`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.

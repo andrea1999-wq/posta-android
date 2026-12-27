@@ -161,6 +161,8 @@ internal object Posta {
     val accessi: List<String> get() = io?.optJSONArray("oauth").stringhe()
     fun mio(indirizzo: String) = caselle.any { it.email.equals(indirizzo, true) }
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
-    fun dimentica(c: android.content.Context) { io = null; Foto.dimentica(c.applicationContext); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
+    /** Latest searches, newest first: the server keeps them, the same for every device. */
+    var ricerche: List<String> = emptyList()
+    fun dimentica(c: android.content.Context) { io = null; ricerche = emptyList(); Foto.dimentica(c.applicationContext); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }
