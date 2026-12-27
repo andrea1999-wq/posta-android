@@ -56,6 +56,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Mail su disco (`Stash.kt`): messaggi aperti e prima pagina degli elenchi e delle ricerche, cifrati in `cacheDir/scorta` (80 MB, 7 giorni), per non richiederli al server. Fuori ciò che cambia da solo (`keepable`). Chi cambia il modo in cui si vedono i messaggi chiama `Mail.forget`, non `readOnes.clear()`; uscendo si svuota.
 - Foto dei mittenti (`Foto` in `Ui.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
 - Allegati (`Attachments.kt`): dove finiscono e quali si aprono da soli sta in `Downloads.kt` (cartella scelta con il permesso del sistema, altrimenti Download; dallo spam niente si apre da solo). La fattura elettronica la legge il server (`/api/attachment/invoice`, campo `invoice` dell'allegato): qui si disegnano solo sezioni e righe.
+- Allegati con un virus (`blocked` nell'esito di `/api/message/check`, dal server 1.17): `safely` in `Attachments.kt` chiede conferma prima di aprirli.
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 

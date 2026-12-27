@@ -8,25 +8,32 @@ import android.view.View
 import org.json.JSONObject
 
 /** The attachments of a message: the rest is downloaded, attached messages (.eml) and electronic invoices are read here, also one inside another. */
-internal class Attachments(private val s: Screen, private val q: MailRef, private val connection: (Uri) -> Unit) {
+internal class Attachments(private val s: Screen, private val q: MailRef, private val connection: (Uri) -> Unit, /** What the check of the message said, if it's over. */ private val check: () -> JSONObject? = { null }) {
     private val v = s.v
     /** `radice` hangs from the message itself, `dentro` is the way down from there, as in web/src/api.ts. */
     private fun asked(rootOf: JSONObject, inner: List<Int>) = q.asked + "&" + (rootOf.str("part")?.let { "part=" + Api.q(it) } ?: "index=${rootOf.getInt("index")}") + if (inner.isEmpty()) "" else "&inside=" + inner.joinToString(".")
 
+    /** With a virus inside, only after a yes. */
+    private fun safely(l: List<JSONObject>, go: () -> Unit) {
+        val bad = blockedIn(check(), l.map { it.optString("filename") })
+        if (bad.isEmpty()) go() else s.ask(s.tr("Allegato pericoloso"), s.tr("L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.", bad.joinToString(", ")), s.tr("Scarica lo stesso"), redOne = true) { go() }
+    }
+
     /** All the rows; with two or more there's also a button for the whole lot. */
     fun rows(l: List<JSONObject>, subject: String?, inner: List<Int> = emptyList(), rootOf: JSONObject? = null): List<View> =
         l.map { mailRow(it, if (rootOf == null) inner else inner + it.getInt("index"), rootOf ?: it) } +
-            if (l.size < 2) emptyList<View>() else listOf<View>(v.button(s.tr("Scarica tutti ({0})", l.size), false, R.drawable.i_download, tall = 42) { all(l, subject, inner, rootOf) }.apply { layoutParams = spot(CORRECT, below = v.dp(12)) })
+            if (l.size < 2) emptyList<View>() else listOf<View>(v.button(s.tr("Scarica tutti ({0})", l.size), false, R.drawable.i_download, tall = 42) { safely(if (rootOf == null) l else listOf(rootOf)) { all(l, subject, inner, rootOf) } }.apply { layoutParams = spot(CORRECT, below = v.dp(12)) })
 
     fun mailRow(x: JSONObject, inner: List<Int> = emptyList(), rootOf: JSONObject = x): View {
         val label = x.optString("filename"); val message = eMessage(label, x.optString("mimeType")); val invoice = !message && x.optBoolean("invoice"); val pdf = label.endsWith(".pdf", ignoreCase = true)
         // A PDF is already made to be read: the invoice inside it has a button of its own.
-        val tap: () -> Unit = if (message) ({ readFrom(x, inner, rootOf) }) else if (invoice && !pdf) ({ invoice(x, inner, rootOf) }) else ({ download(x, inner, rootOf) })
+        val open: () -> Unit = if (message) ({ readFrom(x, inner, rootOf) }) else if (invoice && !pdf) ({ invoice(x, inner, rootOf) }) else ({ download(x, inner, rootOf) })
+        val tap = { safely(listOf(rootOf), open) }
         val apart = message || invoice && !pdf
-        val end = if (apart) v.glyph(R.drawable.i_download, s.tr("Scarica"), v.col.muted, 0, 40, 17) { download(x, inner, rootOf) } else v.figure(R.drawable.i_download, v.col.muted, 17)
+        val end = if (apart) v.glyph(R.drawable.i_download, s.tr("Scarica"), v.col.muted, 0, 40, 17) { safely(listOf(rootOf)) { download(x, inner, rootOf) } } else v.figure(R.drawable.i_download, v.col.muted, 17)
         return v.row(v.figure(if (invoice) R.drawable.i_receipt else R.drawable.i_attachment, v.col.accent, 18), v.caption(label, 14.5, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.caption(android.text.format.Formatter.formatShortFileSize(s, x.optLong("size")), 13, hue = v.col.muted).apply { setPadding(v.dp(10), 0, v.dp(10), 0) })
             .apply {
-                if (invoice && pdf) addView(v.glyph(R.drawable.i_receipt, s.tr("Vedi la fattura"), v.col.accent, 0, 40, 18) { invoice(x, inner, rootOf) })
+                if (invoice && pdf) addView(v.glyph(R.drawable.i_receipt, s.tr("Vedi la fattura"), v.col.accent, 0, 40, 18) { safely(listOf(rootOf)) { invoice(x, inner, rootOf) } })
                 addView(end)
                 background = v.tap(v.rounded(v.col.surface2, 16)); setPadding(v.dp(14), 0, v.dp(if (apart) 4 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Ui.PUSH; layoutParams = spot(below = v.dp(8)); setOnClickListener { tap() }
             }
@@ -116,6 +123,8 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
     }
 
     companion object {
+        /** Which of these the antivirus has blocked; an older server doesn't say. */
+        fun blockedIn(check: JSONObject?, labels: List<String>): List<String> { val l = check?.optJSONArray("blocked") ?: return emptyList(); val bad = (0 until l.length()).map { l.optString(it) }; return labels.filter { it in bad } }
         /** As web/src/components/AttachmentViewer.tsx. */
         fun eMessage(label: String, kind: String) = kind == "message/rfc822" || label.endsWith(".eml", ignoreCase = true)
     }
