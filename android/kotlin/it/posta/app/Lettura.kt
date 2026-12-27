@@ -229,7 +229,7 @@ class Lettura : Schermata() {
         d.optJSONObject("unsubscribe")?.let { u ->
             val posto = FrameLayout(this).apply { layoutParams = posto() }
             fun metti(x: View) { posto.removeAllViews(); posto.addView(x, FrameLayout.LayoutParams(PIENO, GIUSTO).apply { bottomMargin = v.dp(12) }) }
-            metti(v.nota(R.drawable.i_iscrizioni, tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u) { metti(v.nota(R.drawable.i_fatto, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } }))
+            metti(v.nota(R.drawable.i_iscrizioni, if (d.optBoolean("unsubscribeForged")) tr("È una newsletter, ma il mittente potrebbe essere falso. Disiscriviti solo se lo conosci.") else tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u, d.optBoolean("unsubscribeForged")) { metti(v.nota(R.drawable.i_fatto, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } }))
             dove.addView(posto)
         }
         val allegati = d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }
@@ -360,9 +360,9 @@ class Lettura : Schermata() {
             if (m.isNotEmpty()) fatto(posti.replace(html) { x -> m[x.groupValues[1]]?.let { "src=\"$it\" ${x.value}" } ?: x.value })
         }
     }
-    private fun disiscrivi(q: Rif, u: JSONObject, fatto: () -> Unit) {
+    private fun disiscrivi(q: Rif, u: JSONObject, falso: Boolean, fatto: () -> Unit) {
         when (u.optString("kind")) {
-            "clic" -> chiedi(tr("Disiscriviti"), tr("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", u.optString("host")), tr("Disiscriviti")) { fai({ Api.testo(this, "POST", "/api/message/unsubscribe", q.json(), 60_000) }) { fatto() } }
+            "clic" -> chiedi(tr("Disiscriviti"), if (falso) tr("Chiedere a {0} di non mandarti più questi messaggi? Il mittente potrebbe essere falso. Se non lo conosci, la richiesta conferma solo che il tuo indirizzo è in uso.", u.optString("host")) else tr("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", u.optString("host")), tr("Disiscriviti")) { fai({ Api.testo(this, "POST", "/api/message/unsubscribe", q.json().put("forged", falso), 60_000) }) { fatto() } }
             "mail" -> startActivity(Intent(this, Scrivi::class.java).putExtra("mailto", u.optString("mailto")).putExtra("casella", q.casella))
             "pagina" -> collegamento(Uri.parse(u.optString("url")))
         }
