@@ -4,7 +4,7 @@ import android.graphics.Color
 import android.view.*
 import android.widget.*
 
-/** Un foglio che sale dal basso sopra la schermata, con la maniglia, il titolo e la X. `titolo` null: un menu. `intero`: arriva quasi in cima. */
+/** Un foglio che sale dal basso sopra la schermata, con la maniglia, il titolo e la X. Si chiude anche trascinandolo giù. `titolo` null: un menu. `intero`: arriva quasi in cima. */
 internal class Foglio(val s: Schermata, titolo: String?, private val intero: Boolean = false, grigio: Boolean = intero) {
     private val v = s.v
     val corpo = v.colonna(0).apply { setPadding(v.dp(if (titolo == null) 10 else 20), 0, v.dp(if (titolo == null) 10 else 20), v.dp(12)) }
@@ -13,7 +13,12 @@ internal class Foglio(val s: Schermata, titolo: String?, private val intero: Boo
     /** Fra il titolo e ciò che scorre. */
     val testa = v.colonna(0).apply { setPadding(v.dp(20), 0, v.dp(20), 0) }
     private val nome = v.testo(titolo ?: "", 21, true, righe = 1)
-    private val pannello = v.colonna(0)
+    /** Pulled down it follows the finger; the content first scrolls back to its top. */
+    private val pannello = Tirabile(s, { e -> aperto && !Tirabile.occupato(scorre, e.rawX, e.rawY) }, { pannelloAlto() }, { y -> tira(y) }) { giu -> if (giu) indietro(); if (aperto) torna() }
+    private fun pannelloAlto(): Int = pannello.height
+    private fun tira(y: Float) { pannello.animate().cancel(); pannello.translationY = y; vista.background.alpha = (107 * (1 - y / maxOf(1, pannello.height)).coerceIn(0f, 1f)).toInt() }
+    /** Let go too early, or it asked something first: back up. */
+    private fun torna() { val a = vista.background.alpha; pannello.animate().translationY(0f).setDuration(220).setInterpolator(Moto.CURVA).withLayer().setUpdateListener { vista.background.alpha = (a + it.animatedFraction * (107 - a)).toInt() } }
     /** While it goes down it no longer takes touches. */
     val vista: FrameLayout = object : FrameLayout(s) { override fun dispatchTouchEvent(e: MotionEvent) = aperto && super.dispatchTouchEvent(e) }
     /** Se risponde vero, il foglio resta aperto (per esempio per chiedere se buttare le modifiche). */

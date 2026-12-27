@@ -31,6 +31,8 @@ internal object Indirizzi {
         }
         return l
     }
+    /** The finished pieces not in a box yet, without the space before: that one belongs to the box of the previous address. */
+    fun daChiudere(s: CharSequence, gia: List<IntRange>): List<IntRange> = finiti(s).map { p -> var a = p.first; while (a < p.last && s[a] == ' ') a++; a..p.last }.filter { p -> gia.none { it.first <= p.last && p.first <= it.last } }
     fun leggi(s: String): Persona {
         val m = Regex("\\s*(.*?)\\s*<([^<>]*)>\\s*", RegexOption.DOT_MATCHES_ALL).matchEntire(s) ?: return Persona("", s.trim())
         val n = m.groupValues[1]
@@ -92,9 +94,8 @@ internal class CampoIndirizzi(private val v: Vista, c: Context) : MultiAutoCompl
         val resto = Indirizzi.finiti(s).lastOrNull()?.let { it.last + 1 } ?: 0
         if (Indirizzi.chiusoDaSpazio(s.substring(resto))) s.replace(s.toString().trimEnd().length, s.length, ",")
         // From the last to the first, so the positions before stay good.
-        for (p in Indirizzi.finiti(s).asReversed()) {
+        for (p in Indirizzi.daChiudere(s, riquadri(s).map { s.getSpanStart(it) until s.getSpanEnd(it) }).asReversed()) {
             var fine = p.last + 1; while (fine < s.length && s[fine] == ' ') fine++
-            if (s.getSpans(p.first, fine, Riquadro::class.java).isNotEmpty()) continue
             val x = s.substring(p.first, p.last).trim()
             val scritto = if (x.isEmpty()) "" else "$x, "
             if (s.substring(p.first, fine) != scritto) s.replace(p.first, fine, scritto)
@@ -102,9 +103,26 @@ internal class CampoIndirizzi(private val v: Vista, c: Context) : MultiAutoCompl
         }
     }
     override fun onFocusChanged(ha: Boolean, dove: Int, prima: Rect?) { super.onFocusChanged(ha, dove, prima); if (!ha) chiudi() }
+    private var tocco: Riquadro? = null; private var tenuto = false
+    private fun sotto(e: MotionEvent) = riquadri(text).find { it.tutto.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) }
+    /** The box goes back to being text, at the end of the field, with the cursor after it. */
+    private fun correggi(r: Riquadro) {
+        val a = text.getSpanStart(r); val b = text.getSpanEnd(r); if (a < 0) return
+        text.removeSpan(r); text.delete(a, b); chiudi()
+        text.append(r.scritto.trimEnd(' ', ',')); requestFocus(); setSelection(text.length)
+        context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(this, 0)
+    }
+    /** Kept pressed, a box can be corrected, name and address. */
+    override fun performLongClick(): Boolean {
+        val r = tocco ?: return super.performLongClick()
+        tenuto = true; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); correggi(r); return true
+    }
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val qui = if (e.actionMasked == MotionEvent.ACTION_UP && e.eventTime - e.downTime < 400) riquadri(text).find { it.tutto.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) } else null
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) { tenuto = false; tocco = sotto(e) }
+        // Already corrected: lifting the finger must not move the cursor.
+        if (tenuto) { if (e.actionMasked == MotionEvent.ACTION_UP) { e.action = MotionEvent.ACTION_CANCEL; super.onTouchEvent(e) }; return true }
+        val qui = if (e.actionMasked == MotionEvent.ACTION_UP && e.eventTime - e.downTime < 400) sotto(e) else null
         val r = qui?.takeIf { it.x.contains(e.x - totalPaddingLeft + scrollX, e.y - totalPaddingTop + scrollY) }
         if (qui != null && r == null && Indirizzi.nasconde(qui.p)) {
             // Put again on the same text, so its width is measured again.

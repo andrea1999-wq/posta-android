@@ -156,6 +156,12 @@ private fun accessi() {
     ok(Dove().arrivoUnico && !Dove("a").arrivoUnico && listOf(Dove.SPAM, Dove.CESTINO, Dove.STELLE).none { Dove(cartella = it).arrivoUnico || Dove(cartella = it).uso == "inbox" } && Dove().uso == "inbox", "posta in arrivo di tutte le caselle")
     // Recipients: commas in names don't divide, and each row stands by itself.
     val scritti = "\"Rossi, Anna\" <anna@example.com>, bruno@example.com; Carla"
+    "a@example.com, b@example.com,".let { s ->
+        ok(Indirizzi.daChiudere(s, listOf(0..14)).map { s.substring(it.first, it.last) } == listOf("b@example.com"), "un indirizzo scritto dopo un riquadro ha il suo")
+        ok(Indirizzi.daChiudere(s, listOf(0..14, 15..28)).isEmpty() && Indirizzi.daChiudere(s, emptyList()).size == 2, "un riquadro non si fa due volte")
+    }
+    ok(Tiro.giu(2f, 3f, 8f) == null && Tiro.giu(3f, 20f, 8f) == true && Tiro.giu(20f, 20f, 8f) == false && Tiro.giu(0f, -20f, 8f) == false, "un riquadro si prende solo verso il basso")
+    ok(!Tiro.chiude(100f, 700f, 0f) && Tiro.chiude(230f, 700f, 0f) && Tiro.chiude(40f, 700f, 1f) && !Tiro.chiude(10f, 700f, 3f) && !Tiro.chiude(400f, 700f, -1f), "un riquadro si chiude se tirato abbastanza o in fretta")
     ok(Indirizzi.finiti(scritti).map { scritti.substring(it.first, it.last).trim() } == listOf("\"Rossi, Anna\" <anna@example.com>", "bruno@example.com"), "destinatari finiti")
     ok(listOf("anna@example.com ", "Anna Rossi <anna@example.com> ").all(Indirizzi::chiusoDaSpazio) && listOf("anna@example.com", "Anna ", "Anna Rossi ", "anna@ ", " ", "").none(Indirizzi::chiusoDaSpazio), "spazio dopo un indirizzo")
     Indirizzi.leggi("\"Rossi, Anna\" <anna@example.com>").let { ok(it.nome == "Rossi, Anna" && it.indirizzo == "anna@example.com" && Indirizzi.valido(it.indirizzo) && !Indirizzi.valido("bruno"), "destinatario letto") }
