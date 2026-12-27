@@ -195,6 +195,7 @@ class Impostazioni : Schermata() {
     private fun posta() {
         val p = Posta.preferenze; val rileggi = { Posta.letti.clear() }
         riquadro(*si(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
+        scorta()
         val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
         // Un server non ancora aggiornato può non averle.
@@ -210,6 +211,17 @@ class Impostazioni : Schermata() {
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
         corpo.addView(Trasferisci(this).vista)
+    }
+    /** The mail kept on this phone, for when the server can't be reached. */
+    private fun scorta() {
+        val c = v.colonna(0); val quanto = v.spiega("")
+        fun conta() { if (Scorta.accesa(this)) fai({ Scorta.peso(this) }, {}) { n -> val o = Scorta.ora(this); quanto.text = tr("Occupa {0}.", android.text.format.Formatter.formatShortFileSize(this, n)) + if (o > 0) " " + tr("Aggiornata: {0}.", Quando.corta(this, o)) else "" } }
+        fun giorni() {
+            c.removeAllViews(); if (!Scorta.accesa(this)) return
+            c.addView(v.segmenti(Scorta.GIORNI.map { tr("{0} giorni", it) }, Scorta.GIORNI.indexOf(Scorta.giorni(this))) { Scorta.giorni(this, Scorta.GIORNI[it]) }.apply { layoutParams = posto(sopra = v.dp(12)) }); c.addView(quanto); conta()
+        }
+        riquadro(v.scelta(tr("Leggi la posta anche senza server"), Scorta.accesa(this)) { si -> Scorta.accendi(this, si); giorni() }, v.spiega(tr("Tiene su questo telefono, cifrati, i messaggi degli ultimi giorni e gli allegati che apri. Si cancellano quando esci.")), c)
+        giorni()
     }
     /** Dove vanno gli appuntamenti (.ics) ricevuti per posta. */
     private fun inviti() {
@@ -346,7 +358,7 @@ class Impostazioni : Schermata() {
             if (!e.ok) { vistoPer = base; vistaChiave = e.chiave; impronta.text = e.impronta; certificato.visibility = View.VISIBLE; collega.text = tr("È il mio server, collega"); return }
             val m = Dati.di(this).edit().putString("indirizzo", base).putString("chiave", chiave)
             // Su un altro server l'accesso e i dati di prima non devono restare.
-            if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Posta.dimentica() }
+            if (base != Dati.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Scorta.svuota(this); Posta.dimentica() }
             // An invitation link carries both the server and the code to get in.
             if (Dati.accesso(this) == null || base != Dati.base(this)) m.putString("invito", Utenti.codice(indirizzo.text.toString()) ?: "")
             m.commit()

@@ -65,7 +65,7 @@ class Lettura : Schermata() {
         val resto = (posto - w.sum()).coerceAtLeast(0) / l.size
         l.forEachIndexed { i, b -> b.ellipsize = android.text.TextUtils.TruncateAt.END; (b.layoutParams as LinearLayout.LayoutParams).let { it.width = 0; it.weight = (w[i] + resto).toFloat() } }
     }
-    private fun segnaLetto() { val r = riga ?: return; if (!r.letta && Posta.preferenze.optBoolean("markReadOnOpen", true)) { Azioni.letto(this, r, true); aggiorna() } }
+    private fun segnaLetto() { val r = riga ?: return; if (!r.letta && !Scorta.staccato && Posta.preferenze.optBoolean("markReadOnOpen", true)) { Azioni.letto(this, r, true); aggiorna() } }
     /** Le azioni cambiano i messaggi in memoria: la conversazione aperta li segue. */
     private fun aggiorna() {
         val r = riga ?: return; val ora = (Posta.messaggi + Posta.altri).associateBy { it.rif }
@@ -102,7 +102,7 @@ class Lettura : Schermata() {
     private fun scheda(m: Messaggio): View {
         val r = riga!!; val solo = r.filo.size == 1; val chi = m.da.firstOrNull(); val nome = chi?.vista ?: tr("(mittente sconosciuto)")
         val dentro = v.colonna(0).apply { setPadding(v.dp(17), 0, v.dp(17), v.dp(16)) }
-        val esito = v.colonna(0); val dettagli = v.testo("", 13.5, colore = v.col.tenue).apply { setTextIsSelectable(true); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
+        val esito = v.colonna(0); val dettagli = v.testo("", 13.5, colore = v.col.tenue).apply { movementMethod = android.text.method.LinkMovementMethod.getInstance(); setLineSpacing(0f, 1.15f); visibility = View.GONE; setPadding(v.dp(17), 0, v.dp(17), v.dp(12)) }
         val breve = v.testo(m.anteprima, 14, colore = v.col.tenue, righe = 1)
         val sotto = v.testo(tr("a {0}", m.a.joinToString(", ") { if (Posta.mio(it.indirizzo)) tr("io") else it.vista }.ifEmpty { tr("(nascosti)") }), 13.5, colore = v.col.tenue, righe = 1)
         val chiaro = v.testo(nome, 16.5, true, righe = 1)
@@ -132,10 +132,17 @@ class Lettura : Schermata() {
         apri(m.rif in aperti)
         return tutto
     }
-    private fun chiTutti(m: Messaggio, d: JSONObject?): String {
+    /** Everyone's whole address: a touch copies it. */
+    private fun chiTutti(m: Messaggio, d: JSONObject?): CharSequence {
         fun l(p: List<Persona>) = p.joinToString(", ") { if (it.nome.isBlank()) it.indirizzo else "${it.nome} <${it.indirizzo}>" }
         val cc = d?.persone("cc").orEmpty(); val casella = Posta.caselle.find { it.id == m.rif.casella }
-        return listOfNotNull(tr("Da") + ": " + l(m.da), tr("A") + ": " + l(m.a).ifEmpty { tr("(nascosti)") }, if (cc.isEmpty()) null else "Cc: " + l(cc), Quando.intera(this, m.data), if (Posta.caselle.size > 1) casella?.nome else null).joinToString("\n")
+        return listOfNotNull(tr("Da") + ": " + l(m.da), tr("A") + ": " + l(m.a).ifEmpty { tr("(nascosti)") }, if (cc.isEmpty()) null else "Cc: " + l(cc), Quando.intera(this, m.data), if (Posta.caselle.size > 1) casella?.nome else null).joinToString("\n").let { t -> android.text.SpannableString(t).apply {
+            var da = 0
+            for (a in (m.da + m.a + cc).map { it.indirizzo }.filter { it.isNotEmpty() }) {
+                val i = t.indexOf(a, da); if (i < 0) continue; da = i + a.length
+                setSpan(object : android.text.style.ClickableSpan() { override fun onClick(x: View) = copia(a); override fun updateDrawState(p: android.text.TextPaint) { p.color = v.col.accento } }, i, da, 0)
+            }
+        } }
     }
 
     private fun nascondi(c: Controllo) { c.mostrato = false; c.dove.removeAllViews() }
@@ -175,23 +182,31 @@ class Lettura : Schermata() {
         val gia = if (remoto == null) Posta.letti[q] else null
         if (gia != null && dove != null) { riempi(q, dove, gia); return }
         (dove ?: corpo).run { removeAllViews(); addView(v.gira()) }
-        fai({ Api.ogg(this, "GET", "/api/message?" + q.chiesta + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", tempo = 75_000) }, { e ->
-            (dove ?: corpo).run {
+        var arrivato = false; var copiato = false; val base = remoto == null && !pixel
+        /** The copy on the phone, if there is one and the server hasn't answered yet. */
+        fun copia(senza: () -> Unit) = fai({ if (base) Scorta.corpo(this, q) else null }, { senza() }) { d -> if (d == null) senza() else if (!arrivato && !copiato) { copiato = true; mostrato(q, dove, d.put(SALVATO, true)) } }
+        if (base) if (Scorta.staccato) copia {} else FILO.postDelayed({ if (!arrivato && !isDestroyed) copia {} }, 3000)
+        fai({ Api.ogg(this, "GET", "/api/message?" + q.chiesta + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", tempo = 75_000) }, { e -> fun errore() = (dove ?: corpo).run {
                 removeAllViews()
                 addView(v.colonna(if (dove == null) 18 else 0, v.testo(if (e is Api.Errore && e.scaduto) tr("Il messaggio non è più qui.") else Api.spiega(this@Lettura, e), 15, colore = v.col.testo2), v.bottone(tr("Riprova"), false) { carica(q, dove, remoto, pixel) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }))
             }
+            if (Scorta.assente(e)) copia(::errore) else { arrivato = true; errore() }
         }) { d ->
-            Posta.letti[q] = d
-            if (dove != null) riempi(q, dove, d) else { val m = Messaggio(d); riga = Riga(m, listOf(m), listOf(m)); disegna(); segnaLetto() }
+            arrivato = true; Posta.letti[q] = d; if (!pixel) Scorta.letto(this, q, d)
+            mostrato(q, dove, d)
         }
+    }
+    private fun mostrato(q: Rif, dove: LinearLayout?, d: JSONObject) {
+            if (dove != null) riempi(q, dove, d) else { val m = Messaggio(d); riga = Riga(m, listOf(m), listOf(m)); disegna(); segnaLetto() }
     }
     private fun rileggi(q: Rif, dove: LinearLayout) { Posta.letti.clear(); carica(q, dove, null) }
 
     private fun riempi(q: Rif, dove: LinearLayout, d: JSONObject) {
-        dove.removeAllViews()
-        // What we wrote ourselves needs no check.
-        if (Posta.uso(q.casella, q.cartella) !in MIE && !d.optBoolean("draft") && d.persone("from").none { Posta.mio(it.indirizzo) && Posta.uso(q.casella, q.cartella) == null }) controlla(q, false)
         fun tasto(n: String, nudo: Boolean = false, f: () -> Unit) = v.bottone(n, false, nudo = nudo, alto = 40, fai = f)
+        dove.removeAllViews(); val salvato = d.optBoolean(SALVATO)
+        if (salvato) dove.addView(v.nota(R.drawable.i_telefono, tr("Copia salvata sul telefono: il server non risponde."), tasto(tr("Riprova")) { carica(q, dove, null) }))
+        // What we wrote ourselves needs no check.
+        if (!salvato && Posta.uso(q.casella, q.cartella) !in MIE && !d.optBoolean("draft") && d.persone("from").none { Posta.mio(it.indirizzo) && Posta.uso(q.casella, q.cartella) == null }) controlla(q, false)
         d.str("snoozedUntil")?.let { t -> dove.addView(v.nota(R.drawable.i_sveglia, tr("Posticipato: torna nella posta in arrivo {0}.", Quando.torna(this, istante(t))), tasto(tr("Riporta ora")) { riga?.let { Azioni.riporta(this, it); finish() } })) }
         val spam = d.optJSONArray("spam").stringhe()
         if (spam.isNotEmpty()) {
@@ -208,13 +223,13 @@ class Lettura : Schermata() {
             dove.addView(v.nota(R.drawable.i_spam, tr("Sembra spam.") + " " + spam.joinToString(" "), *pulsanti.toTypedArray(), colore = v.col.pericolo))
         }
         // Posta certificata: il messaggio vero è allegato alla busta del gestore, e si mostra al suo posto.
-        val pec = d.optJSONObject("pec"); val originale = pec?.let { originale(it, d) }; var dentro: JSONObject? = null; var apriBusta = originale == null
+        val pec = d.optJSONObject("pec"); val originale = Pec.originale(d); var dentro: JSONObject? = null; var apriBusta = originale == null
         val busta = if (originale == null) dove else v.colonna(0).apply { visibility = View.GONE; layoutParams = posto() }
         val vero = v.colonna(0).apply { layoutParams = posto() }
         var stampaBusta: (Boolean) -> Unit = {}
         fun carta(pdf: Boolean = false) { val e = dentro; if (e != null) Stampa.apri(this, e, e.str("html"), "${d.persone("from").firstOrNull()?.indirizzo ?: ""}, ${Quando.intera(this, istante(d.str("date")))}", pdf) else stampaBusta(pdf) }
         val html = d.str("html"); val bloccate = d.optInt("remoteContentBlocked"); val dominio = d.optJSONObject("senderDomain")
-        if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded")) {
+        if (html != null && bloccate > 0 && !d.optBoolean("remoteContentLoaded") && !salvato) {
             val falso = d.str("allowlistSkipped") == "dmarc-fail" && dominio != null
             val pulsanti = arrayListOf<View>(tasto(tr("Solo per questa volta")) { carica(q, dove, true) })
             if (dominio != null && !falso) pulsanti += tasto(tr("Sempre da {0}", dominio.optString("display")), true) { fai({ Api.testo(this, "POST", "/api/image-domains", JSONObject().put("domain", dominio.optString("domain"))) }) { rileggi(q, dove) } }
@@ -272,13 +287,8 @@ class Lettura : Schermata() {
         if (html != null && d.optBoolean("partial")) immagini(q, d, html) { intero = it; mostra() }
     }
     /** Dove sta un allegato del messaggio, per il server. */
-    private fun via(x: JSONObject) = x.str("part")?.let { "part=" + Api.q(it) } ?: "index=${x.getInt("index")}"
-    /** Come sul server (message.rs). */
-    private fun eEml(x: JSONObject) = x.optString("mimeType") == "message/rfc822" || x.optString("filename").endsWith(".eml", true)
-    private fun originale(pec: JSONObject, d: JSONObject): JSONObject? {
-        if (pec.optString("kind") == "receipt") return null
-        val l = d.optJSONArray("attachments").oggetti(); return l.find { it.optString("filename").equals("postacert.eml", true) } ?: l.find(::eEml)
-    }
+    private fun via(x: JSONObject) = Pec.via(x)
+    private fun eEml(x: JSONObject) = Pec.eEml(x)
     /** Ciò che la busta dichiara. Mai "certificato" da noi: chiunque può scrivere quelle intestazioni. */
     private fun nomePec(p: JSONObject) = when (p.optString("kind")) {
         "message" -> tr("Posta certificata (PEC): questo è il messaggio originale, dentro la busta del gestore.")
@@ -314,7 +324,8 @@ class Lettura : Schermata() {
     private fun interno(q: Rif, dove: LinearLayout, via: String, dentro: List<Int>, remoto: Boolean = false, pronto: (JSONObject, (Boolean) -> Unit) -> Unit) {
         dove.removeAllViews(); dove.addView(v.gira())
         fun ancora(immagini: Boolean) = interno(q, dove, via, dentro, immagini, pronto)
-        fai({ Api.ogg(this, "GET", "/api/eml?${q.chiesta}&${strada(via, dentro)}" + if (remoto) "&remote=1" else "", tempo = 75_000) }, { e -> dove.removeAllViews(); dove.addView(v.nota(R.drawable.i_attento, Api.spiega(this, e), v.bottone(tr("Riprova"), false, alto = 40) { ancora(remoto) })) }) { d ->
+        val chiesto = Pec.percorso(q, strada(via, dentro))
+        fai({ if (remoto) Api.ogg(this, "GET", "$chiesto&remote=1", tempo = 75_000) else Scorta.pezzo(this, q, chiesto, 75_000) }, { e -> dove.removeAllViews(); dove.addView(v.nota(R.drawable.i_attento, Api.spiega(this, e), v.bottone(tr("Riprova"), false, alto = 40) { ancora(remoto) })) }) { d ->
             dove.removeAllViews()
             val chi = d.persone("from").firstOrNull()
             dove.addView(v.testo(d.optString("subject").ifBlank { tr("(senza oggetto)") }, 17, true).apply { setTextIsSelectable(true) })
@@ -397,7 +408,7 @@ class Lettura : Schermata() {
                 try {
                     for ((i, a) in l.withIndex()) {
                         val (x, strada) = a; runOnUiThread { conta(i + 1) }
-                        fatti += Scaricati.metti(c, Scaricati.nome(x.optString("filename")), tipoDi(x), dove) { o -> Api.apri(c, "GET", "/api/attachment?${q.chiesta}&$strada", tempo = 120_000).inputStream.use { it.copyTo(o) } }.uri
+                        fatti += Scaricati.metti(c, Scaricati.nome(x.optString("filename")), tipoDi(x), dove) { o -> Scorta.allegato(c, "${q.chiesta}&$strada").use { it.copyTo(o) } }.uri
                     }
                 } catch (e: Exception) { fatti.forEach { Scaricati.butta(c, it) }; dove.genitore?.let { Scaricati.butta(c, it) }; throw e }
             }, { e -> lavora = false; b.text = scritta; avviso(tr("{0} non scaricato: {1}", cartella, Api.spiega(this, e))) }) { lavora = false; b.text = scritta; avviso(tr("Salvati nella cartella {0}", cartella)) }
@@ -411,14 +422,16 @@ class Lettura : Schermata() {
         if (!apri) avviso(tr("Scarico {0}…", nome))
         val c = applicationContext
         fai({
-            val h = Api.apri(c, "GET", "/api/attachment?${q.chiesta}&$strada", tempo = 120_000)
-            Scaricati.metti(c, nome, tipo) { o -> h.inputStream.use { it.copyTo(o) } }
+            val h = Scorta.allegato(c, "${q.chiesta}&$strada")
+            Scaricati.metti(c, nome, tipo) { o -> h.use { it.copyTo(o) } }
         }, { e -> avviso(tr("{0} non scaricato: {1}", nome, Api.spiega(this, e))) }) { x -> if (apri) Scaricati.vedi(this, x.uri, tipo) else Scaricati.detto(this, nome, x, tipo) }
     }
     /** Si risponde all'ultimo messaggio della conversazione. */
     private fun rispondi(modo: String) { val m = riga?.filo?.last() ?: return; startActivity(Intent(this, Scrivi::class.java).putExtra("modo", modo).putExtra("a", m.rif.json().toString())) }
 
     internal companion object {
+        /** Put on a message read from the phone. */
+        private const val SALVATO = "salvato"
         /** Folders with what we wrote. */
         private val MIE = listOf("sent", "drafts")
         /** Come web/src/openings.ts. */

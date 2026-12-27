@@ -547,6 +547,29 @@ class SchermateTest {
         campi(i).last().setText("non un token!"); tocca(i, "Prova"); assertTrue(c(i, "Questo non sembra un token di GitHub.")); campi(i).last().setText(""); campi(i).let { it[it.size - 2] }.setText("https://altro.example.com/a/b"); scritta(i, "Salva"); assertTrue(c(i, "Questa non è una repo di GitHub."))
         campi(i).let { it[it.size - 2] }.setText("https://github.com/anna/posta"); scritta(i, "Salva"); assertEquals("anna/posta", Dati.aggiornaDa(c)); Dati.aggiornaDa(c, null, null)
     }
+    /** The mail of the last days is on the phone: without the server it can be read and searched, and it goes away on signing out. */
+    @Test fun zdb_senzaServer() {
+        Scorta.chiaveDiProva = ByteArray(32) { 7 }; val dove = File(c.noBackupFilesDir, "scorta")
+        // On a connection that is paid for it takes a few at a time: after the other tests there are more of them.
+        @Suppress("DEPRECATION") Shadows.shadowOf(c.getSystemService(android.net.ConnectivityManager::class.java)).setActiveNetworkInfo(org.robolectric.shadows.ShadowNetworkInfo.newInstance(android.net.NetworkInfo.DetailedState.CONNECTED, android.net.ConnectivityManager.TYPE_WIFI, 0, true, android.net.NetworkInfo.State.CONNECTED))
+        try {
+            entra(); val m = Api.ogg(c, "GET", "/api/messages?limit=100").getJSONArray("messages").oggetti().map(::Messaggio); val cena = m.first { "Cena" in it.oggetto && "Perfetto" in it.anteprima }; val nonLetti = m.filter { !it.letto }.map { it.rif }.toSet()
+            Scorta.aggiorna(c, true); aspetta("raccolta", 40) { Scorta.corpo(c, cena.rif) != null && Scorta.corpo(c, m.first { "Offerte" in it.oggetto }.rif) != null && Scorta.peso(c) > 20_000 }
+            assertEquals("raccogliere non è leggere", nonLetti, Api.ogg(c, "GET", "/api/messages?limit=100").getJSONArray("messages").oggetti().map(::Messaggio).filter { !it.letto }.map { it.rif }.toSet())
+            assertFalse(Scorta.corpo(c, m.first { "Offerte" in it.oggetto }.rif)!!.optBoolean("remoteContentLoaded"))
+            assertTrue(dove.listFiles()!!.none { f -> f.readBytes().toString(Charsets.ISO_8859_1).let { "alle 20" in it || "example.com" in it } })
+            val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get(); aspetta("scheda") { c(i, "Leggi la posta anche senza server") && c(i, "Occupa") }; foto(i, "109-scorta-scelta"); assertTrue(c(i, "30 giorni"))
+            // Nobody answers any more at that address.
+            Posta.dimentica(); Dati.di(c).edit().putString("indirizzo", "https://127.0.0.1:9").commit()
+            val x = Robolectric.buildActivity(MainActivity::class.java).setup().get(); aspetta("elenco dal telefono") { c(x, "Fattura di dicembre") && c(x, "Senza collegamento") && fermo(x) }; foto(x, "110-senza-server")
+            assertTrue(Scorta.staccato); assertEquals("Casa", Posta.caselle.first().nome)
+            val y = apri(x, "Cena di sabato"); aspetta("copia") { c(y, "Copia salvata sul telefono") }; foto(y, "111-copia"); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "alle 20" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data }); assertEquals(0, Azioni.inCorso)
+            assertEquals(listOf(cena.rif), Scorta.elenco(c, Dove(cerca = "perfetto sabato"))!!.first.map { it.rif }); assertTrue(Scorta.elenco(c, Dove(cerca = "perfetto zzz"))!!.first.isEmpty()); assertEquals(setOf("Fattura di dicembre"), Scorta.elenco(c, Dove(cerca = "da:studio@example.com"))!!.first.map { it.oggetto }.toSet()); assertEquals(cena.rif, Scorta.elenco(c, Dove(cerca = "oggetto:\"cena di\" PERFÈTTO"))!!.first.single().rif)
+            // It answers again: the list is the server's once more.
+            Dati.di(c).edit().putString("indirizzo", base).commit(); tocca(x, "Riprova"); aspetta("tornato") { !Scorta.staccato && !c(x, "Senza collegamento") && Posta.cursore != null }
+            Dati.accesso(c, null); assertFalse(dove.exists()); assertNull(Scorta.elenco(c, Dove()))
+        } finally { Scorta.chiaveDiProva = null; Dati.di(c).edit().putString("indirizzo", base).commit(); dove.deleteRecursively() }
+    }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun ze_accessi() {
         entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }

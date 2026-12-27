@@ -21,6 +21,7 @@ internal object Azioni {
             Schermata.FILO.post {
                 inCorso--
                 r.onSuccess { j ->
+                    val via = prima.filter { it.rif in quali && subito(it) == null }.map { it.rif }; if (via.isNotEmpty()) Schermata.FILI.execute { Scorta.togli(c, via) }
                     if (detto != null) { val u = j.optJSONArray("undo").oggetti(); if (u.isEmpty()) Schermata.dillo(detto) else Schermata.dillo(detto, Testi.di(c, "Annulla")) { annulla(it, u) } }
                 }.onFailure { e ->
                     if (e is Api.Uscito) { Schermata.novita(); return@onFailure }

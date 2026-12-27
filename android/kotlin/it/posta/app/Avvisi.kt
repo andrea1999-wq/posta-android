@@ -99,7 +99,7 @@ class Avvisi : Service() {
             Rete.eventi(c.inputStream, object : Rete.Ascolto {
                 override fun vivo() { ultimoSegno = SystemClock.elapsedRealtime() }
                 override fun evento(nome: String, dati: String) {
-                    if (nome == "pronto") { if (Dati.ultimo(this@Avvisi) == 0L) Dati.ultimo(this@Avvisi, dati.toLong()); dice("Collegata al tuo server"); if (blocco.isHeld) blocco.release() }
+                    if (nome == "pronto") { if (Dati.ultimo(this@Avvisi) == 0L) Dati.ultimo(this@Avvisi, dati.toLong()); dice("Collegata al tuo server"); if (blocco.isHeld) blocco.release(); Scorta.arrivato(); Scorta.aggiorna(this@Avvisi) }
                     if (nome == "avviso") { blocco.acquire(10_000); try { arriva(JSONObject(dati)) } catch (e: JSONException) { Log.w("Posta", "avviso illeggibile") } }
                 }
             })
@@ -112,7 +112,7 @@ class Avvisi : Service() {
         Dati.ultimo(this, v.getLong("id"))
         val d = v.getJSONObject("data")
         val n = getSystemService(NotificationManager::class.java)
-        Schermata.novita()
+        Schermata.novita(); Scorta.aggiorna(this, nuova = true)
         if (d.optString("type") == "clear") { d.optJSONArray("tags")?.let { t -> for (i in 0 until t.length()) n.cancel(t.getString(i), N_POSTA); raccogli(this, t.stringhe().toSet()) }; return }
         // Several messages together come one by one too: each gets its own line, and only the first makes a sound.
         val singole = d.optJSONArray("items").oggetti()

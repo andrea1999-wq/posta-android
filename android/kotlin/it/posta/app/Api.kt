@@ -19,7 +19,9 @@ internal object Api {
     fun q(s: Any?): String = URLEncoder.encode(s.toString(), "UTF-8")
 
     /** Apre la richiesta e controlla la risposta; chi la usa legge `inputStream`. */
-    fun apri(c: Context, metodo: String, percorso: String, tipo: String? = null, tempo: Int = 30_000, scrivi: ((OutputStream) -> Unit)? = null): HttpsURLConnection {
+    fun apri(c: Context, metodo: String, percorso: String, tipo: String? = null, tempo: Int = 30_000, scrivi: ((OutputStream) -> Unit)? = null): HttpsURLConnection =
+        try { chiama(c, metodo, percorso, tipo, tempo, scrivi).also { Scorta.arrivato() } } catch (e: IOException) { if (Scorta.assente(e)) Scorta.perso(e) else Scorta.arrivato(); throw e }
+    private fun chiama(c: Context, metodo: String, percorso: String, tipo: String?, tempo: Int, scrivi: ((OutputStream) -> Unit)?): HttpsURLConnection {
         val base = Dati.base(c) ?: throw Uscito()
         val gettone = Dati.accesso(c)
         val h = Rete.apri(base + percorso, controllo(c))

@@ -11,6 +11,24 @@ import kotlin.system.exitProcess
 private var n = 0
 private fun ok(b: Boolean, s: String) { n++; if (!b) { println("NO: $s"); exitProcess(1) } }
 
+private fun cassa() {
+    for (s in listOf("2026-12-01", "1/12/2026", "1.12.26")) ok(Scorta.giorno(s) == java.time.LocalDate.of(2026, 12, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), "giorno $s")
+    for (s in listOf("ieri", "31/2/2026", "")) ok(Scorta.giorno(s) == null, "non è un giorno: $s")
+    val d = java.nio.file.Files.createTempDirectory("cassa").toFile(); val k = ByteArray(32) { it.toByte() }
+    try {
+        val x = Cassa(File(d, "x"), k); val testo = "Ciao Anna, ".repeat(500)
+        x.metti("uno", "corpo", testo.toByteArray()); x.metti("uno", "allegato", ByteArray(0)); x.metti("due", "corpo", byteArrayOf(1, 2, 3))
+        ok(String(x.prendi("uno", "corpo")!!) == testo && x.prendi("uno", "allegato")!!.isEmpty() && x.prendi("tre", "corpo") == null, "si rilegge"); ok(x.ha("due", "corpo") && !x.ha("due", "altro"), "c'è")
+        val file = File(d, "x").listFiles()!!; ok(file.size == 3 && file.none { f -> "Ciao" in f.readBytes().toString(Charsets.ISO_8859_1) || "uno" in f.name || "corpo" in f.name }, "niente in chiaro")
+        ok(Cassa(File(d, "x"), ByteArray(32)).let { it.prendi("uno", "corpo") == null }, "con un'altra chiave non si trova")
+        // One file in the place of another, or changed: refused.
+        val (a, b) = file.filter { it.length() > 0 }.sortedBy { it.length() }.let { it.first() to it.last() }; val prima = b.readBytes(); b.writeBytes(a.readBytes()); ok(x.prendi("uno", "corpo") == null, "scambiato"); b.writeBytes(prima.also { it[40] = (it[40] + 1).toByte() }); ok(x.prendi("uno", "corpo") == null, "rovinato")
+        x.metti("uno", "corpo", testo.toByteArray()); File(d, "x").listFiles()!!.forEach { it.setLastModified(1000) }; x.sfoltisci(5000, listOf("due")); ok(!x.ha("uno", "corpo") && !x.ha("uno", "allegato") && x.ha("due", "corpo"), "via i vecchi")
+        x.togli(listOf("due")); ok(!x.ha("due", "corpo") && x.peso == 0L, "tolto")
+        x.metti("uno", "corpo", byteArrayOf(1)); x.svuota(); x.metti("uno", "corpo", byteArrayOf(1)); ok(!File(d, "x").exists() && x.prendi("uno", "corpo") == null, "dopo svuotata non si scrive più")
+    } finally { d.deleteRecursively() }
+}
+
 private fun rete(a: List<String>) {
     for ((x, y) in listOf("posta.example.com" to "https://posta.example.com", " https://10.0.0.1:8443/x?y#z " to "https://10.0.0.1:8443", "HTTPS://Posta.Example.com:443/" to "https://posta.example.com", "" to null, "http://x.it" to null, "file:///etc/passwd" to null, "javascript:alert(1)" to null, "https://a:b@x.it" to null, "https://" to null, "https://x.it:99999" to null))
         ok(Rete.indirizzo(x) == y, "$x -> ${Rete.indirizzo(x)}")
@@ -180,6 +198,7 @@ private fun nomi() {
     ok(Scaricati.nome("è".repeat(400) + ".pdf").takeLast(4) == ".pdf", "estensione"); ok(Scaricati.nome("a:b.PDF") == "a-b.PDF", "nome file"); ok(Scaricati.nome("???") == "allegato", "senza nome")
 }
 fun main(a: Array<String>) {
+    cassa()
     rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())

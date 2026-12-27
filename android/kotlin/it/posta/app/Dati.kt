@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 
-/** Ciò che l'app ricorda: il server, la chiave confermata, l'accesso, se avvisare. Mai i messaggi. */
+/** Ciò che l'app ricorda: il server, la chiave confermata, l'accesso, se avvisare. I messaggi, se si vuole, stanno cifrati in Scorta. */
 internal object Dati {
     fun di(c: Context): SharedPreferences = c.getSharedPreferences("posta", Context.MODE_PRIVATE)
     fun base(c: Context): String? = di(c).getString("indirizzo", null)
@@ -37,7 +37,7 @@ internal object Dati {
         }
         return d.getString("accesso", null)?.ifEmpty { null }
     }
-    fun accesso(c: Context, gettone: String?) { di(c).edit().putString("accesso", gettone ?: "").commit() }
+    fun accesso(c: Context, gettone: String?) { di(c).edit().putString("accesso", gettone ?: "").commit(); if (gettone.isNullOrEmpty()) Scorta.svuota(c) }
     /** Il nostro cookie fra quelli dati, se c'è e non è vuoto. */
     fun biscotto(l: List<String>?) = l?.map { it.substringBefore(';').trim() }?.firstOrNull { it.startsWith("__Host-posta=") && it.length > 13 }
 

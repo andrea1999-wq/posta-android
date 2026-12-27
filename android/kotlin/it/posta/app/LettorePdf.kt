@@ -60,7 +60,7 @@ class LettorePdf : Schermata() {
             // Ciò che è rimasto se l'app è stata chiusa di colpo.
             d.listFiles()?.forEach { it.delete() }
             val f = File.createTempFile("pdf", null, d)
-            try { Api.apri(c, "GET", "/api/attachment?$dove", tempo = 120_000).inputStream.use { i -> f.outputStream().use { i.copyTo(it) } } } catch (e: Exception) { f.delete(); throw e }
+            try { Scorta.allegato(c, dove).use { i -> f.outputStream().use { i.copyTo(it) } } } catch (e: Exception) { f.delete(); throw e }
             f
         }, { e -> al(v.vuota(R.drawable.i_attento, Api.spiega(this, e), v.bottone(tr("Riprova"), false) { prendi() })) }) { f -> file = f; giu.visibility = View.VISIBLE; leggi(f, null) }
     }

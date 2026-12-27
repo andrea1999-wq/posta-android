@@ -111,7 +111,7 @@ internal data class Dove(val casella: String? = null, val cartella: String = "IN
     }
 }
 
-/** La posta tenuta in memoria finché vive l'app: mai su disco. */
+/** La posta tenuta in memoria finché vive l'app. Quella sul telefono è in Scorta. */
 internal object Posta {
     var io: JSONObject? = null
     var caselle: List<Casella> = emptyList()

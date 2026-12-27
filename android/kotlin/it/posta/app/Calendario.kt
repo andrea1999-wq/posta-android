@@ -37,7 +37,7 @@ internal class Calendario(private val s: MainActivity) {
     fun leggi() {
         if (oggi != LocalDate.now()) { if (giorno == oggi) giorno = LocalDate.now(); oggi = LocalDate.now() }
         letto = ""
-        s.fai({ Api.lista(s, "/api/calendars") }, { e -> if (fonti == null) { errori = listOf(Api.spiega(s, e)); disegna(false) } else s.sbaglio(e) }) { fonti = it; disegna(false); leggiEventi() }
+        s.fai({ Scorta.lista(s, "/api/calendars") }, { e -> if (fonti == null) { errori = listOf(Api.spiega(s, e)); disegna(false) } else s.sbaglio(e) }) { fonti = it; disegna(false); leggiEventi() }
     }
     private fun leggiEventi() {
         if (agende.isEmpty()) { eventi = emptyList(); return }
@@ -45,7 +45,7 @@ internal class Calendario(private val s: MainActivity) {
         if (quale == letto) return
         letto = quale; sto++; giro.visibility = View.VISIBLE
         fun fine() { if (--sto == 0) giro.visibility = View.INVISIBLE }
-        s.fai({ Api.ogg(s, "GET", "/api/events?from=${Api.q(da)}&to=${Api.q(a)}&tz=${Api.q(z.id)}", tempo = 60_000) }, { e -> fine(); if (letto == quale) { letto = ""; errori = listOf(Api.spiega(s, e)); disegna(false) } }) { j ->
+        s.fai({ Scorta.ogg(s, "/api/events?from=${Api.q(da)}&to=${Api.q(a)}&tz=${Api.q(z.id)}", tempo = 60_000) }, { e -> fine(); if (letto == quale) { letto = ""; errori = listOf(Api.spiega(s, e)); disegna(false) } }) { j ->
             fine()
             if (letto == quale) { eventi = j.optJSONArray("events").oggetti().map(::Evento); errori = j.optJSONArray("errors").oggetti().map { it.optString("name") + ": " + it.optString("error") }; disegna(false) }
         }
