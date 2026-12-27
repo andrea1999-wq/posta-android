@@ -15,7 +15,7 @@ abstract class Schermata : Activity() {
     internal lateinit var v: Vista
     private lateinit var radice: FrameLayout
     /** Il contenuto della schermata, dentro i margini del sistema. */
-    private lateinit var dentro: FrameLayout
+    internal lateinit var dentro: FrameLayout
     private lateinit var chiusa: LinearLayout
     private var barretta: View? = null
     private val fogli = ArrayList<Foglio>()

@@ -6,15 +6,15 @@ import android.widget.*
 import org.json.*
 
 /** A category the received mail is divided into, as in web/src/components/Topics.tsx. The server chooses, here they are shown and changed. */
-internal data class Argomento(val id: String, val nome: String, /** Not added by hand. */ val serie: Boolean, val tutti: Int, val nuovi: Int) {
+internal data class Argomento(val id: String, val nome: String, /** Not added by hand. */ val serie: Boolean, val tutti: Int, val nuovi: Int, /** Kept, but out of the menu. */ val nascosta: Boolean = false) {
     var regole: List<JSONObject> = emptyList()
-    constructor(j: JSONObject) : this(j.getString("id"), j.optString("name"), j.optBoolean("builtin"), j.optInt("total"), j.optInt("unread")) { regole = j.optJSONArray("rules").oggetti() }
+    constructor(j: JSONObject) : this(j.getString("id"), j.optString("name"), j.optBoolean("builtin"), j.optInt("total"), j.optInt("unread"), j.optBoolean("hidden")) { regole = j.optJSONArray("rules").oggetti() }
     val icona get() = ICONE[id] ?: R.drawable.i_gruppo
     companion object {
         val ICONE = mapOf("work" to R.drawable.i_lavoro, "orders" to R.drawable.i_pacco, "market" to R.drawable.i_negozio, "bank" to R.drawable.i_banca, "bills" to R.drawable.i_ricevuta, "payslip" to R.drawable.i_euro, "security" to R.drawable.i_scudo,
             "social" to R.drawable.i_persone, "promo" to R.drawable.i_megafono, "travel" to R.drawable.i_aereo, "events" to R.drawable.i_calendario_ora, "paperwork" to R.drawable.i_testo, "tech" to R.drawable.i_computer, "games" to R.drawable.i_gioco)
-        /** In the menu: those with some mail, and those added by hand even when empty. */
-        fun visibili(l: List<Argomento>) = l.filter { it.tutti > 0 || !it.serie }
+        /** In the menu: those with some mail, and those added by hand even when empty; never those hidden. */
+        fun visibili(l: List<Argomento>) = l.filter { !it.nascosta && (it.tutti > 0 || !it.serie) }
         /** Everything the server has, even if empty; nothing if they are off. */
         fun tutti(j: JSONObject) = if (j.optBoolean("on")) j.optJSONArray("topics").oggetti().map(::Argomento) else emptyList()
         /** Corrects a message: first where it goes, then whether the sender's others go there too. */
@@ -56,8 +56,8 @@ internal class Categorie(private val s: Schermata, dove: LinearLayout) {
         if (acceso) {
             if (x.optBoolean("preparing")) c.addView(v.spiega(s.tr("Sto leggendo le mail per dividerle: fra poco compaiono anche i numeri.")))
             val tutti = Argomento.tutti(x)
-            if (tutti.isNotEmpty()) c.addView(v.lista(tutti.map { a -> if (apre == a.id) modulo() else v.fila(v.figura(a.icona, v.col.testo2, 19), v.testo(a.nome, 15.5).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } },
-                v.testo(if (a.tutti > 0) a.tutti.toString() else "", 13.5, colore = v.col.tenue), v.icona(R.drawable.i_scrivi, s.tr("Modifica") + ": " + a.nome, dentro = 17) { apri(a) }, v.icona(R.drawable.i_elimina, s.tr("Elimina") + ": " + a.nome, dentro = 17) {
+            if (tutti.isNotEmpty()) c.addView(v.lista(tutti.map { a -> if (apre == a.id) modulo() else v.fila(v.figura(a.icona, v.col.testo2, 19), v.testo(a.nome, 15.5, colore = if (a.nascosta) v.col.tenue else v.col.testo).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } },
+                v.testo(if (a.tutti > 0) a.tutti.toString() else "", 13.5, colore = v.col.tenue), v.icona(if (a.nascosta) R.drawable.i_occhio_no else R.drawable.i_occhio, s.tr(if (a.nascosta) "Mostra nel menu" else "Nascondi dal menu") + ": " + a.nome, dentro = 17) { fai("PUT", "/" + Api.q(a.id) + "/menu", JSONObject().put("on", a.nascosta)) }, v.icona(R.drawable.i_scrivi, s.tr("Modifica") + ": " + a.nome, dentro = 17) { apri(a) }, v.icona(R.drawable.i_elimina, s.tr("Elimina") + ": " + a.nome, dentro = 17) {
                     s.chiedi(s.tr("Eliminare la categoria “{0}”?", a.nome), s.tr("Le mail non si toccano: restano nelle loro cartelle."), s.tr("Elimina"), true) { fai("DELETE", "/" + Api.q(a.id)) } }) }).apply { layoutParams = posto(sopra = v.dp(10), sotto = v.dp(10)) })
             if (apre == "") c.addView(modulo()) else c.addView(v.bottone(s.tr("Aggiungi una categoria"), false, R.drawable.i_piu, alto = 42) { apri(null) })
             if (x.optInt("removed") > 0) c.addView(v.bottone(s.tr("Rimetti quelle di serie"), false, nudo = true, alto = 42) { fai("POST", "/defaults") })

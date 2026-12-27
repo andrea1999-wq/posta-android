@@ -174,6 +174,7 @@ private fun accessi() {
     // The categories: what the menu shows, how they are asked for and how many are to read.
     val temi = listOf(Argomento("bills", "Bollette", true, 3, 2), Argomento("travel", "Viaggi", true, 0, 0), Argomento("abc", "Casa", false, 0, 0))
     ok(Argomento.visibili(temi).map { it.id } == listOf("bills", "abc"), "categorie nel menu")
+    ok(Argomento.visibili(temi.map { it.copy(nascosta = it.id == "bills") }).map { it.id } == listOf("abc"), "una categoria nascosta resta fuori dal menu")
     ok(temi[0].icona == R.drawable.i_ricevuta && temi[2].icona == R.drawable.i_gruppo, "icona della categoria")
     Dove(cartella = Dove.ARGOMENTO + "bills").let { ok(it.argomento == "bills" && it.insieme && !it.unica && !it.arrivoUnico && it.uso == "topic", "elenco di una categoria") }
     ok(Dove().arrivoUnico && !Dove().insieme && Dove("a").argomento == null && Dove(cartella = Dove.SPAM).insieme, "gli altri elenchi")
@@ -181,6 +182,8 @@ private fun accessi() {
     ok(Posta.daLeggere(Dove(cartella = Dove.ARGOMENTO + "bills")) == 2 && Posta.daLeggere(Dove(cartella = Dove.STELLE)) == 4 && Posta.daLeggere(Dove(cartella = Dove.INVIATI)) == 0, "quante da leggere, anche nelle contrassegnate")
     Posta.argomenti = emptyList(); Posta.stelle = 0
     ok(Moto.sparite(listOf(3, 2, 1), listOf(3, 1)) == setOf(2) && Moto.sparite(listOf(1), emptyList()) == setOf(1) && Moto.sparite((1..50).toList(), listOf(99)).isEmpty() && Moto.sparite(listOf(2), listOf(3, 2)).isEmpty(), "righe appena sparite")
+    ok(Api.irraggiungibile(Api.Errore("HTTP 502", 502)) && Api.irraggiungibile(java.net.ConnectException()) && Api.irraggiungibile(java.net.SocketTimeoutException()), "server che non risponde")
+    ok(!Api.irraggiungibile(Api.Errore("La casella non risponde", 502)) && !Api.irraggiungibile(Api.Errore("HTTP 500", 500)) && !Api.irraggiungibile(Api.Uscito()) && !Api.irraggiungibile(javax.net.ssl.SSLException("x")), "gli errori che il server spiega restano")
     // A touched recipient shows the address the name was hiding, and the name again.
     Persona("Anna", "anna@example.com").let { ok(Indirizzi.mostrato(it, false) == "Anna" && Indirizzi.mostrato(it, true) == "anna@example.com" && Indirizzi.nasconde(it) && !Indirizzi.nasconde(Persona("", "b@example.com")), "indirizzo dietro il nome") }
     ok(Avvisi.azioni("482913").let { it.size == 3 && it[0].first == Avvisi.COPIA } && Avvisi.azioni(null).none { it.first == Avvisi.COPIA }, "codice da copiare nell'avviso")

@@ -53,7 +53,10 @@ internal object Api {
     fun ogg(c: Context, metodo: String, percorso: String, corpo: JSONObject? = null, tempo: Int = 30_000) = JSONObject(testo(c, metodo, percorso, corpo, tempo))
     fun lista(c: Context, percorso: String) = JSONArray(testo(c, "GET", percorso)).oggetti()
 
+    /** Nobody answers, or only the proxy in front of the server does (it is restarting): not an error the server itself explains. */
+    fun irraggiungibile(e: Exception) = if (e is Errore) e.stato in 502..504 && e.message == "HTTP ${e.stato}" else e is IOException && e !is javax.net.ssl.SSLException
     fun spiega(c: Context, e: Exception): String = when {
+        e is Errore && irraggiungibile(e) -> Testi.di(c, "Il server non risponde. Riprova fra poco.")
         e is Errore -> e.message!!
         e is javax.net.ssl.SSLException -> Testi.di(c, "Il certificato del server non è quello confermato: collegamento bloccato")
         e is java.net.SocketTimeoutException -> Testi.di(c, "Il server ci sta mettendo troppo. Riprova.")

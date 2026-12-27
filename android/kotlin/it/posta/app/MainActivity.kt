@@ -66,15 +66,31 @@ class MainActivity : Schermata() {
     }
 
     private fun avvia() {
-        lista = null; calendario = null; scelti.clear(); chiudiFogli()
+        lista = null; calendario = null; scelti.clear(); chiudiFogli(); viaFermo()
         if (Dati.accesso(this) == null) { sotto = null; pagina = 0; Accesso(this, ::avvia); return }
         costruisci(); disegna()
         if (Posta.io == null) inizia() else { leggi(false); if (Posta.caselle.isEmpty()) cartelle() }
         if (Build.VERSION.SDK_INT >= 33 && Dati.avvisi(this) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
     }
+    /** Without the server there are no mailboxes and no settings: a page of its own says so, and starts over once it answers. */
+    private var fermo: View? = null
+    private val ritenta = Runnable { if (fermo != null) { if (davanti) riprovaServer() else aspettaServer() } }
+    private fun aspettaServer() { FILO.removeCallbacks(ritenta); FILO.postDelayed(ritenta, 5_000) }
+    private fun riprovaServer() {
+        FILO.removeCallbacks(ritenta)
+        fai({ Api.ogg(this, "GET", "/api/me") }, { e -> if (Api.irraggiungibile(e)) aspettaServer() else { viaFermo(); sbaglio(e) } }) { viaFermo(); avvia() }
+    }
+    private fun viaFermo() { FILO.removeCallbacks(ritenta); fermo?.let { (it.parent as? ViewGroup)?.removeView(it) }; fermo = null }
+    private fun senzaServer() {
+        if (fermo != null) return
+        val f = v.colonna(28, v.figura(R.drawable.i_aggiorna, v.col.tenue, 44), v.testo(tr("Il server non risponde"), 21, true).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(16)) },
+            v.testo(tr("Forse si sta riavviando, oppure manca la rete o la VPN. Riprovo da sola ogni pochi secondi."), 15.5, colore = v.col.testo2).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = v.dp(8), sotto = v.dp(20)) },
+            v.bottone(tr("Riprova")) { riprovaServer() }).apply { gravity = Gravity.CENTER; setBackgroundColor(v.col.fondo); isClickable = true }
+        fermo = f; dentro.addView(f, FrameLayout.LayoutParams(PIENO, PIENO)); aspettaServer()
+    }
     private fun inizia() {
         leggi(true)
-        fai({ Api.ogg(this, "GET", "/api/me") }, ::sbaglio) { io ->
+        fai({ Api.ogg(this, "GET", "/api/me") }, { e -> if (Posta.io == null && Api.irraggiungibile(e)) senzaServer() else sbaglio(e) }) { io ->
             Posta.io = io
             val cambia = segui(this)
             if (cambia) { recreate(); return@fai }
