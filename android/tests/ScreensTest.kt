@@ -266,6 +266,14 @@ class ScreensTest {
         waitFor("controllo da solo", 100) { shield() != null }; foto(y, "51-virus"); val heading = shield()!!.contentDescription.toString(); fun isOpen() = views(y.window.decorView).any { it is TextView && it.isSeen() && it.text.toString() == heading }
         assertEquals("aperto da solo solo se pericoloso", heading == titles[2], isOpen()); val before = isOpen(); shield()!!.performClick(); thread.idle(); assertEquals(!before, isOpen()); foto(y, "52-esito"); assertFalse(c(y, "Controllo non riuscito"))
     }
+    @Test fun w_invoice_e_all_the_attachments() {
+        enter(); val y = openUp(list().get(), "Documenti: 12/2026"); assertTrue(c(y, "Scarica tutti (2)")); foto(y, "53-allegati")
+        touch(y, "IT01234567890_00001.xml"); waitFor("fattura") { c(y, "Chi vende") && still(y) }; assertTrue(c(y, "Totali")); foto(y, "54-fattura"); touch(y, "Chiudi"); thread.idle()
+        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); touch(i, "Posta"); waitFor("scelte") { c(i, "Salva gli allegati in") }
+        fun lit(t: String) = (lookFor(i, t).first { it is CompoundButton } as CompoundButton).isChecked
+        assertTrue(lit("PDF")); for (t in listOf("Word, Excel", "Programmi e app", "Archivi (")) assertFalse(t, lit(t)); foto(i, "55-scaricati")
+        touch(i, "Download"); assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, Shadows.shadowOf(i).nextStartedActivity.action)
+    }
     @Test fun w_pixel_in_the_app() {
         enter(); list(); fun openHotel(): Reading { Mail.readOnes.clear(); val r = MailRef(Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Viaggi").getJSONArray("messages").getJSONObject(0)); return Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", r.json().toString())).setup().get().also { y -> waitFor("letto") { c(y, "La tua prenotazione") && still(y) } } }
         preference("alwaysShowImages", false); fun info(y: Reading) { touch(y, "Pixel di tracciamento"); thread.idle() }

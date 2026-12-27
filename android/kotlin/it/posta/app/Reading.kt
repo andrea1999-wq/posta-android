@@ -225,7 +225,7 @@ class Reading : Screen() {
             place.addView(spot)
         }
         val attachments = d.optJSONArray("attachments").subjects().filter { !it.optBoolean("inline") }
-        for (x in attachments) place.addView(Attachments(this, q, ::connection).mailRow(x))
+        for (x in Attachments(this, q, ::connection).rows(attachments, d.str("subject"))) place.addView(x)
 
         val caption = d.str("text")
         fun plain() = v.caption("", 16).apply { autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES; text = caption ?: ""; setLinkTextColor(v.col.accent); setTextIsSelectable(true); setLineSpacing(0f, 1.15f); movementMethod = LinkMovementMethod.getInstance(); layoutParams = spot(above = v.dp(4)) }

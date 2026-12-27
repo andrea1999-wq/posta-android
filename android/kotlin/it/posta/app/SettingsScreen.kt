@@ -46,7 +46,9 @@ class SettingsScreen : Screen() {
     internal fun chooseFile(done: (String) -> Unit) { fileRead = done; startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 7) }
     @Deprecated("") override fun onActivityResult(which: Int, outcome: Int, i: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(which, outcome, i)
-        val u = i?.data; val f = fileRead; fileRead = null
+        val u = i?.data
+        if (which == 8) { if (outcome == RESULT_OK && u != null) try { Downloads.place(this, u); redraw() } catch (e: SecurityException) { notice(tr("Non posso scrivere in quella cartella.")) }; return }
+        val f = fileRead; fileRead = null
         if (which == 7 && u != null && f != null) perform({ contentResolver.openInputStream(u)!!.use { x -> val b = ByteArray(65_536); var n = 0; while (n < b.size) { val k = x.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }) { f(it) }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", tab) }
@@ -196,6 +198,7 @@ class SettingsScreen : Screen() {
         boxOf(*yes(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
         val waits = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         boxOf(*amid(tr("Dopo “Invia” aspetta"), "undoSendSeconds", waits.map { it to waitName(it) }), v.explain(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
+        downloads()
         // Un server non ancora aggiornato può non averle.
         if (p.has("askTracking")) boxOf(*yes(tr("“Invia” chiede del pixel di lettura"), "askTracking", tr("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”.")))
         if (p.has("alwaysShowImages")) boxOf(*yes(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { readAgain(); redraw() })
@@ -211,6 +214,18 @@ class SettingsScreen : Screen() {
         if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
     }
     /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
+    /** Where attachments go and which open by themselves: on this phone only. */
+    private fun downloads() {
+        fun change(u: android.net.Uri?) { Downloads.place(this, u); redraw() }
+        fun ask() = try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 8) } catch (e: android.content.ActivityNotFoundException) { notice(tr("Questo telefono non lascia scegliere la cartella.")) }
+        val chosen = Downloads.place(this) != null
+        boxOf(*listOfNotNull(v.labelOf(tr("Salva gli allegati in")), v.dropdown(Downloads.placeName(this), tr("Salva gli allegati in")) { ask() }, if (chosen) v.button(tr("Torna a Download"), false, tall = 42) { change(null) }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) } else null,
+            v.explain(tr("Solo su questo telefono. “Scarica tutti” ci crea una cartella con l’oggetto della mail."))).toTypedArray())
+        fun yes(k: Downloads.Kind, label: String) = v.chosen(label, Downloads.opens(this, k)) { Downloads.opens(this, k, it) }
+        boxOf(v.labelOf(tr("Apri da soli, appena scaricati")), yes(Downloads.Kind.PDF, "PDF"), yes(Downloads.Kind.OFFICE, tr("Word, Excel, PowerPoint, Visio e simili")), yes(Downloads.Kind.PROGRAMS, tr("Programmi e app")), yes(Downloads.Kind.ARCHIVES, tr("Archivi (.zip, .rar e simili)")),
+            v.explain(tr("Si aprono con l’app predefinita del telefono. Lascia spenti i programmi se non sei sicuro: un allegato può essere pericoloso. Dallo spam non si apre mai niente da solo.")))
+    }
+
     private fun spam(): View {
         val c = v.tab(*yes(tr("Avvisami se un messaggio sembra spam"), "spamFilter", tr("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu. Tutto avviene sul tuo server, che non conserva le parole ma solo impronte illeggibili.")) { Mail.forget(this); redraw() })
         if (!Mail.prefs.optBoolean("spamFilter")) return c
