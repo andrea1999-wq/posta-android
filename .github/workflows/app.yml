@@ -18,11 +18,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
-      # Side by side: neither needs the other, and nothing is signed unless both succeed.
-      - run: |
-          android/prove/prova.sh & prove=$!
-          node scripts/android.mjs compila
-          wait $prove
+      - run: android/prove/prova.sh
+      - run: node scripts/android.mjs compila
       - name: Firma
         env: { P12: "${{ secrets.ANDROID_P12 }}", PASSWORD: "${{ secrets.ANDROID_PASSWORD }}", POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}" }
         run: |
