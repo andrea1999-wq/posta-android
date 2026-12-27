@@ -76,7 +76,7 @@ class SettingsScreen : Screen() {
         val mini = (if (below) v.stack(0, mailboxes, shared) else v.stack(0, shared, mailboxes)).apply { background = v.rounded(v.col.surface, 10, v.col.border); v.dp(7).let { setPadding(it, it, it, it) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
         return v.stack(0, mini, v.caption(label, 13, chosenOne, if (chosenOne) v.col.accent else v.col.caption, 1).apply { gravity = android.view.Gravity.CENTER; layoutParams = spot(above = v.dp(8)) }).apply {
             background = v.tap(v.rounded(if (chosenOne) v.col.active else v.col.surface2, 16), 16); v.dp(9).let { setPadding(it, it, it, it) }; layoutParams = spot(0, bulk = 1f); isSelected = chosenOne; contentDescription = label; accessibilityDelegate = Ui.PUSH
-            setOnClickListener { Store.belongsTo(context).edit().putBoolean("menuSotto", below).commit(); redraw() }
+            setOnClickListener { Store.of(context).edit().putBoolean("menuSotto", below).commit(); redraw() }
         }
     }
     private fun redraw() {
@@ -113,7 +113,7 @@ class SettingsScreen : Screen() {
         val redo = { if (MainActivity.follow(this)) recreate() }
         boxOf(v.labelOf(tr("Tema")), v.themes(listOf(Triple("system", tr("Automatico"), null)) + Themes.ALL.map { (k, t) -> Triple(k, tr(t.label), t) }, Mail.prefs.optString("theme").ifEmpty { "system" }) { k -> Preferences.change(this, "theme", k, redo) })
         boxOf(v.labelOf(tr("Colore")), v.dots(Colors.TINTS.map { it.key to it.value.first.toInt() }, Mail.prefs.optString("accent").ifEmpty { "blue" }) { k -> Preferences.change(this, "accent", k, redo) })
-        boxOf(v.labelOf(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Store.SIZES.indexOf(Store.sizeOf(this)))) { Store.belongsTo(this).edit().putFloat("dimensione", Store.SIZES[it]).commit(); recreate() }, v.explain(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
+        boxOf(v.labelOf(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Store.SIZES.indexOf(Store.sizeOf(this)))) { Store.of(this).edit().putFloat("dimensione", Store.SIZES[it]).commit(); recreate() }, v.explain(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
         scaleOf()
         rows()
         boxOf(v.labelOf(tr("Menu")), v.row(menuPreview(false), menuPreview(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.explain(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
@@ -132,13 +132,13 @@ class SettingsScreen : Screen() {
         reveal(Store.rows(this))
         val tryOut = v.stack(12, v.row(v.caption("Anna Rossi", 16.5, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.caption("09:41", 13.5, hue = v.col.muted)), v.caption(tr("Cena di sabato"), 15, rows = 1), caption)
             .apply { background = v.rounded(v.col.surface2, 16); layoutParams = spot(above = v.dp(10)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
-        boxOf(v.labelOf(tr("Righe di anteprima nell'elenco")), v.segmenti((0..Store.ROWS_MAX).map { if (it == 0) tr("Nessuna") else it.toString() }, Store.rows(this)) { Store.belongsTo(this).edit().putInt("righe", it).commit(); reveal(it) }, tryOut, v.explain(tr("Quanto testo di ogni mail si vede sotto l'oggetto, solo su questo dispositivo.")))
+        boxOf(v.labelOf(tr("Righe di anteprima nell'elenco")), v.segmenti((0..Store.ROWS_MAX).map { if (it == 0) tr("Nessuna") else it.toString() }, Store.rows(this)) { Store.of(this).edit().putInt("righe", it).commit(); reveal(it) }, tryOut, v.explain(tr("Quanto testo di ogni mail si vede sotto l'oggetto, solo su questo dispositivo.")))
     }
     /** Size of the whole interface: the sample changes while the finger moves, the rest only when asked. */
     private fun scaleOf() {
         val rightNow = Math.round(Store.zoom(this) * 100); var chosen = rightNow; val percent = v.caption("", 14, true, v.col.accent)
         val real = resources.configuration; val points = real.densityDpi * 100f / rightNow; val tryOut = FrameLayout(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS; layoutParams = spot(below = v.dp(10)) }
-        fun keep(n: Int) { Store.belongsTo(this).edit().putInt("scala", n).commit(); recreate() }
+        fun keep(n: Int) { Store.of(this).edit().putInt("scala", n).commit(); recreate() }
         val uses = v.button(tr("Usa questa dimensione"), tall = 42) { keep(chosen) }.apply { layoutParams = spot(CORRECT, above = v.dp(4)) }
         fun reveal() {
             percent.text = "$chosen%"; uses.visibility = if (chosen == rightNow) View.GONE else View.VISIBLE
@@ -260,10 +260,10 @@ class SettingsScreen : Screen() {
         fun reveal(l: List<String>) {
             c.removeAllViews(); c.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
             c.addView(v.labelOf(tr("Possono sapere quando apri i loro messaggi")))
-            c.addView(v.listing(l.map { n -> v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).strings() }) { Mail.forget(this); reveal(it) } }) }))
+            c.addView(v.listing(l.map { n -> v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.text(this, "DELETE", "/api/pixel-allowed/" + Uri.encode(n))).strings() }) { Mail.forget(this); reveal(it) } }) }))
         }
         // Un server non ancora aggiornato non ha l'elenco.
-        perform({ org.json.JSONArray(Api.caption(this, "GET", "/api/pixel-allowed")).strings() }, {}) { reveal(it) }
+        perform({ org.json.JSONArray(Api.text(this, "GET", "/api/pixel-allowed")).strings() }, {}) { reveal(it) }
         return c
     }
     /** I domini le cui immagini si vedono senza chiedere. */
@@ -273,10 +273,10 @@ class SettingsScreen : Screen() {
         fun reveal(l: List<JSONObject>) {
             list.removeAllViews()
             if (l.isEmpty()) list.addView(v.explain(tr("Nessuno: le immagini restano bloccate finché non le chiedi tu.")).apply { layoutParams = spot(below = v.dp(10)) })
-            else list.addView(v.listing(l.map { d -> val n = d.optString("display"); v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.caption(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).subjects() }) { Mail.forget(this); reveal(it) } }) }))
+            else list.addView(v.listing(l.map { d -> val n = d.optString("display"); v.row(v.caption(n, 15.5, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, tr("Togli {0}", n), inner = 17) { perform({ org.json.JSONArray(Api.text(this, "DELETE", "/api/image-domains/" + Uri.encode(d.optString("domain")))).subjects() }) { Mail.forget(this); reveal(it) } }) }))
         }
         c.addView(list)
-        c.addView(v.row(inputField.apply { layoutParams = spot(0, bulk = 1f) }, v.button(tr("Aggiungi"), false) { val d = inputField.text.toString().trim(); if (d.isNotEmpty()) { hideKeyboard(); perform({ org.json.JSONArray(Api.caption(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).subjects() }) { Mail.forget(this); inputField.setText(""); reveal(it) } } }.apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } }))
+        c.addView(v.row(inputField.apply { layoutParams = spot(0, bulk = 1f) }, v.button(tr("Aggiungi"), false) { val d = inputField.text.toString().trim(); if (d.isNotEmpty()) { hideKeyboard(); perform({ org.json.JSONArray(Api.text(this, "POST", "/api/image-domains", JSONObject().put("domain", d))).subjects() }) { Mail.forget(this); inputField.setText(""); reveal(it) } } }.apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } }))
         c.addView(v.explain(tr("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC).")))
         perform({ Api.listing(this, "/api/image-domains") }, { list.removeAllViews(); list.addView(v.caption(Api.explain(this, it), 14, hue = v.col.danger)) }) { reveal(it) }
         return c
@@ -285,7 +285,7 @@ class SettingsScreen : Screen() {
     // ---- notifiche ------------------------------------------------------------------------------------
 
     private fun notifications() {
-        val a = boxOf(v.labelOf(tr("Su questo dispositivo")), v.chosen(tr("Avvisami della posta nuova"), Store.notices(this)) { yes -> Store.belongsTo(this).edit().putBoolean("avvisi", yes).commit(); Notices.wake(this); redraw() })
+        val a = boxOf(v.labelOf(tr("Su questo dispositivo")), v.chosen(tr("Avvisami della posta nuova"), Store.notices(this)) { yes -> Store.of(this).edit().putBoolean("avvisi", yes).commit(); Notices.wake(this); redraw() })
         if (!Store.notices(this)) return
         yes(tr("Solo per i messaggi di persone"), "notifyPeopleOnly").forEach(a::addView)
         a.addView(v.explain(tr("L'app resta collegata al tuo server: gli avvisi non passano da Google.")))
@@ -305,10 +305,10 @@ class SettingsScreen : Screen() {
     /** Alerts that get through "Do not disturb": Android wants its own permission, which only the user can give. */
     private fun doNotDisturb(iconButton: (String, () -> Unit) -> View) {
         Notices.channels(this)
-        val passes = Notices.passes(this); val wants = Store.belongsTo(this).getBoolean("disturba", false)
+        val passes = Notices.passes(this); val wants = Store.of(this).getBoolean("disturba", false)
         fun channel() = startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Notices.MAIL))
         val c = boxOf(v.chosen(tr("Avvisami anche con “Non disturbare”"), wants || passes) { yes ->
-            Store.belongsTo(this).edit().putBoolean("disturba", yes).commit(); Notices.channels(this)
+            Store.of(this).edit().putBoolean("disturba", yes).commit(); Notices.channels(this)
             // Turned on by hand in Android's own settings: only there can it be turned off.
             if (!yes && Notices.passes(this)) channel()
             redraw()
@@ -328,7 +328,7 @@ class SettingsScreen : Screen() {
             b.addView(v.button(tr("Imposta il blocco schermo"), false, tall = 42) { try { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } catch (e: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_SETTINGS)) } }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) })
         } else {
             // Si cambia solo dopo la verifica, sia per accenderlo sia per spegnerlo.
-            b.addView(v.chosen(tr("Chiedi impronta o volto per aprire Posta"), Store.lock(this)) { yes -> Lock.ask(this, if (yes) tr("Attiva il blocco di Posta") else tr("Togli il blocco di Posta"), { Store.belongsTo(this).edit().putBoolean("blocco", yes).commit(); Lock.hideAway(this); redraw() }, ::redraw) })
+            b.addView(v.chosen(tr("Chiedi impronta o volto per aprire Posta"), Store.lock(this)) { yes -> Lock.ask(this, if (yes) tr("Attiva il blocco di Posta") else tr("Togli il blocco di Posta"), { Store.of(this).edit().putBoolean("blocco", yes).commit(); Lock.hideAway(this); redraw() }, ::redraw) })
             b.addView(v.explain(tr("All'apertura e dopo un minuto che non la usi. Va bene anche il PIN del telefono. Le notifiche mostrano comunque chi scrive: cosa si vede lo scegli nelle impostazioni di Posta.")))
         }
     }
@@ -348,7 +348,7 @@ class SettingsScreen : Screen() {
             linkUp.isEnabled = true
             if (e.mistake != null) { cleanUp(); says(tr(e.mistake)); return }
             if (!e.ok) { seenFor = base; viewKey = e.keyName; fingerprint.text = e.fingerprint; certificateInfo.visibility = View.VISIBLE; linkUp.text = tr("È il mio server, collega"); return }
-            val m = Store.belongsTo(this).edit().putString("indirizzo", base).putString("chiave", keyName)
+            val m = Store.of(this).edit().putString("indirizzo", base).putString("chiave", keyName)
             // Su un altro server l'accesso e i dati di prima non devono restare.
             if (base != Store.base(this)) { m.putLong("ultimo", 0).putString("accesso", ""); Mail.forgetIt(this) }
             m.commit()
@@ -368,7 +368,7 @@ class SettingsScreen : Screen() {
         private val TAB = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "accessi")
         const val SIGN_INS = 5
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
-            s.perform({ try { Api.caption(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
+            s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }
     }
 }

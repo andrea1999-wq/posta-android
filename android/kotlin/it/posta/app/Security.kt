@@ -57,7 +57,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
     }
     private fun turnOff() {
         val f = Sheet(s, s.tr("Verifica in due passaggi")); val p = word(s.tr("La tua password")); val c = codeOf(s.tr("Codice di verifica o di recupero")); f.bodyOf.addView(p); f.bodyOf.addView(c)
-        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Disattiva"), redOne = true) { s.hideKeyboard(); s.perform({ Api.caption(s, "POST", "/api/2fa/disable", JSONObject().put("password", p.text.toString()).put("code", c.text.toString().trim())) }) { f.shut(); withCode = true; changed() } }); f.openUp(); p.requestFocus()
+        f.push(v.button(s.tr("Annulla"), false) { f.shut() }, v.button(s.tr("Disattiva"), redOne = true) { s.hideKeyboard(); s.perform({ Api.text(s, "POST", "/api/2fa/disable", JSONObject().put("password", p.text.toString()).put("code", c.text.toString().trim())) }) { f.shut(); withCode = true; changed() } }); f.openUp(); p.requestFocus()
     }
 
     // ---- passkey --------------------------------------------------------------------------------------
@@ -68,7 +68,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
         heading(passkey, s.tr("Impronta, volto o PIN (passkey)"), s.tr("Entri dal browser senza scrivere la password: con Face ID su iPhone, l'impronta sul telefono, Windows Hello sul PC. Vale anche al posto del codice di verifica."))
         val l = j.optJSONArray("passkeys").subjects()
         if (l.isNotEmpty()) passkey.addView(v.listing(l.map { p -> entry(p.optString("name"), s.tr("creata il {0}", data(instant(p.str("createdAt")))) + " · " + (p.str("lastUsed")?.let { s.tr("usata il {0}", data(instant(it))) } ?: s.tr("mai usata")), after = v.button(s.tr("Togli"), false, tall = 40) {
-            s.ask(s.tr("Togli"), s.tr("Togliere la passkey “{0}”?", p.optString("name")), s.tr("Togli"), true) { s.perform({ Api.caption(s, "DELETE", "/api/passkeys/" + android.net.Uri.encode(p.optString("id"))) }) { keyNames(); events() } } }) }))
+            s.ask(s.tr("Togli"), s.tr("Togliere la passkey “{0}”?", p.optString("name")), s.tr("Togli"), true) { s.perform({ Api.text(s, "DELETE", "/api/passkeys/" + android.net.Uri.encode(p.optString("id"))) }) { keyNames(); events() } } }) }))
         // La passkey nasce nel browser, dove funziona con qualsiasi server; da lì vale anche per entrare in questa app.
         passkey.addView(v.button(s.tr("Aggiungi questo dispositivo"), false, R.drawable.i_fingerprint, tall = 42) { s.openInTheBrowser(Store.base(s) + "/?settings=sicurezza") }.apply { layoutParams = spot(CORRECT, above = v.dp(4)) })
         passkey.addView(v.explain(s.tr("Si apre Posta nel browser: entra e tocca lo stesso pulsante. Poi da questa app potrai entrare senza password.")))
@@ -78,8 +78,8 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
 
     private fun linked(): Unit = upload(devices, s.tr("Dispositivi collegati"), { Api.listing(s, "/api/sessions") }) { l ->
         heading(devices, s.tr("Dispositivi collegati"))
-        devices.addView(v.listing(l.map { x -> val here = x.optBoolean("current"); entry(label(x.optString("userAgent")), x.optString("ip") + " · " + s.tr("usato {0}", When.shortOne(s, instant(x.str("lastUsed")))), tick = if (here) s.tr("questo") else null, after = if (here) null else v.button(s.tr("Scollega"), false, tall = 40) { s.perform({ Api.caption(s, "DELETE", "/api/sessions/" + Api.q(x.optString("id"))) }) { linked(); events() } }) }))
-        if (l.count { !it.optBoolean("current") } > 1) devices.addView(v.button(s.tr("Scollega tutti gli altri"), false, redOne = true, tall = 42) { s.perform({ Api.caption(s, "POST", "/api/sessions/revoke-others") }) { linked(); events() } }.apply { layoutParams = spot(CORRECT) })
+        devices.addView(v.listing(l.map { x -> val here = x.optBoolean("current"); entry(label(x.optString("userAgent")), x.optString("ip") + " · " + s.tr("usato {0}", When.shortOne(s, instant(x.str("lastUsed")))), tick = if (here) s.tr("questo") else null, after = if (here) null else v.button(s.tr("Scollega"), false, tall = 40) { s.perform({ Api.text(s, "DELETE", "/api/sessions/" + Api.q(x.optString("id"))) }) { linked(); events() } }) }))
+        if (l.count { !it.optBoolean("current") } > 1) devices.addView(v.button(s.tr("Scollega tutti gli altri"), false, redOne = true, tall = 42) { s.perform({ Api.text(s, "POST", "/api/sessions/revoke-others") }) { linked(); events() } }.apply { layoutParams = spot(CORRECT) })
     }
     private fun label(ua: String): String {
         fun c(r: String) = Regex(r).containsMatchIn(ua)
@@ -103,7 +103,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
         val rightNow = word(s.tr("Password attuale")); val newOne = word(s.tr("Password nuova (almeno {0} caratteri)", 8), true); val again = word(s.tr("Ripeti la password nuova"), true)
         return v.tab(v.labelOf(s.tr("Cambia password")), rightNow, newOne, again, v.button(s.tr("Cambia password"), false) {
             if (newOne.text.toString() != again.text.toString()) s.notice(s.tr("Le due password nuove non coincidono"))
-            else { s.hideKeyboard(); s.perform({ Api.caption(s, "PUT", "/api/password", JSONObject().put("current", rightNow.text.toString()).put("next", newOne.text.toString())) }) { for (x in listOf(rightNow, newOne, again)) x.setText(""); readFrom(); s.notice(s.tr("Password cambiata. Gli altri dispositivi, gli assistenti e le passkey sono stati scollegati.")) } }
+            else { s.hideKeyboard(); s.perform({ Api.text(s, "PUT", "/api/password", JSONObject().put("current", rightNow.text.toString()).put("next", newOne.text.toString())) }) { for (x in listOf(rightNow, newOne, again)) x.setText(""); readFrom(); s.notice(s.tr("Password cambiata. Gli altri dispositivi, gli assistenti e le passkey sono stati scollegati.")) } }
         }.apply { layoutParams = spot(CORRECT) })
     }
 }
@@ -128,7 +128,7 @@ internal class Assistants(private val s: Screen, private val bodyOf: LinearLayou
                 who.addView(v.caption(t.optString("name"), 16.5, true)); who.addView(v.explain(t.optJSONArray("scopes").strings().mapNotNull { k -> grants.find { it.first == k }?.second }.joinToString(" · ")))
                 who.addView(v.explain(listOf(mailboxes?.strings()?.joinToString(", ", transform = ::label) ?: s.tr("Tutte le caselle"), if (expires == null) s.tr("senza scadenza") else if (expires < System.currentTimeMillis()) s.tr("scaduta") else s.tr("scade il {0}", When.outlineOf(s, "dMMMyyyy", expires)),
                     t.str("lastUsed")?.let { s.tr("usata {0} da {1}", When.shortOne(s, instant(it)), t.optString("lastIp")) } ?: s.tr("mai usata")).joinToString(" · ")))
-                who.addView(v.button(s.tr("Scollega"), false, redOne = true, tall = 40) { s.ask(s.tr("Scollega"), s.tr("Scollegare {0}?", t.optString("name")), s.tr("Scollega"), true) { s.perform({ Api.caption(s, "DELETE", "/api/assistants/" + Api.q(t.optString("id"))) }) { readFrom() } } }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) })
+                who.addView(v.button(s.tr("Scollega"), false, redOne = true, tall = 40) { s.ask(s.tr("Scollega"), s.tr("Scollegare {0}?", t.optString("name")), s.tr("Scollega"), true) { s.perform({ Api.text(s, "DELETE", "/api/assistants/" + Api.q(t.optString("id"))) }) { readFrom() } } }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) })
             }
             who.addView(v.button(s.tr("Collega un assistente"), glyph = R.drawable.i_assistant) { newer(url) }.apply { layoutParams = spot(CORRECT, above = if (who.childCount > 0) v.dp(16) else 0) })
         }

@@ -53,10 +53,10 @@ class ScreensTest {
     private fun written(a: Activity, t: String) { views(a.window.decorView).filter { it.isSeen() && it is TextView && it.text.toString() == t }.last().let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.hasOnClickListeners() } }.performClick(); thread.idle() }
     private fun fields(a: Activity) = views(a.window.decorView).filter { it is EditText && it.isSeen() }.map { it as EditText }.toList()
     private fun still(a: Activity) = views(a.window.decorView).none { it is ProgressBar && it.isSeen() }
-    private fun inRunning(n: Int) = Actions::class.java.getDeclaredField("inCorso").run { isAccessible = true; set(null, n) }
-    private fun linkUp() { val e = Net.tryOut(base, null); Store.belongsTo(c).edit().putString("indirizzo", base).putString("chiave", e.keyName).putBoolean("avvisi", false).commit() }
-    private fun enter() { linkUp(); Store.signIn(c, ""); Api.caption(c, "POST", "/auth/password/login", JSONObject().put("username", "anna").put("password", "una-password-lunga").put("code", "")); assertNotNull(Store.signIn(c)) }
-    private fun preference(k: String, v: Any) { val p = Api.obj(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.caption(c, "PUT", "/api/preferences", p) }
+    private fun inRunning(n: Int) = Actions::class.java.getDeclaredField("inRunning").run { isAccessible = true; set(null, n) }
+    private fun linkUp() { val e = Net.tryOut(base, null); Store.of(c).edit().putString("indirizzo", base).putString("chiave", e.keyName).putBoolean("avvisi", false).commit() }
+    private fun enter() { linkUp(); Store.signIn(c, ""); Api.text(c, "POST", "/auth/password/login", JSONObject().put("username", "anna").put("password", "una-password-lunga").put("code", "")); assertNotNull(Store.signIn(c)) }
+    private fun preference(k: String, v: Any) { val p = Api.obj(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.text(c, "PUT", "/api/preferences", p) }
     private val openedOnes = mutableListOf<Activity>()
     @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(a: Activity, b: android.os.Bundle?) { openedOnes += a }
@@ -76,7 +76,7 @@ class ScreensTest {
         touch(i, "Collega"); waitFor("impronta") { c(i, "Riconosci questo server?") }; foto(i, "1-certificato")
         touch(i, "È il mio server, collega"); waitFor("collegato") { i.isFinishing }
         assertEquals(base, Store.base(c)); assertNotNull(Store.keyName(c))
-        Store.belongsTo(c).edit().putBoolean("avvisi", false).commit()
+        Store.of(c).edit().putBoolean("avvisi", false).commit()
         val m = Robolectric.buildActivity(MainActivity::class.java, Shadows.shadowOf(i).nextStartedActivity).setup().get()
         // Quando arrivano i modi di entrare la scheda si ridisegna: i campi vanno presi dopo.
         waitFor("modi") { c(m, "Crea un utente") }
@@ -162,7 +162,7 @@ class ScreensTest {
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); touch(i, "Posta"); waitFor("posta") { c(i, "Mostra sempre le immagini") }
         val s = lookFor(i, "Mostra sempre le immagini").first { it is CompoundButton } as CompoundButton; val before = s.isChecked; s.isChecked = !before
         waitFor("cambiata") { Api.obj(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !before }
-        preference("theme", "dark"); Mail.forgetIt(); Store.belongsTo(c).edit().putString("tema", "dark").commit()
+        preference("theme", "dark"); Mail.forgetIt(); Store.of(c).edit().putString("tema", "dark").commit()
         val x = list().get(); assertTrue(x.v.col.dark); foto(x, "10-scuro"); foto(openUp(x, "Offerte"), "11-lettura-scura")
         preference("theme", "system")
     }
@@ -179,10 +179,10 @@ class ScreensTest {
     private fun no() { Fake.who!!.onAuthenticationError(10, "no"); thread.idle() }
     private fun covered(a: Activity, inner: String): Boolean { val up = c(a, "Posta è bloccata"); assertEquals("contenuto visibile solo se scoperto", !up, c(a, inner)); return up }
     private fun withLock(lit: Boolean = true) {
-        for ((k, v) in listOf("aperto" to false, "uscita" to 0L, "rifiuto" to -60_000L, "inCorso" to null, "chiesto" to 0L)) Lock::class.java.getDeclaredField(k).run { isAccessible = true; set(null, v) }
+        for ((k, v) in listOf("isOpen" to false, "outbox" to 0L, "refusal" to -60_000L, "inRunning" to null, "askedFor" to 0L)) Lock::class.java.getDeclaredField(k).run { isAccessible = true; set(null, v) }
         Fake.repeats = 0; Fake.who = null
         Shadows.shadowOf(c.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        Store.belongsTo(c).edit().putString("indirizzo", "https://posta.example.com").putString("accesso", "").putBoolean("avvisi", false).putBoolean("blocco", lit).commit(); passes(120)
+        Store.of(c).edit().putString("indirizzo", "https://posta.example.com").putString("accesso", "").putBoolean("avvisi", false).putBoolean("blocco", lit).commit(); passes(120)
     }
     @Test @Config(shadows = [Fake::class], sdk = [29, 30, 33, 35]) fun l_lock() {
         withLock(); val k = Robolectric.buildActivity(MainActivity::class.java).setup(); val x = k.get()
@@ -214,7 +214,7 @@ class ScreensTest {
     }
     @Test @Config(shadows = [Fake::class]) fun n_without_lock_display() {
         withLock(false); assertFalse(covered(Robolectric.buildActivity(MainActivity::class.java).setup().get(), "Entra"))
-        Store.belongsTo(c).edit().putBoolean("blocco", true).commit(); Shadows.shadowOf(c.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
+        Store.of(c).edit().putBoolean("blocco", true).commit(); Shadows.shadowOf(c.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         assertFalse(covered(Robolectric.buildActivity(MainActivity::class.java).setup().get(), "Entra")); assertEquals(0, Fake.repeats)
     }
     @Test @Config(shadows = [Fake::class], sdk = [29, 35]) fun o_settings_protected() {
@@ -326,7 +326,7 @@ class ScreensTest {
     @Test fun zf_spot_del_menu() {
         enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("menu") { c(i, "Sotto le caselle") }; touch(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Store.menuBelow(c))
         val x = list().get(); touch(x, "Cartelle"); thread.idle(); val t = views(x.window.decorView).filter { it is TextView && it.isSeen() }.map { (it as TextView).text.toString() }.toList(); foto(x, "102-menu-sotto")
-        Store.belongsTo(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
+        Store.of(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
     }
     @Test fun zc_pixel_sent() {
         enter(); val x = list().get(); touch(x, "Cartelle"); written(x, "Pixel di lettura"); waitFor("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && still(x) }; foto(x, "99-pixel")
@@ -335,7 +335,7 @@ class ScreensTest {
     @Test fun zd_look_resumed() {
         enter(); val e = list(); val before = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
         written(i, "Massimo"); assertEquals(1.3f, Store.sizeOf(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(before * 1.3f, y.resources.configuration.fontScale, .01f)
-        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > before); Store.belongsTo(c).edit().remove("dimensione").commit()
+        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > before); Store.of(c).edit().remove("dimensione").commit()
     }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun zc_two_fingers() {
@@ -361,9 +361,9 @@ class ScreensTest {
     @Test fun zz_two_mailboxes() {
         enter(); val una = Api.listing(c, "/api/accounts")[0]; val bring = una.getJSONObject("imap").getInt("port")
         fun s(p: Int) = JSONObject().put("host", "127.0.0.1").put("port", p).put("tls", "none").put("user", "anna@libero.it").put("password", "x")
-        Api.caption(c, "POST", "/api/accounts", JSONObject().put("name", "Libero").put("displayName", "Anna").put("email", "anna@libero.it").put("color", "#10b981").put("imap", s(bring)).put("smtp", s(bring - 1)).put("appendSent", true), 60_000)
+        Api.text(c, "POST", "/api/accounts", JSONObject().put("name", "Libero").put("displayName", "Anna").put("email", "anna@libero.it").put("color", "#10b981").put("imap", s(bring)).put("smtp", s(bring - 1)).put("appendSent", true), 60_000)
         for (themeOf in listOf("light", "amoled", "darcula", "sepia")) {
-            preference("theme", themeOf); Mail.forgetIt(); Store.belongsTo(c).edit().putString("tema", themeOf).commit()
+            preference("theme", themeOf); Mail.forgetIt(); Store.of(c).edit().putString("tema", themeOf).commit()
             val x = list().get(); waitFor("cartelle") { Mail.mailboxes.size == 2 && Mail.mailboxes.all { it.folders != null } }; foto(x, "90-elenco-$themeOf")
             touch(x, "Cartelle"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$themeOf")
             if (themeOf == "light") { touch(x, "Tutti gli inviati"); waitFor("inviati") { Mail.place.folder == Where.SENT && Mail.place.singleOne && Mail.messages.any { it.mailRef.folder == "Sent" } && still(x) }; assertTrue(Mail.messages.all { it.mailRef.folder == "Sent" }); foto(x, "92-inviati") }
@@ -372,7 +372,7 @@ class ScreensTest {
         preference("theme", "system")
     }
     @Test fun p_first_startup() {
-        Store.belongsTo(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        Store.of(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()
         assertTrue(x.isFinishing); assertEquals(SettingsScreen::class.java.name, Shadows.shadowOf(x).nextStartedActivity.component!!.className)
     }
 }

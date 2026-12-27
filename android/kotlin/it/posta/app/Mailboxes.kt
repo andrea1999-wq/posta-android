@@ -24,7 +24,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             v.glyph(R.drawable.i_write, s.tr("Modifica"), inner = 18) { EventForm(c) }, v.glyph(R.drawable.i_delete, s.tr("Togli"), inner = 18) {
                 s.ask(s.tr("Togli"), s.tr("Togliere {0}? La posta sul server resta dov'è.", c.label.ifBlank { c.email }), s.tr("Togli"), true) {
                     // Con posta ancora in uscita il server rifiuta e dice che cosa fare.
-                    s.perform({ Api.caption(s, "DELETE", "/api/accounts/" + Api.q(c.id)) }) { if (Mail.place.mailbox == c.id) Mail.emptyOut(Where()); readAgain(::list) }
+                    s.perform({ Api.text(s, "DELETE", "/api/accounts/" + Api.q(c.id)) }) { if (Mail.place.mailbox == c.id) Mail.emptyOut(Where()); readAgain(::list) }
                 }
             })))
         f.bodyOf.addView(v.explain(s.tr("Password e accessi restano cifrati sul server e non tornano mai al browser.")).apply { setPadding(v.dp(8), 0, v.dp(8), 0) })
@@ -75,7 +75,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
         /** Dal solo indirizzo ai server. La password non serve e non viene mandata. */
         private fun continua(ok: TextView) {
             if (!Providers.ADDRESS.matches(email)) { s.notice(s.tr("Scrivi un indirizzo intero, come nome@example.com.")); return }
-            Providers.belongsTo(providers, email)?.let { uses(it); return }
+            Providers.of(providers, email)?.let { uses(it); return }
             val g = ++turn; ok.isEnabled = false; ok.text = s.tr("Cerco…"); s.hideKeyboard()
             s.perform({ Api.obj(s, "POST", "/api/accounts/discover", JSONObject().put("email", email), 60_000) }, { e -> if (g == turn) { ok.isEnabled = true; ok.text = s.tr("Continua"); s.slip(e) } }) { r ->
                 // Nel frattempo l'indirizzo può essere cambiato: quel risultato non vale più.
@@ -157,7 +157,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             val b = if (tryOut) p!! else k!!; val label = b.text; b.text = if (tryOut) s.tr("Provo…") else s.tr("Mi collego…")
             fun enabledOnes(yes: Boolean) { p?.isEnabled = yes; k?.isEnabled = yes }
             enabledOnes(false); s.hideKeyboard(); val id = old?.id
-            s.perform({ when { tryOut -> Api.caption(s, "POST", "/api/accounts/test", JSONObject().put("account", j).apply { if (id != null) put("id", id) }, 90_000); id != null -> Api.caption(s, "PUT", "/api/accounts/" + Api.q(id), j, 90_000); else -> Api.caption(s, "POST", "/api/accounts", j, 90_000) } }, { e -> enabledOnes(true); b.text = label; s.slip(e) }) {
+            s.perform({ when { tryOut -> Api.text(s, "POST", "/api/accounts/test", JSONObject().put("account", j).apply { if (id != null) put("id", id) }, 90_000); id != null -> Api.text(s, "PUT", "/api/accounts/" + Api.q(id), j, 90_000); else -> Api.text(s, "POST", "/api/accounts", j, 90_000) } }, { e -> enabledOnes(true); b.text = label; s.slip(e) }) {
                 enabledOnes(true); b.text = label
                 if (tryOut) s.notice(s.tr("Collegamento riuscito, in arrivo e in uscita.")) else finished(null)
             }

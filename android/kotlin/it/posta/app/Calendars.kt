@@ -9,7 +9,7 @@ internal class Calendars(private val s: Screen, private var sources: List<JSONOb
     private val v = s.v; private val f = Sheet(s, s.tr("Calendari"), whole = true)
     init { if (sources.isEmpty()) chosen() else list(); f.openUp() }
     private fun putIn(l: List<JSONObject>) { sources = l; changedAll(l) }
-    private fun perform(methodOf: String, route: String, bodyOf: JSONObject? = null) = s.perform({ JSONArray(Api.caption(s, methodOf, route, bodyOf, 90_000)).subjects() }) { putIn(it); if (it.isEmpty()) f.shut() else list() }
+    private fun perform(methodOf: String, route: String, bodyOf: JSONObject? = null) = s.perform({ JSONArray(Api.text(s, methodOf, route, bodyOf, 90_000)).subjects() }) { putIn(it); if (it.isEmpty()) f.shut() else list() }
 
     private fun list() {
         f.emptyOut(); f.heading(s.tr("Calendari")); f.beforeClosing = { false }
@@ -79,7 +79,7 @@ internal class Calendars(private val s: Screen, private var sources: List<JSONOb
         ok = v.button(s.tr("Collega")) {
             val ics = x.kind == "ics"; val j = JSONObject().put("kind", x.kind).put("name", label.text.toString().trim().ifEmpty { x.label }).put("url", x.url ?: url.text.toString().trim()).put("user", if (ics) "" else user.text.toString().trim()).put("password", if (ics) "" else word.text.toString())
             ok.isEnabled = false; ok.text = s.tr("Mi collego…"); s.hideKeyboard()
-            s.perform({ JSONArray(Api.caption(s, "POST", "/api/calendar-sources", j, 90_000)).subjects() }, { ok.isEnabled = true; ok.text = s.tr("Collega"); s.slip(it) }) { putIn(it); list() }
+            s.perform({ JSONArray(Api.text(s, "POST", "/api/calendar-sources", j, 90_000)).subjects() }, { ok.isEnabled = true; ok.text = s.tr("Collega"); s.slip(it) }) { putIn(it); list() }
         }
         f.push(ok)
     }

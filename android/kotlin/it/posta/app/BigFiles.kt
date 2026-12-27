@@ -141,7 +141,7 @@ internal class BigFiles(private val s: Screen) {
     private class Lacking : IllegalStateException("file")
     companion object {
         val DRIVES = mapOf("google" to "Google Drive", "microsoft" to "OneDrive")
-        private fun throwAway(c: android.content.Context, id: String) { try { Api.caption(c, "DELETE", "/api/uploads/" + Api.q(id)) } catch (e: Exception) { } }
+        private fun throwAway(c: android.content.Context, id: String) { try { Api.text(c, "DELETE", "/api/uploads/" + Api.q(id)) } catch (e: Exception) { } }
         /** Stops an upload, or deletes the file just uploaded. */
         fun takeAway(c: android.content.Context, id: String) = Screen.THREADS.execute { throwAway(c, id) }
     }

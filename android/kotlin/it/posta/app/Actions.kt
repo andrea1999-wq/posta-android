@@ -21,15 +21,15 @@ internal object Actions {
             Screen.THREAD.post {
                 inRunning--
                 r.onSuccess { j ->
-                    if (said != null) { val u = j.optJSONArray("undo").subjects(); if (u.isEmpty()) Screen.say(said) else Screen.say(said, Texts.belongsTo(c, "Annulla")) { callOff(it, u) } }
+                    if (said != null) { val u = j.optJSONArray("undo").subjects(); if (u.isEmpty()) Screen.say(said) else Screen.say(said, Texts.of(c, "Annulla")) { callOff(it, u) } }
                 }.onFailure { e ->
                     if (e is Api.GoneOut) { Screen.news(); return@onFailure }
                     Screen.say(Api.explain(c, e as Exception))
                     if (place != Mail.place) return@onFailure
                     // Tornano solo i messaggi di questa azione: nel frattempo l'elenco può essere cambiato.
-                    val belongsTo = before.filter { it.mailRef in whichOnes }.associateBy { it.mailRef }
-                    val remainder = Mail.messages.map { belongsTo[it.mailRef] ?: it }; val already = remainder.mapTo(HashSet()) { it.mailRef }
-                    Mail.messages = (remainder + belongsTo.values.filter { it.mailRef !in already }).sortedByDescending { it.data }
+                    val of = before.filter { it.mailRef in whichOnes }.associateBy { it.mailRef }
+                    val remainder = Mail.messages.map { of[it.mailRef] ?: it }; val already = remainder.mapTo(HashSet()) { it.mailRef }
+                    Mail.messages = (remainder + of.values.filter { it.mailRef !in already }).sortedByDescending { it.data }
                 }
                 Screen.news()
             }
@@ -39,7 +39,7 @@ internal object Actions {
         for (x in u) {
             val v = x.getString("uidValidity"); val uid = x.getJSONArray("uids")
             val m = (0 until uid.length()).map { MailRef(x.getString("accountId"), x.getString("folder"), uid.getLong(it), v).json() }
-            Api.caption(s, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(m)).put("action", JSONObject().put("type", "move").put("destination", x.getString("restoreTo"))), 60_000)
+            Api.text(s, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(m)).put("action", JSONObject().put("type", "move").put("destination", x.getString("restoreTo"))), 60_000)
         }
     }) { turn++; Screen.news() }
 
@@ -84,7 +84,7 @@ internal object Actions {
     fun glyph(usage: String?) = when (usage) { "inbox" -> R.drawable.i_inbox; "sent" -> R.drawable.i_send; "drafts" -> R.drawable.i_drafts; "archive" -> R.drawable.i_archive; "all" -> R.drawable.i_all; "junk" -> R.drawable.i_spam; "trash" -> R.drawable.i_delete; "flagged" -> R.drawable.i_star; "snoozed" -> R.drawable.i_alarm; else -> R.drawable.i_folder }
     /** Il gruppo della posta smart in cui va un mittente. */
     fun chooseGroup(s: Screen, who: Person, rightNow: String?) {
-        fun putIn(k: String?) = s.perform({ Api.caption(s, "POST", "/api/categories", JSONObject().put("address", who.address).put("category", k ?: JSONObject.NULL)) }) { turn++; Mail.forget(s); Screen.news(); s.notice(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
+        fun putIn(k: String?) = s.perform({ Api.text(s, "POST", "/api/categories", JSONObject().put("address", who.address).put("category", k ?: JSONObject.NULL)) }) { turn++; Mail.forget(s); Screen.news(); s.notice(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
         val c = s.v.col
         s.choose(s.tr("Metti {0} in", who.viewOf), listOf(Screen.Entry(s.tr("Persone"), R.drawable.i_people, rightNow == "person", shade = c.person) { putIn("person") }, Screen.Entry(s.tr("Notifiche"), R.drawable.i_bell, rightNow == "notification", shade = c.notificationOf) { putIn("notification") },
             Screen.Entry(s.tr("Newsletter"), R.drawable.i_newsletter, rightNow == "newsletter", shade = c.newsletter) { putIn("newsletter") }, Screen.Entry(s.tr("Decidi da solo"), R.drawable.i_group) { putIn(null) }))

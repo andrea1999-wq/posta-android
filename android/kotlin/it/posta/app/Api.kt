@@ -48,20 +48,20 @@ internal object Api {
         throw Failure(j.optString("error").ifEmpty { "HTTP $s" }, s, j.optBoolean("stale"), j.optBoolean("totpRequired"))
     }
     const val JSON = "application/json"
-    fun caption(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000): String =
+    fun text(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000): String =
         openUp(c, methodOf, route, JSON, timeSpan, bodyOf?.let { j -> { o -> o.write(j.toString().toByteArray()) } }).inputStream.use { Net.readFrom(it, 64 shl 20) }
-    fun obj(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000) = JSONObject(caption(c, methodOf, route, bodyOf, timeSpan))
-    fun listing(c: Context, route: String) = JSONArray(caption(c, "GET", route)).subjects()
+    fun obj(c: Context, methodOf: String, route: String, bodyOf: JSONObject? = null, timeSpan: Int = 30_000) = JSONObject(text(c, methodOf, route, bodyOf, timeSpan))
+    fun listing(c: Context, route: String) = JSONArray(text(c, "GET", route)).subjects()
 
     /** Nobody answers, or only the proxy in front of the server does (it is restarting): not an error the server itself explains. */
     fun unreachable(e: Exception) = if (e is Failure) e.status in 502..504 && e.message == "HTTP ${e.status}" else e is IOException && e !is javax.net.ssl.SSLException
     fun explain(c: Context, e: Exception): String = when {
-        e is Failure && unreachable(e) -> Texts.belongsTo(c, "Il server non risponde. Riprova fra poco.")
+        e is Failure && unreachable(e) -> Texts.of(c, "Il server non risponde. Riprova fra poco.")
         e is Failure -> e.message!!
-        e is javax.net.ssl.SSLException -> Texts.belongsTo(c, "Il certificato del server non è quello confermato: collegamento bloccato")
-        e is java.net.SocketTimeoutException -> Texts.belongsTo(c, "Il server ci sta mettendo troppo. Riprova.")
-        e is IOException -> Texts.belongsTo(c, "Il server non risponde") + ". " + Texts.belongsTo(c, "Controlla la rete e, se serve, che la VPN sia accesa.")
-        else -> { android.util.Log.w("Posta", e); Texts.belongsTo(c, "Qualcosa non ha funzionato. Riprova.") }
+        e is javax.net.ssl.SSLException -> Texts.of(c, "Il certificato del server non è quello confermato: collegamento bloccato")
+        e is java.net.SocketTimeoutException -> Texts.of(c, "Il server ci sta mettendo troppo. Riprova.")
+        e is IOException -> Texts.of(c, "Il server non risponde") + ". " + Texts.of(c, "Controlla la rete e, se serve, che la VPN sia accesa.")
+        else -> { android.util.Log.w("Posta", e); Texts.of(c, "Qualcosa non ha funzionato. Riprova.") }
     }
 }
 

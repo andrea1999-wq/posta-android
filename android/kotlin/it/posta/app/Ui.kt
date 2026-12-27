@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 
 /** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
 internal class Colors(c: Context) {
-    private val themeOf = Store.belongsTo(c).getString("tema", null)
+    private val themeOf = Store.of(c).getString("tema", null)
     private val his = Themes.ALL[themeOf]?.palette ?: emptyMap()
     val dark = Themes.night(themeOf) ?: (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
     private fun two(label: String, lightMode: Long, darkness: Long) = (his[label] ?: if (dark) darkness else lightMode).toInt()
@@ -45,8 +45,8 @@ internal class Colors(c: Context) {
     /** Dove il riquadro ha lo stesso colore del fondo lo si vede dal bordo. */
     val edging = if (surface == bottomOf) border else 0
     /** Il blu è il colore di partenza: i temi con un colore loro lo cambiano, una tinta scelta vale invece ovunque. */
-    private val chosen = Store.belongsTo(c).getString("accento", null).let { it != null && it != "blue" && it in TINTS }
-    private val shade = TINTS[Store.belongsTo(c).getString("accento", null)] ?: TINTS.getValue("blue")
+    private val chosen = Store.of(c).getString("accento", null).let { it != null && it != "blue" && it in TINTS }
+    private val shade = TINTS[Store.of(c).getString("accento", null)] ?: TINTS.getValue("blue")
     /** Per testo e icone. */
     val accent = (his["accento"].takeIf { !chosen } ?: if (dark) shade.second else shade.first).toInt()
     /** Fondo dei pulsanti principali, sempre con testo bianco. */
@@ -227,14 +227,14 @@ internal class Ui(val c: Context) {
             val choices: List<String?> = COLORS + null
             choices.chunked(7).forEach { r -> c1.addView(row().apply {
                 for (t in r) {
-                    val belongsTo = if (t == null) "" else who(t); val his = if (t == null) free else t == chosenOne
+                    val of = if (t == null) "" else who(t); val his = if (t == null) free else t == chosenOne
                     addView(FrameLayout(c).apply {
                         if (his) addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), Color.parseColor(chosenOne)) } }, FrameLayout.LayoutParams(dp(37), dp(37), Gravity.CENTER))
                         if (t == null && !free) addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), col.muted, dp(4).toFloat(), dp(3).toFloat()) } }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
                         else addView(View(c).apply { background = rounded(Color.parseColor(t ?: chosenOne), 99) }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
                         if (t == null) addView(figure(R.drawable.i_plus, if (free) Color.WHITE else col.muted, 15), FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER))
-                        if (belongsTo.isNotEmpty() && !his) addView(View(c).apply { background = rounded(Color.WHITE, 99, 0x40000000) }, FrameLayout.LayoutParams(dp(9), dp(9), Gravity.CENTER))
-                        contentDescription = if (t == null) s.tr("Un altro colore") else if (belongsTo.isNotEmpty()) t + ". " + s.tr("Già di {0}", belongsTo) else t
+                        if (of.isNotEmpty() && !his) addView(View(c).apply { background = rounded(Color.WHITE, 99, 0x40000000) }, FrameLayout.LayoutParams(dp(9), dp(9), Gravity.CENTER))
+                        contentDescription = if (t == null) s.tr("Un altro colore") else if (of.isNotEmpty()) t + ". " + s.tr("Già di {0}", of) else t
                         isSelected = his; accessibilityDelegate = PUSH
                         setOnClickListener { if (t != null) { chosenOne = t; choose(t); redraw() } else moreOf(s, chosenOne) { chosenOne = it; choose(it); redraw() } }
                     }, spot(0, dp(42), 1f))
@@ -338,13 +338,13 @@ internal class SideBySide(private val v: Ui, private val buttons: List<View>) : 
 @SuppressLint("ViewConstructor")
 internal class Avatar(private val v: Ui, private val measured: Number = 44) : View(v.c) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER; textSize = v.dp(measured.toFloat() * .36f).toFloat() }
-    private var letters = "?"; private var hue = 0; private var foto: Bitmap? = null; private var belongsTo = ""
+    private var letters = "?"; private var hue = 0; private var foto: Bitmap? = null; private var of = ""
     var chosenOne = false; set(x) { field = x; invalidate() }
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; layoutParams = LinearLayout.LayoutParams(v.dp(measured), v.dp(measured)) }
     override fun onMeasure(w: Int, h: Int) = v.dp(measured).let { setMeasuredDimension(it, it) }
     fun putIn(x: Person?) {
-        belongsTo = x?.address?.trim()?.lowercase() ?: ""; letters = initials(x); hue = hue(belongsTo); foto = null
-        if (belongsTo.isNotEmpty() && Mail.prefs.optBoolean("contactPhotos")) { val forWhom = belongsTo; Foto.ask(v.c, forWhom, x?.foto) { if (belongsTo == forWhom) { foto = it; invalidate() } } }
+        of = x?.address?.trim()?.lowercase() ?: ""; letters = initials(x); hue = hue(of); foto = null
+        if (of.isNotEmpty() && Mail.prefs.optBoolean("contactPhotos")) { val forWhom = of; Foto.ask(v.c, forWhom, x?.foto) { if (of == forWhom) { foto = it; invalidate() } } }
         invalidate()
     }
     override fun onDraw(k: Canvas) {
@@ -369,25 +369,25 @@ internal object Foto {
     private val waits = HashMap<String, ArrayList<(Bitmap?) -> Unit>>()
     /** What the lists say of each one's picture, for the places where it isn't written. */
     private val versions = HashMap<String, String>()
-    fun label(belongsTo: String, version: String) = java.security.MessageDigest.getInstance("SHA-256").digest("$belongsTo $version".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
+    fun label(of: String, version: String) = java.security.MessageDigest.getInstance("SHA-256").digest("$of $version".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
     private fun folder(c: Context) = java.io.File(c.cacheDir, "foto")
     /** How long a saved picture is good. Without a version we wouldn't notice that it changed: a day. */
     fun holds(version: String?) = if (version == null) MONTH / 30 else MONTH
     /** `versione`: from the server; empty if there is no picture, null if it doesn't say (never looked up, or an older server). */
-    fun ask(c: Context, belongsTo: String, version: String?, done: (Bitmap?) -> Unit) {
-        if (version != null) versions[belongsTo] = version
-        val which = version ?: versions[belongsTo]
+    fun ask(c: Context, of: String, version: String?, done: (Bitmap?) -> Unit) {
+        if (version != null) versions[of] = version
+        val which = version ?: versions[of]
         if (which == "") { done(null); return }
-        val k = "$belongsTo ${which.orEmpty()}"
+        val k = "$of ${which.orEmpty()}"
         if (k in lots) { done(lots[k]); return }
-        if (!Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(belongsTo)) return
+        if (!Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(of)) return
         waits[k]?.let { it += done; return }
         waits[k] = arrayListOf(done); val app = c.applicationContext
         Screen.THREADS.execute {
-            var wrong = false; val f = java.io.File(folder(app), label(belongsTo, which ?: "?"))
+            var wrong = false; val f = java.io.File(folder(app), label(of, which ?: "?"))
             val b = try {
                 val readyOne = f.takeIf { System.currentTimeMillis() - it.lastModified() < holds(which) }?.let { BitmapFactory.decodeFile(it.path) }
-                readyOne ?: Api.openUp(app, "GET", "/api/avatar?email=" + Api.q(belongsTo) + if (which != null) "&v=" + Api.q(which) else "").inputStream.use { it.readBytes() }.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.also { save(f, d) } }
+                readyOne ?: Api.openUp(app, "GET", "/api/avatar?email=" + Api.q(of) + if (which != null) "&v=" + Api.q(which) else "").inputStream.use { it.readBytes() }.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.also { save(f, d) } }
             } catch (e: Api.Failure) { null } catch (e: Exception) { wrong = true; null }
             Screen.THREAD.post { if (!wrong) lots[k] = b; waits.remove(k)?.forEach { it(b) } }
         }

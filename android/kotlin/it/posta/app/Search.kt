@@ -34,7 +34,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         viewOf.animate().cancel(); viewOf.alpha = 0f; viewOf.visibility = View.VISIBLE; viewOf.animate().alpha(1f).setDuration(Motion.DROPDOWN).withEndAction(null)
         inputField.requestFocus(); s.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(inputField, 0)
         // Other devices may have searched since. An older server doesn't keep them: those of this phone stay.
-        s.perform({ org.json.JSONArray(Api.caption(s, "GET", "/api/searches")).strings() }, {}) { Mail.lookups = it; if (opened) redraw() }
+        s.perform({ org.json.JSONArray(Api.text(s, "GET", "/api/searches")).strings() }, {}) { Mail.lookups = it; if (opened) redraw() }
     }
     fun shut() {
         if (!opened) return
@@ -43,13 +43,13 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
     }
     private fun go(q: String) {
         val t = q.trim(); shut()
-        if (t.isNotEmpty()) { Mail.lookups = MailFilter.addTo(Mail.lookups, t); s.perform({ org.json.JSONArray(Api.caption(s, "POST", "/api/searches", JSONObject().put("q", t))).strings() }, {}) { Mail.lookups = it } }
+        if (t.isNotEmpty()) { Mail.lookups = MailFilter.addTo(Mail.lookups, t); s.perform({ org.json.JSONArray(Api.text(s, "POST", "/api/searches", JSONObject().put("q", t))).strings() }, {}) { Mail.lookups = it } }
         search(t)
     }
     /** Without one, all of them. */
     private fun takeAway(q: String?) {
         Mail.lookups = if (q == null) emptyList() else Mail.lookups - q; redraw()
-        s.perform({ org.json.JSONArray(Api.caption(s, "POST", "/api/searches/remove", JSONObject().apply { if (q != null) put("q", q) })).strings() }) { Mail.lookups = it; if (opened) redraw() }
+        s.perform({ org.json.JSONArray(Api.text(s, "POST", "/api/searches/remove", JSONObject().apply { if (q != null) put("q", q) })).strings() }) { Mail.lookups = it; if (opened) redraw() }
     }
     private fun writeOut(q: String) { inputField.setText(q); inputField.setSelection(inputField.text.length) }
     private fun suggest() {

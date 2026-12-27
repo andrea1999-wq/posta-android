@@ -24,7 +24,7 @@ internal class ServerSignIns(private val s: SettingsScreen, private val place: L
     private fun submit(methodOf: String, who: String, store: JSONObject? = null) {
         if (busy) return
         busy = true; mistake = null; s.hideKeyboard(); redraw()
-        s.perform({ JSONArray(Api.caption(s, methodOf, "/api/server/oauth/$who", store)).subjects() to Api.obj(s, "GET", "/api/me") }, { busy = false; mistake = Api.explain(s, it); redraw() }) { (l, io) -> busy = false; Mail.io = io; everyone = l; isOpen = null; keyName = ""; secret = ""; if (who == "google") { drive = null; calendars(); checkDrive() }; s.signInsChanged() }
+        s.perform({ JSONArray(Api.text(s, methodOf, "/api/server/oauth/$who", store)).subjects() to Api.obj(s, "GET", "/api/me") }, { busy = false; mistake = Api.explain(s, it); redraw() }) { (l, io) -> busy = false; Mail.io = io; everyone = l; isOpen = null; keyName = ""; secret = ""; if (who == "google") { drive = null; calendars(); checkDrive() }; s.signInsChanged() }
     }
     private fun redraw() {
         bodyOf.removeAllViews(); val l = everyone

@@ -93,12 +93,12 @@ internal object When {
     fun list(c: Context, t: Long): String {
         if (t == 0L) return ""
         val g = day(t); val today = java.time.LocalDate.now(); val ago = java.time.temporal.ChronoUnit.DAYS.between(g, today)
-        return when { ago == 0L -> rightNow(c, t); ago == 1L -> Texts.belongsTo(c, "Ieri"); ago in 2..5 -> outlineOf(c, "EEE", t); g.year == today.year -> outlineOf(c, "dMMM", t); else -> outlineOf(c, "dMMMyyyy", t) }
+        return when { ago == 0L -> rightNow(c, t); ago == 1L -> Texts.of(c, "Ieri"); ago in 2..5 -> outlineOf(c, "EEE", t); g.year == today.year -> outlineOf(c, "dMMM", t); else -> outlineOf(c, "dMMMyyyy", t) }
     }
     /** Quando torna o parte qualcosa: "oggi 18:00", "domani 08:00", "sab 08:00". */
     fun comeBack(c: Context, t: Long): String {
         val g = day(t); val today = java.time.LocalDate.now(); val amid = java.time.temporal.ChronoUnit.DAYS.between(today, g); val h = rightNow(c, t)
-        return when { amid == 0L -> Texts.belongsTo(c, "oggi {0}", h); amid == 1L -> Texts.belongsTo(c, "domani {0}", h); amid in 2..5 -> outlineOf(c, "EEE", t) + " " + h; else -> outlineOf(c, if (g.year == today.year) "dMMM" else "dMMMyyyy", t) + ", " + h }
+        return when { amid == 0L -> Texts.of(c, "oggi {0}", h); amid == 1L -> Texts.of(c, "domani {0}", h); amid in 2..5 -> outlineOf(c, "EEE", t) + " " + h; else -> outlineOf(c, if (g.year == today.year) "dMMM" else "dMMMyyyy", t) + ", " + h }
     }
     fun shortOne(c: Context, t: Long) = outlineOf(c, "dMMM", t) + ", " + rightNow(c, t)
     fun wholeOne(c: Context, t: Long) = if (t == 0L) "" else outlineOf(c, "EEEdMMMyyyy", t) + ", " + rightNow(c, t)

@@ -13,13 +13,13 @@ class NoticeAction : BroadcastReceiver() {
         if (i.action == Notices.COPY) {
             // The notification stays: the message can still be marked as read or deleted. From Android 13 the system says it's copied.
             Store.copySecret(c, i.getStringExtra("codice") ?: return)
-            if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, Texts.belongsTo(c, "Copiato"), Toast.LENGTH_SHORT).show()
+            if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, Texts.of(c, "Copiato"), Toast.LENGTH_SHORT).show()
             return
         }
         val deed = JSONObject().put("type", i.action).apply { if (i.action == "seen") put("value", true) }
         val waiting = goAsync()
         Thread {
-            val e = try { Api.caption(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray().put(mailRef)).put("action", deed), 9_000); null } catch (x: Exception) { x }
+            val e = try { Api.text(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray().put(mailRef)).put("action", deed), 9_000); null } catch (x: Exception) { x }
             Handler(Looper.getMainLooper()).post {
                 if (e == null) { c.getSystemService(NotificationManager::class.java).cancel(tag, Notices.N_MAIL); Notices.collect(c, setOf(tag)); Screen.news() }
                 else Toast.makeText(c, Api.explain(c, e), Toast.LENGTH_LONG).show()

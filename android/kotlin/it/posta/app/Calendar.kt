@@ -16,7 +16,7 @@ internal class Agenda(val store: JSONObject) { val id: String = store.getString(
 internal class Calendar(private val s: MainActivity) {
     private val v = s.v; private val col = v.col
     private var today = LocalDate.now(); private var day = today
-    private var view1 = Store.belongsTo(s).getInt("vistaCalendario", 0)
+    private var view1 = Store.of(s).getInt("vistaCalendario", 0)
     private var sources: List<JSONObject>? = null; private var events: List<Event> = emptyList(); private var errors: List<String> = emptyList(); private var read = ""; private var am = 0
     private val agendas get() = sources.orEmpty().flatMap { it.optJSONArray("calendars").subjects().map(::Agenda) }
 
@@ -26,7 +26,7 @@ internal class Calendar(private val s: MainActivity) {
     private val inner = v.stack(0)
     private val scrolls = ScrollView(s).apply { sideBar(s.v); clipToPadding = false; isFillViewport = true; addView(inner) }
     val viewOf = v.stack(0, v.row(v.glyph(R.drawable.i_menu, s.tr("Cartelle"), v.col.caption) { s.openMenu() }, heading, turn, v.button(s.tr("Oggi"), false, tall = 42) { go(LocalDate.now()) }.apply { layoutParams = spot(CORRECT) }, v.glyph(R.drawable.i_left, s.tr("Indietro")) { moveTo(-1) }, v.glyph(R.drawable.i_right, s.tr("Avanti")) { moveTo(1) }).apply { setPadding(v.dp(8), v.dp(8), v.dp(12), v.dp(10)) },
-        v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), view1) { view1 = it; Store.belongsTo(s).edit().putInt("vistaCalendario", it).apply(); redraw(true); readEvents() }.apply { layoutParams = spot(side = v.dp(12), below = v.dp(12)) }, headOf, scrolls.apply { layoutParams = spot(FULL, 0, 1f) })
+        v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), view1) { view1 = it; Store.of(s).edit().putInt("vistaCalendario", it).apply(); redraw(true); readEvents() }.apply { layoutParams = spot(side = v.dp(12), below = v.dp(12)) }, headOf, scrolls.apply { layoutParams = spot(FULL, 0, 1f) })
     init { redraw(true) }
     fun footer(n: Int) = scrolls.setPadding(0, 0, 0, n)
 
@@ -144,15 +144,15 @@ internal class Calendar(private val s: MainActivity) {
 
     // ---- calendari e eventi -----------------------------------------------------------------------------
 
-    private fun save(a: Agenda, j: JSONObject) = s.perform({ JSONArray(Api.caption(s, "PUT", "/api/calendars/" + Api.q(a.id), JSONObject().put("name", j.getString("name")).put("color", j.getString("color")).put("visible", j.getBoolean("visible")))).subjects() }) { sources = it; redraw(false); readAgain() }
+    private fun save(a: Agenda, j: JSONObject) = s.perform({ JSONArray(Api.text(s, "PUT", "/api/calendars/" + Api.q(a.id), JSONObject().put("name", j.getString("name")).put("color", j.getString("color")).put("visible", j.getBoolean("visible")))).subjects() }) { sources = it; redraw(false); readAgain() }
     private fun handle() { Calendars(s, sources.orEmpty()) { sources = it; redraw(false); readAgain() } }
     fun newer(g: LocalDate = day, at: Int? = null) {
         val all = agendas; val l = all.filter { it.writes }
         if (l.isEmpty()) { if (all.isEmpty()) handle() else s.notice(s.tr("I calendari collegati si possono solo leggere.")); return }
-        val latest = Store.belongsTo(s).getString("ultimoCalendario", null)
+        val latest = Store.of(s).getString("ultimoCalendario", null)
         form(null, EventForm.newer((l.find { it.id == latest } ?: l.find { it.isSeen } ?: l[0]).id, g, LocalDateTime.now(), at), l)
     }
-    private fun openUp(e: Event) { val his = agendas.filter { it.id == e.calendar }; if (e.change) form(e, EventForm.belongsTo(e), his) else toRead(e, his.firstOrNull()) }
+    private fun openUp(e: Event) { val his = agendas.filter { it.id == e.calendar }; if (e.change) form(e, EventForm.of(e), his) else toRead(e, his.firstOrNull()) }
     private fun Sheet.piece(label: String, x: View) { if (label.isNotEmpty()) bodyOf.addView(v.labelOf(label).apply { layoutParams = spot(above = v.dp(14), below = v.dp(7)) }); bodyOf.addView(x) }
     private fun Sheet.guests(e: Event) { if (e.guests.isNotEmpty()) { piece(s.tr("Invitati"), v.caption(e.guests.joinToString(", "), 15)); e.organize?.let { bodyOf.addView(v.explain(s.tr("Organizza {0}", it))) } } }
     private fun toRead(e: Event, a: Agenda?) = Sheet(s, without(e.heading)).run {
@@ -207,12 +207,12 @@ internal class Calendar(private val s: MainActivity) {
             val x = atPresent(); val no = x.mistake(if (e == null) null else initial)
             if (no != null) s.notice(s.tr(no)) else {
                 ok.isEnabled = false; ok.alpha = .5f; s.hideKeyboard(); val j = x.json(if (e == null) null else initial)
-                s.perform({ if (e == null) Api.caption(s, "POST", "/api/events", JSONObject().put("calendarId", x.calendar).put("event", j), 60_000) else Api.caption(s, "PUT", "/api/events", JSONObject().put("target", e.targetSpot()).put("event", j), 60_000) }, { ok.isEnabled = true; ok.alpha = 1f; s.slip(it) }) {
-                    if (e == null) Store.belongsTo(s).edit().putString("ultimoCalendario", x.calendar).apply(); finished(if (e == null) s.tr("Evento creato") else s.tr("Evento aggiornato"), x.fromThe)
+                s.perform({ if (e == null) Api.text(s, "POST", "/api/events", JSONObject().put("calendarId", x.calendar).put("event", j), 60_000) else Api.text(s, "PUT", "/api/events", JSONObject().put("target", e.targetSpot()).put("event", j), 60_000) }, { ok.isEnabled = true; ok.alpha = 1f; s.slip(it) }) {
+                    if (e == null) Store.of(s).edit().putString("ultimoCalendario", x.calendar).apply(); finished(if (e == null) s.tr("Evento creato") else s.tr("Evento aggiornato"), x.fromThe)
                 }
             }
         }
-        fun via(una: Boolean) = s.perform({ Api.caption(s, "POST", "/api/events/delete", JSONObject().put("target", e!!.targetSpot()).put("single", una).put("tz", ZoneId.systemDefault().id), 60_000) }) { finished(s.tr("Evento eliminato")) }
+        fun via(una: Boolean) = s.perform({ Api.text(s, "POST", "/api/events/delete", JSONObject().put("target", e!!.targetSpot()).put("single", una).put("tz", ZoneId.systemDefault().id), 60_000) }) { finished(s.tr("Evento eliminato")) }
         if (e == null) f.push(ok) else f.push(v.button(s.tr("Elimina"), false, redOne = true) {
             if (e.itRepeats) s.choose(s.tr("Eliminare…"), listOf(Screen.Entry(s.tr("Solo questa volta"), R.drawable.i_delete, redOne = true) { via(true) }, Screen.Entry(s.tr("Tutta la serie"), R.drawable.i_repeat, redOne = true) { via(false) }))
             else s.ask(s.tr("Eliminare questo evento?"), without(e.heading), s.tr("Elimina"), true) { via(false) }

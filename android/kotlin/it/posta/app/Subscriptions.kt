@@ -58,12 +58,12 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
     }
     private fun <T> perform(k: String, job: () -> T, done: (T) -> Unit) { busy = k; redraw(); s.perform(job, { busy = null; s.slip(it); readFrom() }) { busy = null; done(it); readFrom() } }
     private fun notList(who: Person, k: String) = s.ask(s.tr("Non è una newsletter"), who.viewOf + "\n" + s.tr("Vale per tutte le mail di questo mittente"), s.tr("Non è una newsletter")) {
-        perform(k, { Api.caption(s, "POST", "/api/categories", JSONObject().put("address", who.address).put("category", "notification")) }) { Screen.news(); s.notice(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
+        perform(k, { Api.text(s, "POST", "/api/categories", JSONObject().put("address", who.address).put("category", "notification")) }) { Screen.news(); s.notice(s.tr("Fatto: vale anche per i prossimi messaggi.")) }
     }
     private fun unsubscribe(x: JSONObject, u: JSONObject, who: Person, k: String) {
         val m = x.optJSONObject("message") ?: return
         s.ask(s.tr("Disiscriviti"), s.tr("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", u.optString("host"), who.viewOf), s.tr("Disiscriviti")) {
-            perform(k, { Api.caption(s, "POST", "/api/message/unsubscribe", m, 60_000) }) { s.notice(s.tr("Richiesta accettata. Può servire qualche giorno perché smettano.")) }
+            perform(k, { Api.text(s, "POST", "/api/message/unsubscribe", m, 60_000) }) { s.notice(s.tr("Richiesta accettata. Può servire qualche giorno perché smettano.")) }
         }
     }
     private fun bin(x: JSONObject, who: Person, k: String) {

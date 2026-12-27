@@ -70,7 +70,7 @@ private fun texts(folder: String) {
     val everyone = HashSet<String>()
     for (t in Texts.ALL) { ok(t.size == 3 && everyone.add(t[0]), "riga doppia o incompleta: ${t[0]}"); for (x in t) ok(x.isNotBlank() && spots(x) == spots(t[0]), "${t[0]} -> $x") }
     val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && it.name != "Texts.kt" }.associate { it.name to it.readText() }
-    val p = Regex("(?:\\btr\\(|\\bbelongsTo\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
+    val p = Regex("(?:\\btr\\(|\\bof\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
     for ((f, s) in codeOf) for (m in p.findAll(s)) { val k = m.groupValues[1].replace("\\\"", "\""); ok(k in everyone, "da tradurre in $f: $k") }
     for (k in everyone) ok(codeOf.values.any { "\"" + k.replace("\"", "\\\"") + "\"" in it }, "non serve più: $k")
     ok(Texts.inThe("de", "Scarico {0}…", "{0}\$1.pdf") == "Lade {0}\$1.pdf herunter…", "i valori non si rileggono")
@@ -89,7 +89,7 @@ private fun providers(ts: String) {
         ok(Regex("""oauth: '(\w+)'""").find(t)?.groupValues?.get(1) == f.site && Regex("""link: '([^']+)'""").find(t)?.groupValues?.get(1) == f.link, "${f.id} sito o link")
     }
     ok(Providers.fromServer(l, "smtp.office365.com")?.id == "m365" && Providers.fromServer(l, "imap.gmail.com")?.id == "gmail" && Providers.fromServer(l, "x.example.com") == null, "dal server")
-    ok(Providers.belongsTo(l, "a@Libero.it ")?.id == "libero" && Providers.belongsTo(l, "libero.it") == null, "dall'indirizzo")
+    ok(Providers.of(l, "a@Libero.it ")?.id == "libero" && Providers.of(l, "libero.it") == null, "dall'indirizzo")
 }
 /** YAHOO is built from pieces: the full names, then the countries of each ending. */
 private fun yahoo(ts: String): List<String> {

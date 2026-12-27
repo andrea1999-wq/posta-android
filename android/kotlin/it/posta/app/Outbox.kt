@@ -30,13 +30,13 @@ internal class Outbox(private val s: Screen, private val changed: () -> Unit) {
             if (mistake != null && status != "failed") c.addView(v.caption(mistake, 13.5, hue = v.col.danger).apply { layoutParams = spot(above = v.dp(3)) })
             val yes = !stillAll && status != "sending" && status != "saving"
             fun iconButton(label: String, primary: Boolean = false, redOne: Boolean = false, perform: () -> Unit) { c.addView(v.button(label, primary, redOne = redOne, tall = 42, perform = perform).apply { isEnabled = yes; alpha = if (yes) 1f else .5f; layoutParams = spot(above = v.dp(8)) }) }
-            iconButton(if (departed) s.tr("Riprova la copia") else if (status == "failed") s.tr("Riprova") else s.tr("Invia ora"), true) { perform({ Api.caption(s, "POST", "/api/outbox/$id/send-now", timeSpan = 60_000) }) }
+            iconButton(if (departed) s.tr("Riprova la copia") else if (status == "failed") s.tr("Riprova") else s.tr("Invia ora"), true) { perform({ Api.text(s, "POST", "/api/outbox/$id/send-now", timeSpan = 60_000) }) }
             if (!departed) iconButton(s.tr("Ferma e modifica")) {
                 var draft: JSONObject? = null
                 perform({ draft = Api.obj(s, "POST", "/api/outbox/$id/cancel", timeSpan = 60_000).optJSONObject("draft") }) { draft?.let { f.shut(); s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato: il messaggio è in Bozze.")) }
             }
             iconButton(if (departed) s.tr("Rinuncia alla copia") else s.tr("Elimina"), redOne = true) {
-                val via = { perform({ Api.caption(s, "DELETE", "/api/outbox/$id") }) }
+                val via = { perform({ Api.text(s, "DELETE", "/api/outbox/$id") }) }
                 val what = x.optString("subject").ifBlank { s.tr("(senza oggetto)") }; val label = if (departed) s.tr("Rinuncia alla copia") else s.tr("Elimina")
                 s.ask(label, if (departed) s.tr("“{0}” è già partito. Rinunciare alla copia in Inviati?", what) else s.tr("Eliminare “{0}” senza inviarlo?", what), label, true) { via() }
             }

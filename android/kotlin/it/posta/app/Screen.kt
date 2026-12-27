@@ -28,7 +28,7 @@ abstract class Screen : Activity() {
     /** Una finestra del sistema (data, ora) aperta adesso. */
     internal var windowOf: Dialog? = null
 
-    internal fun tr(keyName: String, vararg valuesOf: Any?) = Texts.belongsTo(this, keyName, *valuesOf)
+    internal fun tr(keyName: String, vararg valuesOf: Any?) = Texts.of(this, keyName, *valuesOf)
     /** Da dire quando ci si sblocca. */
     protected open val motivo get() = tr("Apri Posta")
     /** Al server è arrivato qualcosa di nuovo, e questa schermata è davanti. */
@@ -42,10 +42,10 @@ abstract class Screen : Activity() {
 
     /** Theme, colour, language, text and interface size this screen was opened with: changed in the settings, it is made again on return. */
     private var look: List<Any?> = emptyList()
-    private fun lookNow(c: Context) = Store.belongsTo(c).let { listOf(it.getString("tema", null), it.getString("accento", null), it.getString("lingua", null), Store.sizeOf(c), Store.zoom(c), Store.rows(c)) }
+    private fun lookNow(c: Context) = Store.of(c).let { listOf(it.getString("tema", null), it.getString("accento", null), it.getString("lingua", null), Store.sizeOf(c), Store.zoom(c), Store.rows(c)) }
     override fun attachBaseContext(c: Context) {
         super.attachBaseContext(c)
-        val night = when (Themes.night(Store.belongsTo(c).getString("tema", null))) { false -> Configuration.UI_MODE_NIGHT_NO; true -> Configuration.UI_MODE_NIGHT_YES; null -> 0 }
+        val night = when (Themes.night(Store.of(c).getString("tema", null))) { false -> Configuration.UI_MODE_NIGHT_NO; true -> Configuration.UI_MODE_NIGHT_YES; null -> 0 }
         val sizeOf = Store.sizeOf(c); val zoom = Store.zoom(c); look = lookNow(c)
         if (night == 0 && sizeOf == 1f && zoom == 1f) return
         applyOverrideConfiguration(Configuration().apply { uiMode = night; if (sizeOf != 1f) fontScale = c.resources.configuration.fontScale * sizeOf; if (zoom != 1f) densityDpi = Math.round(c.resources.configuration.densityDpi * zoom) })

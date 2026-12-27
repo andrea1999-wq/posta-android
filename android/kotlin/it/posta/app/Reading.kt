@@ -201,14 +201,14 @@ class Reading : Screen() {
                 if (noteList != null) via(place(noteList)!!) else perform({ place(Api.listing(this, "/api/folders").find { it.optString("accountId") == q.mailbox }?.optJSONArray("folders").subjects().map(::Folder)) }) { f -> if (f != null) via(f) else notice(tr("Questa casella non ha una cartella Spam.")) }
             }
             // Resta dov'è: il server impara e toglie l'avviso.
-            push += iconButton(tr("Non è spam"), true) { perform({ Api.caption(this, "POST", "/api/not-spam", JSONObject().put("messages", org.json.JSONArray().put(q.json())), 60_000) }) { Actions.after(this, tr("Fatto: ne terrò conto."), emptyList()); readAgain(q, place) } }
+            push += iconButton(tr("Non è spam"), true) { perform({ Api.text(this, "POST", "/api/not-spam", JSONObject().put("messages", org.json.JSONArray().put(q.json())), 60_000) }) { Actions.after(this, tr("Fatto: ne terrò conto."), emptyList()); readAgain(q, place) } }
             place.addView(v.note(R.drawable.i_spam, tr("Sembra spam.") + " " + spam.joinToString(" "), *push.toTypedArray(), hue = v.col.danger))
         }
         val html = d.str("html"); val blocked = d.optInt("remoteContentBlocked"); val domain = d.optJSONObject("senderDomain")
         if (html != null && blocked > 0 && !d.optBoolean("remoteContentLoaded")) {
             val fake = d.str("allowlistSkipped") == "dmarc-fail" && domain != null
             val push = arrayListOf<View>(iconButton(tr("Mostra immagini")) { upload(q, place, true) })
-            if (domain != null && !fake) push += iconButton(tr("Sempre da {0}", domain.optString("display")), true) { perform({ Api.caption(this, "POST", "/api/image-domains", JSONObject().put("domain", domain.optString("domain"))) }) { readAgain(q, place) } }
+            if (domain != null && !fake) push += iconButton(tr("Sempre da {0}", domain.optString("display")), true) { perform({ Api.text(this, "POST", "/api/image-domains", JSONObject().put("domain", domain.optString("domain"))) }) { readAgain(q, place) } }
             if (!fake && Mail.prefs.has("alwaysShowImages") && !Mail.prefs.optBoolean("alwaysShowImages") && Mail.usage(q.mailbox, q.folder) !in listOf("junk", "trash"))
                 push += iconButton(tr("Sempre, da tutti"), true) { Preferences.change(this, "alwaysShowImages", true) { readAgain(q, place); notice(tr("Fatto. Si cambia nelle impostazioni.")) } }
             place.addView(v.note(R.drawable.i_no_images, if (fake) tr("Attenzione: il controllo del mittente (DMARC) per {0} è fallito. Immagini bloccate.", domain!!.optString("display")) else tr("Contenuti esterni bloccati ({0}) per proteggere la tua privacy.", blocked), *push.toTypedArray()))
@@ -221,7 +221,7 @@ class Reading : Screen() {
             val spot = FrameLayout(this).apply { layoutParams = spot() }
             fun putIn(x: View) { spot.removeAllViews(); spot.addView(x, FrameLayout.LayoutParams(FULL, CORRECT).apply { bottomMargin = v.dp(12) }) }
             putIn(v.note(R.drawable.i_subscriptions, tr("È una newsletter o una lista."), iconButton(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { unsubscribe(q, u) { putIn(v.note(R.drawable.i_done, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } },
-                iconButton(tr("Non è una newsletter"), true) { d.people("from").firstOrNull()?.let { p -> perform({ Api.caption(this, "POST", "/api/categories", JSONObject().put("address", p.address).put("category", "notification")) }) { news(); readAgain(q, place); notice(tr("Fatto: vale anche per i prossimi messaggi.")) } } }))
+                iconButton(tr("Non è una newsletter"), true) { d.people("from").firstOrNull()?.let { p -> perform({ Api.text(this, "POST", "/api/categories", JSONObject().put("address", p.address).put("category", "notification")) }) { news(); readAgain(q, place); notice(tr("Fatto: vale anche per i prossimi messaggi.")) } } }))
             place.addView(spot)
         }
         val attachments = d.optJSONArray("attachments").subjects().filter { !it.optBoolean("inline") }
@@ -266,7 +266,7 @@ class Reading : Screen() {
         val sentences = listOfNotNull(
             if (howMany == 0) null else if (still) tr("Pixel di tracciamento bloccato ({0}): serviva a sapere se e quando apri il messaggio.", firstOnes(names)) else if (d.optBoolean("remoteContentLoaded")) tr("Questo messaggio ha un pixel di tracciamento ({0}): chi l'ha mandato può sapere che l'hai aperto.", firstOnes(names)) else tr("Questo messaggio ha un pixel di tracciamento ({0}): si attiva se mostri le immagini.", firstOnes(names)),
             if (past.isEmpty()) null else tr("Un pixel di tracciamento è passato ({0}): si è riconosciuto solo dopo averlo caricato, quindi chi l'ha mandato può sapere che hai aperto il messaggio.", firstOnes(past)))
-        fun permit(who: String, yes: Boolean) = perform({ if (yes) Api.caption(this, "POST", "/api/pixel-allowed", JSONObject().put("who", who)) else Api.caption(this, "DELETE", "/api/pixel-allowed/" + Api.q(who)) }) { readAgain(q, place) }
+        fun permit(who: String, yes: Boolean) = perform({ if (yes) Api.text(this, "POST", "/api/pixel-allowed", JSONObject().put("who", who)) else Api.text(this, "DELETE", "/api/pixel-allowed/" + Api.q(who)) }) { readAgain(q, place) }
         val choices = ArrayList<Entry>()
         if (still && howMany > 0) {
             choices += Entry(tr("Solo per questo messaggio"), R.drawable.i_done) { upload(q, place, true, true) }
@@ -292,7 +292,7 @@ class Reading : Screen() {
     }
     private fun unsubscribe(q: MailRef, u: JSONObject, done: () -> Unit) {
         when (u.optString("kind")) {
-            "clic" -> ask(tr("Disiscriviti"), tr("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", u.optString("host")), tr("Disiscriviti")) { perform({ Api.caption(this, "POST", "/api/message/unsubscribe", q.json(), 60_000) }) { done() } }
+            "clic" -> ask(tr("Disiscriviti"), tr("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", u.optString("host")), tr("Disiscriviti")) { perform({ Api.text(this, "POST", "/api/message/unsubscribe", q.json(), 60_000) }) { done() } }
             "mail" -> startActivity(Intent(this, Compose::class.java).putExtra("mailto", u.optString("mailto")).putExtra("casella", q.mailbox))
             "pagina" -> connection(Uri.parse(u.optString("url")))
         }

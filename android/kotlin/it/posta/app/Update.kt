@@ -30,9 +30,9 @@ class Update : BroadcastReceiver() {
         confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Screen.front) try { c.startActivity(confirm); return } catch (e: RuntimeException) { Log.i("Posta", "conferma: $e") }
         val n = c.getSystemService(NotificationManager::class.java)
-        n.createNotificationChannel(NotificationChannel(CHANNEL, Texts.belongsTo(c, "Aggiornamenti"), NotificationManager.IMPORTANCE_DEFAULT))
-        n.notify(N, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.tick).setColor(Ui.BLU).setContentTitle(Texts.belongsTo(c, "Aggiornamento di Posta"))
-            .setContentText(Texts.belongsTo(c, "La versione {0} è pronta: tocca per installarla.", v))
+        n.createNotificationChannel(NotificationChannel(CHANNEL, Texts.of(c, "Aggiornamenti"), NotificationManager.IMPORTANCE_DEFAULT))
+        n.notify(N, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.tick).setColor(Ui.BLU).setContentTitle(Texts.of(c, "Aggiornamento di Posta"))
+            .setContentText(Texts.of(c, "La versione {0} è pronta: tocca per installarla.", v))
             .setContentIntent(PendingIntent.getActivity(c, N, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).setAutoCancel(true).build())
     }
 
@@ -51,23 +51,23 @@ class Update : BroadcastReceiver() {
             val a = c.applicationContext; nextOne = SystemClock.elapsedRealtime() + RETRY
             Thread({
                 val p = try { lookFor(a, latestOnes(a)).also { nextOne = SystemClock.elapsedRealtime() + AFTER } } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); null } finally { spin.set(false) }
-                val v = p?.version; val d = Store.belongsTo(a)
+                val v = p?.version; val d = Store.of(a)
                 if (v != null && UpdatePackage.toPropose(v, d.getString("rimandata", null), d.getLong("rimandataIl", 0), System.currentTimeMillis())) newOne(v)
             }, "aggiornamenti").start()
         }
         /** It could not be shown now: the next time the app comes to the front it looks again. */
         fun repeatOf() { nextOne = 0 }
         /** "Not now": the same version is proposed again after a day. */
-        fun postpone(c: Context, version: String) = Store.belongsTo(c).edit().putString("rimandata", version).putLong("rimandataIl", System.currentTimeMillis()).apply()
+        fun postpone(c: Context, version: String) = Store.of(c).edit().putString("rimandata", version).putLong("rimandataIl", System.currentTimeMillis()).apply()
 
         /** The user asked: looks, downloads and installs. `esito` gets what to tell them. */
         fun search(c: Context, outcome: (String) -> Unit) {
             // Without a key to check them with, updates are never installed, wherever they come from.
-            if (Channel.SIGNATURE.isEmpty()) { outcome(Texts.belongsTo(c, "Questa versione non si aggiorna da sola.")); return }
-            if (!spin.compareAndSet(false, true)) { outcome(Texts.belongsTo(c, "Sto già cercando.")); return }
+            if (Channel.SIGNATURE.isEmpty()) { outcome(Texts.of(c, "Questa versione non si aggiorna da sola.")); return }
+            if (!spin.compareAndSet(false, true)) { outcome(Texts.of(c, "Sto già cercando.")); return }
             val a = c.applicationContext
             Thread({
-                val t = try { tryOut(a) } catch (e: Missing) { Log.i("Posta", "aggiornamenti: $e"); Texts.belongsTo(a, if (e.status == 401) "GitHub non accetta il token: è scaduto o sbagliato." else "Non trovo aggiornamenti in {0}. Se la repo è privata serve un token: tieni premuto “Cerca aggiornamenti”.", place(a)) } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Texts.belongsTo(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") } finally { spin.set(false) }
+                val t = try { tryOut(a) } catch (e: Missing) { Log.i("Posta", "aggiornamenti: $e"); Texts.of(a, if (e.status == 401) "GitHub non accetta il token: è scaduto o sbagliato." else "Non trovo aggiornamenti in {0}. Se la repo è privata serve un token: tieni premuto “Cerca aggiornamenti”.", place(a)) } catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Texts.of(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") } finally { spin.set(false) }
                 outcome(t)
             }, "aggiornamenti").start()
         }
@@ -107,13 +107,13 @@ class Update : BroadcastReceiver() {
         }
         /** Tries a repo and a token before they are saved: reads and checks the notice, installs nothing. */
         fun sample(c: Context, repo: String?, ticket: String?, outcome: (String) -> Unit) {
-            if (Channel.SIGNATURE.isEmpty()) { outcome(Texts.belongsTo(c, "Questa versione non si aggiorna da sola.")); return }
+            if (Channel.SIGNATURE.isEmpty()) { outcome(Texts.of(c, "Questa versione non si aggiorna da sola.")); return }
             val a = c.applicationContext
             Thread({
-                outcome(try { Texts.belongsTo(a, "Funziona: l'ultima versione è la {0}.", announcement(latestOnes(a, repo ?: UpdatePackage.repo(Channel.BASE) ?: "", ticket)).version) }
-                catch (e: Missing) { Texts.belongsTo(a, if (e.status == 401) "GitHub non accetta il token: è scaduto o sbagliato." else if (ticket == null) "Non trovo aggiornamenti qui. Se la repo è privata serve il token." else "Non trovo aggiornamenti qui: controlla la repo e che il token possa leggerla.") }
-                catch (e: SecurityException) { Texts.belongsTo(a, "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.") }
-                catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Texts.belongsTo(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") })
+                outcome(try { Texts.of(a, "Funziona: l'ultima versione è la {0}.", announcement(latestOnes(a, repo ?: UpdatePackage.repo(Channel.BASE) ?: "", ticket)).version) }
+                catch (e: Missing) { Texts.of(a, if (e.status == 401) "GitHub non accetta il token: è scaduto o sbagliato." else if (ticket == null) "Non trovo aggiornamenti qui. Se la repo è privata serve il token." else "Non trovo aggiornamenti qui: controlla la repo e che il token possa leggerla.") }
+                catch (e: SecurityException) { Texts.of(a, "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.") }
+                catch (e: Exception) { Log.i("Posta", "aggiornamenti: $e"); Texts.of(a, "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet.") })
             }, "aggiornamenti").start()
         }
         /** The version announced by the latest release, if newer than this one. */
@@ -129,7 +129,7 @@ class Update : BroadcastReceiver() {
         private fun tryOut(c: Context): String {
             val openUp = latestOnes(c); val p = lookFor(c, openUp)
             val d = File(c.cacheDir, "aggiornamento")
-            if (p == null) { d.deleteRecursively(); return Texts.belongsTo(c, "Hai già la versione più recente.") }
+            if (p == null) { d.deleteRecursively(); return Texts.of(c, "Hai già la versione più recente.") }
             val f = File(d, "Posta-${p.version}.apk")
             if (p.sha256 != fingerprint(f)) {
                 d.deleteRecursively(); d.mkdirs()
@@ -139,7 +139,7 @@ class Update : BroadcastReceiver() {
                 if (p.sha256 != fingerprint(f)) { f.delete(); throw SecurityException("il pacchetto non corrisponde a quello firmato") }
             }
             install(c, f, p.version!!)
-            return Texts.belongsTo(c, "Installo la versione {0}…", p.version)
+            return Texts.of(c, "Installo la versione {0}…", p.version)
         }
         private fun fingerprint(f: File): String? {
             val m = MessageDigest.getInstance("SHA-256")

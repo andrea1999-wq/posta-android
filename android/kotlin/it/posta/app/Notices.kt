@@ -137,15 +137,15 @@ class Notices : Service() {
         val i = Intent(this, MainActivity::class.java).setAction("it.posta.app.APRI").setData(Uri.fromParts("posta", tag, null)).putExtra("apri", Net.route(d.optString("url", "/")) ?: "/")
         val p = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun base() = Notification.Builder(this, MAIL).setSmallIcon(R.drawable.tick).setColor(Ui.BLU)
-        val b = base().setContentTitle(d.optString("title", Texts.belongsTo(this, "Nuova posta"))).setContentText(caption).setStyle(Notification.BigTextStyle().bigText(caption)).setCategory(Notification.CATEGORY_EMAIL)
-            .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, everything.optInt("badge"))).setPublicVersion(base().setContentTitle(Texts.belongsTo(this, "Posta nuova")).build())
+        val b = base().setContentTitle(d.optString("title", Texts.of(this, "Nuova posta"))).setContentText(caption).setStyle(Notification.BigTextStyle().bigText(caption)).setCategory(Notification.CATEGORY_EMAIL)
+            .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, everything.optInt("badge"))).setPublicVersion(base().setContentTitle(Texts.of(this, "Posta nuova")).build())
         if (mailbox != null) b.setSubText(mailbox).setGroup(GROUP + tag.substringBefore(':')).setGroupAlertBehavior(if (quiet) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_CHILDREN)
         // What can be done without opening Posta.
         mailMessage(d.optString("url")) ?.let { mailRef ->
             val codeOf = d.str("code")
             for ((kind, label) in actions(codeOf)) {
                 val x = Intent(this, NoticeAction::class.java).setAction(kind).setData(Uri.fromParts("posta", tag, null)).putExtra("rif", mailRef.json().toString()).putExtra("codice", codeOf)
-                val az = Notification.Action.Builder(null, Texts.belongsTo(this, label) + if (kind == COPY) " $codeOf" else "", PendingIntent.getBroadcast(this, 0, x, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                val az = Notification.Action.Builder(null, Texts.of(this, label) + if (kind == COPY) " $codeOf" else "", PendingIntent.getBroadcast(this, 0, x, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 // With Posta locked, not even from the lock screen without unlocking.
                 if (Build.VERSION.SDK_INT >= 31) az.setAuthenticationRequired(Store.lock(this))
                 b.addAction(az.build())
@@ -157,8 +157,8 @@ class Notices : Service() {
     private fun status(t: String): Notification {
         val p = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val s = PendingIntent.getActivity(this, 1, Intent(this, SettingsScreen::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL_STATE).setSmallIcon(R.drawable.tick).setColor(Ui.BLU).setContentTitle(Texts.belongsTo(this, "Avvisi attivi")).setContentText(Texts.belongsTo(this, t)).setContentIntent(p).setOngoing(true).setShowWhen(false)
-            .addAction(Notification.Action.Builder(null, Texts.belongsTo(this, "Impostazioni"), s).build()).build()
+        return Notification.Builder(this, CHANNEL_STATE).setSmallIcon(R.drawable.tick).setColor(Ui.BLU).setContentTitle(Texts.of(this, "Avvisi attivi")).setContentText(Texts.of(this, t)).setContentIntent(p).setOngoing(true).setShowWhen(false)
+            .addAction(Notification.Action.Builder(null, Texts.of(this, "Impostazioni"), s).build()).build()
     }
 
     internal companion object {
@@ -211,8 +211,8 @@ class Notices : Service() {
                     styling.addLine(SpannableString("$who  " + (e.getCharSequence(Notification.EXTRA_TEXT) ?: "").lines().first()).apply { setSpan(StyleSpan(Typeface.BOLD), 0, who.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }) }
                 val mailbox = children[0].notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
                 val openUp = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-                n.notify(g, N_GROUP, base().setStyle(styling).setSubText(mailbox).setContentTitle(Texts.belongsTo(c, "Posta nuova")).setContentText(mailbox).setGroup(g).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-                    .setCategory(Notification.CATEGORY_EMAIL).setContentIntent(openUp).setAutoCancel(true).setNumber(children.size).setPublicVersion(base().setContentTitle(Texts.belongsTo(c, "Posta nuova")).build()).build())
+                n.notify(g, N_GROUP, base().setStyle(styling).setSubText(mailbox).setContentTitle(Texts.of(c, "Posta nuova")).setContentText(mailbox).setGroup(g).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                    .setCategory(Notification.CATEGORY_EMAIL).setContentIntent(openUp).setAutoCancel(true).setNumber(children.size).setPublicVersion(base().setContentTitle(Texts.of(c, "Posta nuova")).build()).build())
             }
         }
         /** Accende, spegne o ricollega secondo le impostazioni. */
@@ -224,8 +224,8 @@ class Notices : Service() {
         }
         fun channels(c: Context) {
             val n = c.getSystemService(NotificationManager::class.java)
-            n.createNotificationChannel(NotificationChannel(CHANNEL_STATE, Texts.belongsTo(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Texts.belongsTo(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
-            n.createNotificationChannel(NotificationChannel(MAIL, Texts.belongsTo(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE; setBypassDnd(Store.belongsTo(c).getBoolean("disturba", false)) })
+            n.createNotificationChannel(NotificationChannel(CHANNEL_STATE, Texts.of(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Texts.of(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
+            n.createNotificationChannel(NotificationChannel(MAIL, Texts.of(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE; setBypassDnd(Store.of(c).getBoolean("disturba", false)) })
         }
     }
 }

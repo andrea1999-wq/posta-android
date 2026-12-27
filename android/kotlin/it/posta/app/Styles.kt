@@ -81,14 +81,14 @@ internal class Editore(private val v: Ui) : EditText(v.c) {
         val l = ArrayList<IntRange>(); var i = if (a == 0) 0 else TextUtils.lastIndexOf(t, '\n', a - 1) + 1
         while (true) { val f = TextUtils.indexOf(t, '\n', i).let { if (it < 0) t.length else it }; l += i..f; if (f >= b || f >= t.length) return l; i = f + 1 }
     }
-    private fun belongsTo(t: Spanned, r: IntRange) = t.getSpans(r.first, r.last, LeadingMarginSpan::class.java).filter { t.getSpanStart(it) <= r.last && t.getSpanEnd(it) >= r.first && (t.getSpanStart(it) in r || t.getSpanEnd(it) > r.first) }
+    private fun of(t: Spanned, r: IntRange) = t.getSpans(r.first, r.last, LeadingMarginSpan::class.java).filter { t.getSpanStart(it) <= r.last && t.getSpanEnd(it) >= r.first && (t.getSpanStart(it) in r || t.getSpanEnd(it) > r.first) }
     private fun what(x: Any): Row? = when (x) { is NumberOf -> Row.NUMBERS; is Bar -> Row.QUOTATION; is BulletSpan -> Row.POINTS; is QuoteSpan -> Row.QUOTATION; else -> null }
-    fun mailRow(): Row? { val a = selectionStart; if (a < 0) return null; return belongsTo(text, rows(text, a, a)[0]).firstNotNullOfOrNull(::what) }
+    fun mailRow(): Row? { val a = selectionStart; if (a < 0) return null; return of(text, rows(text, a, a)[0]).firstNotNullOfOrNull(::what) }
     fun change(r: Row) {
         val a = selectionStart; val b = selectionEnd; if (a < 0) return
-        val l = rows(text, a, b); val takeAway = l.all { x -> belongsTo(text, x).any { what(it) == r } }
+        val l = rows(text, a, b); val takeAway = l.all { x -> of(text, x).any { what(it) == r } }
         own = true
-        for (x in l) { belongsTo(text, x).forEach(text::removeSpan); if (!takeAway) text.setSpan(perform(r), x.first, x.last, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
+        for (x in l) { of(text, x).forEach(text::removeSpan); if (!takeAway) text.setSpan(perform(r), x.first, x.last, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
         sortOut(text); own = false; redo(); moved()
     }
     /** A capo in una voce vuota: l'elenco finisce. */
@@ -129,7 +129,7 @@ internal class Editore(private val v: Ui) : EditText(v.c) {
         if (a == b) { val r = rows(text, a, a)[0]; a = r.first; b = r.last }
         for (k in Tick.entries) takeAway(text, k, a, b)
         for (x in text.getSpans(a, b, CharacterStyle::class.java)) if (x is URLSpan || x is ForegroundColorSpan || x is BackgroundColorSpan || x is RelativeSizeSpan || x is AbsoluteSizeSpan || x is TypefaceSpan) text.removeSpan(x)
-        for (r in rows(text, a, b)) belongsTo(text, r).forEach(text::removeSpan)
+        for (r in rows(text, a, b)) of(text, r).forEach(text::removeSpan)
         redo(); moved()
     }
 
@@ -151,7 +151,7 @@ internal class Editore(private val v: Ui) : EditText(v.c) {
         val t: Spanned = text; val o = StringBuilder(); var isOpen: Row? = null
         fun shut() { when (isOpen) { Row.POINTS -> o.append("</ul>"); Row.NUMBERS -> o.append("</ol>"); Row.QUOTATION -> o.append("</blockquote>"); null -> {} }; isOpen = null }
         for (r in rows(t, 0, t.length)) {
-            val k = belongsTo(t, r).firstNotNullOfOrNull(::what)
+            val k = of(t, r).firstNotNullOfOrNull(::what)
             if (k != isOpen) { shut(); isOpen = k; when (k) { Row.POINTS -> o.append("<ul>"); Row.NUMBERS -> o.append("<ol>"); Row.QUOTATION -> o.append("<blockquote>"); null -> {} } }
             val tag = if (k == Row.POINTS || k == Row.NUMBERS) "li" else "div"
             o.append("<$tag>"); if (r.first == r.last) o.append("<br>") else letters(t, r.first, r.last, o); o.append("</$tag>")
@@ -162,7 +162,7 @@ internal class Editore(private val v: Ui) : EditText(v.c) {
         var i = a
         while (i < b) {
             val f = t.nextSpanTransition(i, b, CharacterStyle::class.java); val openUp = StringBuilder(); var shut = ""
-            fun tag(n: String, belongsTo: String = "") { openUp.append("<$n$belongsTo>"); shut = "</$n>$shut" }
+            fun tag(n: String, of: String = "") { openUp.append("<$n$of>"); shut = "</$n>$shut" }
             for (x in t.getSpans(i, f, CharacterStyle::class.java)) {
                 // Ciò che la tastiera sottolinea mentre si scrive non è formattazione.
                 if (t.getSpanFlags(x) and Spanned.SPAN_COMPOSING != 0 || t.getSpanStart(x) >= f || t.getSpanEnd(x) <= i) continue

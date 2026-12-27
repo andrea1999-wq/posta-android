@@ -12,17 +12,17 @@ internal object Texts {
     /** Mette i valori al posto di {0}, {1}…, senza rileggere quello che contengono. */
     fun inThe(languageNow: String, keyName: String, vararg valuesOf: Any?): String =
         SPOT.replace(FOR_KEY[keyName]?.get(maxOf(0, LANGUAGES.indexOf(languageNow))) ?: keyName) { m -> val n = m.groupValues[1].toInt(); if (n < valuesOf.size) valuesOf[n].toString() else m.value }
-    fun belongsTo(c: Context, keyName: String, vararg valuesOf: Any?) = inThe(languageNow(c), keyName, *valuesOf)
+    fun of(c: Context, keyName: String, vararg valuesOf: Any?) = inThe(languageNow(c), keyName, *valuesOf)
     /** Quella scelta in Posta, altrimenti la prima del telefono che l'app conosce, altrimenti l'inglese. */
     fun languageNow(c: Context): String {
-        Store.belongsTo(c).getString("lingua", null)?.let { return it }
+        Store.of(c).getString("lingua", null)?.let { return it }
         val l = LocaleList.getDefault()
         return (0 until l.size()).map { l[it].language }.firstOrNull { it in LANGUAGES } ?: "en"
     }
     /** La lingua si sceglie nelle impostazioni di Posta e vale su ogni dispositivo. Vero se è cambiata. */
     fun follow(c: Context, chosen: String?): Boolean {
         val before = languageNow(c)
-        Store.belongsTo(c).edit().putString("lingua", chosen?.takeIf { it in LANGUAGES }).apply()
+        Store.of(c).edit().putString("lingua", chosen?.takeIf { it in LANGUAGES }).apply()
         return languageNow(c) != before
     }
 

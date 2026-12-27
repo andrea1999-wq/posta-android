@@ -35,7 +35,7 @@ internal class Openings(private val s: Screen, private val see: (mailbox: String
         return v.tab(mailRow.apply { gravity = Gravity.TOP }).apply { if (subjectLine != null) { accessibilityDelegate = Ui.PUSH; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.shut(); see(m.optString("accountId"), subjectLine) } } }
     }
     private fun takeAway(m: JSONObject) = s.ask(s.tr("Non seguire più questa mail?"), s.tr("Non saprai più se viene aperta. La mail resta negli inviati."), s.tr("Togli dalla lista"), redOne = true) {
-        s.perform({ Api.caption(s, "POST", "/api/tracked/forget", JSONObject().put("accountId", m.optString("accountId")).put("messageId", m.optString("messageId"))) }) { all = all?.minus(m); tabs(); redraw() }
+        s.perform({ Api.text(s, "POST", "/api/tracked/forget", JSONObject().put("accountId", m.optString("accountId")).put("messageId", m.optString("messageId"))) }) { all = all?.minus(m); tabs(); redraw() }
     }
     companion object {
         /** 0 all, 1 opened, 2 not opened. */

@@ -272,13 +272,13 @@ class MainActivity : Screen() {
         if (mistake != null) notice(mistake.optString("error"))
         else if (doneAll.isEmpty()) notice(tr("Non c'era niente da leggere"))
         else notice(if (doneAll.size == 1) tr("Un messaggio segnato letto") else tr("{0} messaggi segnati letti", doneAll.size), tr("Annulla")) { s ->
-            s.perform({ doneAll.chunked(1000).forEach { Api.caption(s, "POST", "/api/messages/actions", JSONObject().put("messages", org.json.JSONArray(it)).put("action", JSONObject().put("type", "seen").put("value", false)), 60_000) } }) { news() } }
+            s.perform({ doneAll.chunked(1000).forEach { Api.text(s, "POST", "/api/messages/actions", JSONObject().put("messages", org.json.JSONArray(it)).put("action", JSONObject().put("type", "seen").put("value", false)), 60_000) } }) { news() } }
         newMail()
     } }
 
     /** Once per phone: notifications start out without saying who wrote, and few would look for where to change it. */
     private fun askContent() {
-        val d = Store.belongsTo(this)
+        val d = Store.of(this)
         if (Mail.prefs.optString("notificationContent") != "minimal" || !Store.notices(this) || d.getBoolean("contenutoChiesto", false)) return
         d.edit().putBoolean("contenutoChiesto", true).apply()
         fun una(k: String, label: String, glyph: Int) = Entry(label, glyph, k == "minimal") { if (k != "minimal") Preferences.change(this, "notificationContent", k) { notice(tr("Fatto. Si cambia nelle impostazioni.")) } }
@@ -287,7 +287,7 @@ class MainActivity : Screen() {
 
     /** Once per phone. Without it Android cuts the network of a resting phone, and mail is announced only when the app opens. */
     private fun askBattery() {
-        val d = Store.belongsTo(this)
+        val d = Store.of(this)
         if (sheetIsOpen || !Store.notices(this) || d.getBoolean("batteriaChiesta", false) || Notices.freeUp(this)) return
         d.edit().putBoolean("batteriaChiesta", true).apply()
         ask(tr("Ricevere le mail anche ad app chiusa?"), tr("Per risparmiare batteria Android ferma il collegamento quando il telefono riposa, e gli avvisi arrivano solo riaprendo Posta. Se raggiungi il server con una VPN, togli il risparmio batteria anche alla sua app."), tr("Lascia attiva")) { Notices.askBattery(this) }
@@ -625,7 +625,7 @@ class MainActivity : Screen() {
     internal companion object {
         /** Tema, tinta e lingua scelti in Posta valgono anche qui. Vero se è cambiato qualcosa. */
         fun follow(c: android.content.Context): Boolean {
-            val p = Mail.prefs; val d = Store.belongsTo(c); val before = d.getString("tema", null) to d.getString("accento", null)
+            val p = Mail.prefs; val d = Store.of(c); val before = d.getString("tema", null) to d.getString("accento", null)
             d.edit().putString("tema", p.str("theme")).putString("accento", p.str("accent")).commit()
             val languageNow = Texts.follow(c, p.str("language"))
             if (languageNow) Notices.channels(c)

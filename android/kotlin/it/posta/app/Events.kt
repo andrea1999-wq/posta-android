@@ -77,7 +77,7 @@ internal data class EventForm(
     companion object {
         /** Oggi si propone la prossima ora intera; gli altri giorni, le nove. */
         fun newer(calendar: String, g: LocalDate, atPresent: LocalDateTime, at: Int? = null): EventForm { val h = at ?: if (g == atPresent.toLocalDate()) minOf(23, atPresent.hour + 1) else 9; val f = g.atTime(h, 0).plusHours(1); return EventForm(calendar, fromThe = g, atFrom = LocalTime.of(h, 0), toward = f.toLocalDate(), atA = f.toLocalTime()) }
-        fun belongsTo(e: Event): EventForm {
+        fun of(e: Event): EventForm {
             val (p, u) = e.days; val upTo = e.untilTo?.let { try { LocalDate.parse(it.take(10)) } catch (x: DateTimeException) { null } }
             return if (e.whole) EventForm(e.calendar, e.heading, true, p, LocalTime.of(9, 0), u, LocalTime.of(10, 0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo)
             else EventForm(e.calendar, e.heading, false, e.from.toLocalDate(), e.from.toLocalTime().withSecond(0).withNano(0), e.a.toLocalDate(), e.a.toLocalTime().withSecond(0).withNano(0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo)

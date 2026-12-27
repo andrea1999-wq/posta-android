@@ -21,7 +21,7 @@ internal class StarRules(private val s: Screen, private val place: LinearLayout)
     private fun redraw() {
         c.removeAllViews(); c.addView(v.labelOf(s.tr("Contrassegna da sola le mail con queste parole")))
         if (ruleList.isNotEmpty()) c.addView(v.listing(ruleList.map { r -> v.row(v.caption(descrivi(r, names, s.tr(" e "), s.tr(" oppure ")), 15).apply { layoutParams = spot(0, bulk = 1f) }, v.glyph(R.drawable.i_close, s.tr("Togli questa regola"), inner = 17) {
-            perform({ JSONObject().put("rules", JSONArray(Api.caption(s, "DELETE", "/api/star-rules/" + Api.q(r.getString("id"))))) }) { ruleList = it!!.getJSONArray("rules").subjects() } }) }))
+            perform({ JSONObject().put("rules", JSONArray(Api.text(s, "DELETE", "/api/star-rules/" + Api.q(r.getString("id"))))) }) { ruleList = it!!.getJSONArray("rules").subjects() } }) }))
         lateinit var save: TextView
         fun readyOne() { val fullOnes = rows.filter { it.caption.isNotBlank() }; val yes = !busy && fullOnes.isNotEmpty() && fullOnes.all { it.caption.trim().length >= 2 }; save.isEnabled = yes; save.alpha = if (yes) 1f else .45f }
         for (p in rows) {

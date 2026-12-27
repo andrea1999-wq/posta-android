@@ -320,7 +320,7 @@ class Compose : Screen() {
                 val queue = r.optJSONObject("queued")
                 if (queue != null) say(if (queue.optBoolean("scheduled")) Weight.joinUp(tr("Parte {0}", When.comeBack(this, instant(queue.str("sendAt")))), file) else file, tr("Annulla"),
                     // A message with a time chosen has its own page for leaving earlier.
-                    if (queue.optBoolean("scheduled")) null else tr("Invia ora") to { s: Screen -> s.perform({ Api.caption(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/send-now", timeSpan = 60_000) }) { news(); s.notice(s.tr("Invio…")) } },
+                    if (queue.optBoolean("scheduled")) null else tr("Invia ora") to { s: Screen -> s.perform({ Api.text(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/send-now", timeSpan = 60_000) }) { news(); s.notice(s.tr("Invio…")) } },
                     // Never more than the chosen wait, even if the phone's clock is behind.
                     if (queue.optBoolean("scheduled")) 0 else android.os.SystemClock.elapsedRealtime() + (instant(queue.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, maxOf(1, Mail.prefs.optInt("undoSendSeconds", 10)) * 1000L)) { s -> s.perform({ Api.obj(s, "POST", "/api/outbox/" + Api.q(queue.getString("id")) + "/cancel") }) { x -> news(); x.optJSONObject("draft")?.let { s.startActivity(Intent(s, Compose::class.java).putExtra("bozza", it.toString())) } ?: s.notice(s.tr("Invio annullato")) } }
                 else say(Weight.joinUp(r.str("warning")?.let { tr("Inviato. {0}", it) } ?: tr("Inviato"), file))
@@ -361,7 +361,7 @@ class Compose : Screen() {
         }
     }
     private fun fingerprint() = listOf(a, cc, ccn, subjectLine, caption).joinToString("\u0000") { if (it === caption) caption.html() else it.text.toString() } + oldOnes.size + "," + new.size + "\u0000" + quotation.isChecked + quoted
-    private fun dropSaving() { val c = applicationContext; val id = saving; THREADS.execute { try { Api.caption(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
+    private fun dropSaving() { val c = applicationContext; val id = saving; THREADS.execute { try { Api.text(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
     // Nobody will get these links: the files must not stay there for nothing.
     private fun leave() { orphans.forEach { BigFiles.takeAway(applicationContext, it) }; dropSaving(); ready = false; toCompose = false; finish() }
     private fun touched() = ready && (fingerprint() != before || intent.getStringExtra("ripresa") != null)
@@ -378,7 +378,7 @@ class Compose : Screen() {
         if (!ready || sending || fingerprint() == before) return
         val c = applicationContext; val id = saving
         val s = sharedOne().put("forwardFrom", forwarded ?: JSONObject.NULL).put("forwardAttachments", JSONArray(oldOnes)).put("files", JSONArray(new.map { it.label }))
-        THREADS.execute { try { Api.caption(c, "PUT", "/api/autosaves/" + Api.q(id), s) } catch (e: Exception) { android.util.Log.i("Posta", "salvataggio: $e") } }
+        THREADS.execute { try { Api.text(c, "PUT", "/api/autosaves/" + Api.q(id), s) } catch (e: Exception) { android.util.Log.i("Posta", "salvataggio: $e") } }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); if (ready && fingerprint() != before) b.putString("salvataggio", saving) }
     override fun onDestroy() { if (isFinishing) toCompose = false; super.onDestroy() }

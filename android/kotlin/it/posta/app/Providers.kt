@@ -49,7 +49,7 @@ internal object Providers {
     /** Come si possono usare qui: senza l'accesso dal sito resta la password, se c'è. */
     fun here(s: Screen): List<Provider> = everyone { s.tr(it) }.map { f -> if (f.site == null || f.site in Mail.signIns) f else Provider(f.id, f.label, f.domains, f.imap, f.smtp, f.copyOut, f.firstOne, f.withoutDomain, f.forApp, null, f.note, f.link,
         if (f.imap != null) f.closed else s.tr("{0} fa entrare solo dal sito di {1}, e su questo server non è ancora possibile.", f.label, FromTheSite.NAMES.getValue(f.site))) }
-    fun belongsTo(l: List<Provider>, email: String) = email.substringAfter('@', "").trim().lowercase().let { d -> l.find { d in it.domains } }
+    fun of(l: List<Provider>, email: String) = email.substringAfter('@', "").trim().lowercase().let { d -> l.find { d in it.domains } }
     /** Il servizio che usa questo server: lo si riconosce anche dietro un dominio proprio. */
     fun fromServer(l: List<Provider>, host: String): Provider? { val h = host.lowercase(); return if (Regex("(^|\\.)(outlook|office365|office|hotmail|live)\\.com$").containsMatchIn(h)) l.find { it.id == "m365" } else l.find { it.imap?.host == h } }
     val ADDRESS = Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@.]{2,}")

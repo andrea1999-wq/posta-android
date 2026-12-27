@@ -47,7 +47,7 @@ internal class SignIn(private val s: MainActivity, private val inner: () -> Unit
             if (newer && word.text.toString() != again.text.toString()) { mistake.text = s.tr("Le due password non coincidono"); return@tryOut }
             mistake.text = ""; enter.isEnabled = false; s.hideKeyboard()
             val j = JSONObject().put("username", label.text.toString().trim()).put("password", word.text.toString()).put("code", codeOf.text.toString().trim())
-            s.perform({ Api.caption(s, "POST", if (newer) "/auth/password/register" else "/auth/password/login", j) }, { e ->
+            s.perform({ Api.text(s, "POST", if (newer) "/auth/password/register" else "/auth/password/login", j) }, { e ->
                 enter.isEnabled = true
                 if (e is Api.Failure && e.codeOf) { if (codeOf.visibility == View.VISIBLE) mistake.text = e.message; codeOf.visibility = View.VISIBLE; codeOf.setText(""); codeOf.requestFocus() } else mistake.text = Api.explain(s, e)
             }) { if (Store.signIn(s) == null) { enter.isEnabled = true; mistake.text = s.tr("Il server non ha confermato l'accesso. Riprova.") } else { Mail.forgetIt(s); inner() } }
@@ -84,15 +84,15 @@ internal object FromTheBrowser {
     fun fingerprint(secret: String) = b64(MessageDigest.getInstance("SHA-256").digest(secret.toByteArray()))
     fun go(s: Screen) {
         val secret = b64(ByteArray(32).also { SecureRandom().nextBytes(it) })
-        Store.belongsTo(s).edit().putString("segreto", secret).putLong("segretoDa", System.currentTimeMillis()).commit()
+        Store.of(s).edit().putString("segreto", secret).putLong("segretoDa", System.currentTimeMillis()).commit()
         s.openInTheBrowser(Store.base(s) + "/?app=" + fingerprint(secret))
     }
     fun comeBack(s: Screen, u: Uri, done: () -> Unit) {
-        val d = Store.belongsTo(s); val secret = d.getString("segreto", null); val from = d.getLong("segretoDa", 0)
+        val d = Store.of(s); val secret = d.getString("segreto", null); val from = d.getLong("segretoDa", 0)
         d.edit().remove("segreto").remove("segretoDa").commit()
         val codeOf = u.getQueryParameter("code") ?: return
         // Solo se l'accesso era partito da qui, e da poco.
         if (secret == null || System.currentTimeMillis() - from !in 0..900_000 || Store.signIn(s) != null) return
-        s.perform({ Api.caption(s, "POST", "/auth/app/token", JSONObject().put("code", codeOf).put("verifier", secret)) }) { if (Store.signIn(s) != null) { Mail.forgetIt(s); done() } else s.notice(s.tr("Il server non ha confermato l'accesso. Riprova.")) }
+        s.perform({ Api.text(s, "POST", "/auth/app/token", JSONObject().put("code", codeOf).put("verifier", secret)) }) { if (Store.signIn(s) != null) { Mail.forgetIt(s); done() } else s.notice(s.tr("Il server non ha confermato l'accesso. Riprova.")) }
     }
 }
