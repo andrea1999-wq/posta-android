@@ -108,7 +108,11 @@ internal class Vista(val c: Context) {
     /** Più icone dentro la stessa capsula. */
     fun gruppo(vararg icone: View, fondo: Int = col.superficie) = fila(*icone).apply { background = tondo(fondo, 99, if (fondo == col.superficie) col.contorno else 0); setPadding(dp(2), 0, dp(2), 0) }
     fun figura(quale: Int, colore: Int, misura: Number = 20) = ImageView(c).apply { setImageResource(quale); imageTintList = ColorStateList.valueOf(colore); layoutParams = LinearLayout.LayoutParams(dp(misura), dp(misura)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-    fun campo(aiuto: String, tipo: Int, riempi: String? = null) = EditText(c).apply {
+    /** "Una riga sola" toglie i pallini dalle password: qui restano. */
+    private class Campo(c: Context) : EditText(c) {
+        override fun setSingleLine(una: Boolean) { super.setSingleLine(una); if (inputType and 0xfff == InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD) transformationMethod = android.text.method.PasswordTransformationMethod.getInstance() }
+    }
+    fun campo(aiuto: String, tipo: Int, riempi: String? = null): EditText = Campo(c).apply {
         hint = aiuto; inputType = tipo; typeface = Typeface.DEFAULT; textSize = 16f; setTextColor(col.testo); setHintTextColor(col.tenue)
         background = tondo(col.velo, 16); setPadding(dp(15), dp(11), dp(15), dp(11)); minHeight = dp(48)
         if (riempi != null) setAutofillHints(riempi) else importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO

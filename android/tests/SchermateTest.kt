@@ -44,7 +44,10 @@ class SchermateTest {
     private fun tocca(a: Activity, t: String) { trova(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); filo.idle() }
     /** Il riquadro non è rifilato da ciò che lo contiene. */
     private fun intero(a: Activity, nome: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = viste(a.window.decorView).first { it.contentDescription == nome }; assertTrue("$nome rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
+    /** Una password scritta non si deve mai leggere. */
+    private fun coperte(a: Activity) = viste(a.window.decorView).filter { it is EditText && it.inputType and 0xfff == 0x81 }.forEach { assertTrue("password leggibile: ${it.contentDescription ?: (it as EditText).hint}", (it as EditText).transformationMethod is android.text.method.PasswordTransformationMethod) }
     private fun foto(a: Activity, nome: String) {
+        coperte(a)
         val d = System.getenv("POSTA_FOTO") ?: return
         val v = a.window.decorView; val w = a.resources.displayMetrics.widthPixels; val h = a.resources.displayMetrics.heightPixels
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h); filo.idle()
@@ -316,6 +319,16 @@ class SchermateTest {
         Trasporto.importa(c, "appunto.eml", m.size.toLong(), { m.inputStream() }, casella, "Viaggi", 1); assertNull(Trasporto.errore); val x = impostazioni(); finito(x, "Importati: 1")
         val r = viste(x.window.decorView).first { it is ScrollView } as ScrollView; r.scrollTo(0, 100_000); foto(x, "70-trasferimenti")
         assertTrue(Api.ogg(c, "GET", "/api/messages?accountId=$casella&folder=Viaggi&fresh=1").getJSONArray("messages").oggetti().any { it.getString("subject") == "Vecchio appunto" })
+        // Con la password: il file da solo non si legge, Posta la chiede e poi lo rilegge.
+        fun parola(a: Activity, n: String) = viste(a.window.decorView).first { it is EditText && it.siVede() && it.contentDescription == n } as EditText
+        fun leva() = trova(i, "Proteggi il file con una password").first() as CompoundButton
+        leva().performClick(); filo.idle(); parola(i, "Password del file").setText("una lunga"); parola(i, "Ripeti la password").setText("un'altra"); zip.reset(); tocca(i, "Esporta"); assertFalse(Trasporto.scarico)
+        parola(i, "Ripeti la password").setText("una lunga"); (viste(i.window.decorView).first { it is ScrollView } as ScrollView).scrollTo(0, 100_000); foto(i, "71-con-password"); tocca(i, "Esporta"); assertTrue(Trasporto.scarico); finito(i, "Esportati: "); assertFalse(leva().isChecked); assertNull(Trasporto.errore); val chiusi = zip.toByteArray()
+        assertTrue(chiusi.size > 500); assertThrows(Exception::class.java) { java.util.zip.ZipInputStream(chiusi.inputStream()).use { z -> while (z.nextEntry != null) z.readBytes() } }
+        Trasporto.importa(c, "chiuso.zip", chiusi.size.toLong(), { chiusi.inputStream() }, casella, null, 1); assertNull(Trasporto.errore); val k = impostazioni(); aspetta("chiede") { c(k, "chiuso.zip è protetto") }
+        fun importa() { viste(k.window.decorView).last { it.siVede() && it.contentDescription == "Importa" }.performClick(); filo.idle() }
+        parola(k, "Password del file").setText("sbagliata"); (viste(k.window.decorView).first { it is ScrollView } as ScrollView).scrollTo(0, 100_000); foto(k, "72-chiede-password"); importa(); aspetta("sbagliata") { c(k, "Password sbagliata. Riprova.") }
+        parola(k, "Password del file").setText("una lunga"); importa(); finito(k, "già presenti: "); assertNull(Trasporto.chiuso)
         Trasporto.importa(c, "x.png", 5, { "ciao!".byteInputStream() }, casella, null, 1); finito(impostazioni(), "Nessun messaggio importato")
         // Il file cambia mentre si manda: si dice, e non resta niente a metà.
         Trasporto.importa(c, "corto.eml", 50, { "ciao!".byteInputStream() }, casella, null, 1); assertNotNull(Trasporto.errore); assertNull(Trasporto.carico); Trasporto.errore = null
@@ -408,7 +421,7 @@ class SchermateTest {
     }
     @Test fun v_caselle() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); Caselle(x) {}; filo.idle(); aspetta("caselle") { c(x, "Casa") }; foto(x, "60-caselle")
-        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova"); assertTrue(c(x, "Outlook e Hotmail")); intero(x, "Gmail")
+        tocca(x, "Aggiungi casella"); filo.idle(); foto(x, "61-nuova"); assertTrue(x.v.campo("", 0x81).apply { isSingleLine = true }.transformationMethod is android.text.method.PasswordTransformationMethod); assertTrue(c(x, "Outlook e Hotmail")); intero(x, "Gmail")
     }
     @Test fun y_spam() {
         entra(); val x = elenco().get(); fun quale() = Posta.messaggi.first { it.oggetto == "Messaggio vecchio 6" }
