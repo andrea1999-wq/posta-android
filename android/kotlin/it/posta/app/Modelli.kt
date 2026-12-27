@@ -23,10 +23,10 @@ internal data class Rif(val casella: String, val cartella: String, val uid: Long
 internal data class Messaggio(
     val rif: Rif, val id: String?, val risponde: String?, val citati: List<String>, val oggetto: String, val da: List<Persona>, val a: List<Persona>,
     val data: Long, val anteprima: String, val letto: Boolean, val stella: Boolean, val bozza: Boolean, val allegati: Boolean, val gruppo: String,
-    val risposto: Boolean = false, /** Quando torna, se è posticipato. */ val torna: Long = 0, /** Le aperture, se si era chiesto di saperle. */ val aperture: JSONObject? = null, /** Lo dice il server, solo in arrivo. */ val sembraSpam: Boolean = false,
+    val risposto: Boolean = false, /** Quando torna, se è posticipato. */ val torna: Long = 0, /** Le aperture, se si era chiesto di saperle. */ val aperture: JSONObject? = null, /** Lo dice il server, solo in arrivo. */ val sembraSpam: Boolean = false, /** Id of its category. */ val argomento: String? = null,
 ) {
     constructor(j: JSONObject) : this(Rif(j), j.str("messageId"), j.str("inReplyTo"), j.optJSONArray("references").stringhe(), j.optString("subject"), j.persone("from"), j.persone("to"),
-        istante(j.str("date")), j.optString("snippet"), j.optBoolean("seen"), j.optBoolean("flagged"), j.optBoolean("draft"), j.optBoolean("hasAttachments"), j.str("category") ?: "person", j.optBoolean("answered"), istante(j.str("snoozedUntil")), j.optJSONObject("reads"), j.optJSONArray("spam").stringhe().isNotEmpty())
+        istante(j.str("date")), j.optString("snippet"), j.optBoolean("seen"), j.optBoolean("flagged"), j.optBoolean("draft"), j.optBoolean("hasAttachments"), j.str("category") ?: "person", j.optBoolean("answered"), istante(j.str("snoozedUntil")), j.optJSONObject("reads"), j.optJSONArray("spam").stringhe().isNotEmpty(), j.str("topic"))
 }
 
 /** Una riga dell'elenco: il messaggio più nuovo di una conversazione, che la rappresenta tutta. */
@@ -94,12 +94,18 @@ internal class Casella(/** Così com'è sul server, per modificarla. */ val dati
 internal data class Dove(val casella: String? = null, val cartella: String = "INBOX", val cerca: String = "", val nonLetti: Boolean = false) {
     /** A folder of all mailboxes together: sent, spam, trash or starred. */
     val unica get() = casella == null && cartella in UNICHE
-    val uso get() = if (casella == null) (UNICHE[cartella]?.first ?: "inbox") else Posta.uso(casella, cartella)
+    /** The id of the category being looked at. */
+    val argomento get() = if (casella == null && cartella.startsWith(ARGOMENTO)) cartella.removePrefix(ARGOMENTO) else null
+    /** Messages of several folders and mailboxes: each one has its own. */
+    val insieme get() = unica || argomento != null
+    val uso get() = if (casella == null) (UNICHE[cartella]?.first ?: if (argomento != null) "topic" else "inbox") else Posta.uso(casella, cartella)
     companion object {
         /** As in web/src/routing.ts: each mailbox has its own name for the folder. */
         const val INVIATI = "\\Sent"; const val SPAM = "\\Junk"; const val CESTINO = "\\Trash"
         /** The starred messages of every folder: here each message has its own. */
         const val STELLE = "\\Flagged"
+        /** Followed by the id of a category. */
+        const val ARGOMENTO = "\\Topic:"
         /** What each one is for, and its address in the web page. */
         val UNICHE = mapOf(INVIATI to ("sent" to "sent"), SPAM to ("junk" to "spam"), CESTINO to ("trash" to "trash"), STELLE to ("flagged" to "starred"))
     }
@@ -115,6 +121,10 @@ internal object Posta {
     var stelle = 0
     /** False with a server that doesn't have the newer lists yet (starred, spam and trash of all mailboxes, pixels). */
     var recente = true
+    /** The categories, if they are on. */
+    var argomenti: List<Argomento> = emptyList()
+    /** The server is still sorting the mail into categories. */
+    var prepara = false
     var dove = Dove()
     var messaggi: List<Messaggio> = emptyList()
     var altri: List<Messaggio> = emptyList()
@@ -134,6 +144,6 @@ internal object Posta {
     fun uso(casella: String?, cartella: String) = if (cartella == "INBOX") "inbox" else caselle.find { it.id == casella }?.cartelle?.find { it.percorso == cartella }?.uso
     /** Latest searches, newest first: the server keeps them, the same for every device. */
     var ricerche: List<String> = emptyList()
-    fun dimentica() { io = null; ricerche = emptyList(); Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; recente = true; svuota(Dove()) }
+    fun dimentica() { io = null; ricerche = emptyList(); Foto.dimentica(); uscita = emptyList(); caselle = emptyList(); stelle = 0; argomenti = emptyList(); prepara = false; recente = true; svuota(Dove()) }
     fun svuota(d: Dove) { dove = d; messaggi = emptyList(); altri = emptyList(); cursore = null; arrivata = false; tieni.clear(); aperta = null; letti.clear() }
 }

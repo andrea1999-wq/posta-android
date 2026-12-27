@@ -58,8 +58,8 @@ class MainActivity : Schermata() {
         val p = u.pathSegments
         if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pagina(1); return }
         val o = Regex("([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(u.getQueryParameter("open") ?: "")?.groupValues ?: return
-        val unica = Dove.UNICHE.values.find { p.size == 1 && it.second == p[0] }?.first
-        // Among the starred ones the address also says the message's own folder.
+        val unica = Dove.UNICHE.values.find { p.size == 1 && it.second == p[0] }?.first ?: "topic".takeIf { p.size == 2 && p[0] == "category" }
+        // Among the starred ones and in a category the address also says the message's own folder.
         val cartella = if (p.size >= 3 && p[0] == "mail") p.drop(2).joinToString("/") else if (unica == null) "INBOX" else u.getQueryParameter("in") ?: Posta.caselle.find { it.id == o[1] }?.cartelle?.find { it.uso == unica }?.percorso ?: return
         Posta.aperta = null
         startActivity(Intent(this, Lettura::class.java).putExtra("rif", Rif(o[1], cartella, o[3].toLong(), o[2]).json().toString()))
@@ -95,7 +95,12 @@ class MainActivity : Schermata() {
             }
         }
         fai({ Api.lista(this, "/api/outbox") }, {}) { Posta.uscita = it; disegnaCartelle() }
+        argomenti()
         fai({ Api.ogg(this, "GET", "/api/starred/unread", tempo = 60_000).optInt("unread") }, { e -> if ((e as? Api.Errore)?.stato == 404) { Posta.recente = false; Posta.stelle = 0; disegnaCartelle(); disegna() } }) { n -> val nuovo = n != Posta.stelle || !Posta.recente; Posta.stelle = n; Posta.recente = true; if (nuovo) { disegnaCartelle(); disegna() } }
+    }
+    private fun argomenti() = fai({ Api.ogg(this, "GET", "/api/topics", tempo = 60_000) }, { e -> if ((e as? Api.Errore)?.stato == 404 && Posta.argomenti.isNotEmpty()) { Posta.argomenti = emptyList(); disegnaCartelle(); disegna() } }) { j ->
+        val p = j.optBoolean("preparing"); val l = Argomento.rinnova(Posta.argomenti, Argomento.tutte(j), p); val nuovo = l != Posta.argomenti || p != Posta.prepara
+        Posta.argomenti = l; Posta.prepara = p; if (nuovo) { disegnaCartelle(); disegna() }
     }
     private val rinfresca = Runnable { if (lista != null && !isDestroyed) cartelle() }
 
@@ -218,10 +223,10 @@ class MainActivity : Schermata() {
         una(R.drawable.i_chiudi, tr("Annulla la scelta"), via { })
     }
     /** Asked twice, wherever it was touched: it can change tens of thousands of messages. */
-    private fun tuttoLetto(d: Dove) = chiedi(tr("Segnare tutto come letto?"), Posta.caselle.find { it.id == d.casella }?.nome ?: tr("Tutte le caselle"), tr("Segna letti")) {
+    private fun tuttoLetto(d: Dove) = chiedi(tr("Segnare tutto come letto?"), Posta.caselle.find { it.id == d.casella }?.nome ?: if (d.insieme) nomeInsieme(d) else tr("Tutte le caselle"), tr("Segna letti")) {
         chiedi(tr("Confermi di nuovo?"), tr("Vale anche per le mail che non vedi nell'elenco. Se sono migliaia può volerci qualche minuto, e allora non si può annullare."), tr("Sì, segna tutto"), true) { segnaTutto(d) }
     }
-    private fun nonLetti(d: Dove) = if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else Posta.caselle.find { it.id == d.casella }?.cartelle?.find { it.percorso == d.cartella }?.nonLetti ?: 0
+    private fun nonLetti(d: Dove) = if (d.argomento != null) Posta.argomenti.find { it.id == d.argomento }?.nuove ?: 0 else if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else Posta.caselle.find { it.id == d.casella }?.cartelle?.find { it.percorso == d.cartella }?.nonLetti ?: 0
     /** With thousands of messages the server goes on by itself: the page gets an event at the end, here we look at the numbers. */
     private fun aspettaLetti(d: Dove, prima: Int, ferme: Int = 0) { FILO.postDelayed({
         if (isDestroyed || lista == null || ferme > 11) return@postDelayed
@@ -263,7 +268,7 @@ class MainActivity : Schermata() {
         fun lette(x: Dove): () -> Unit = { scegli(null, listOf(Voce(tr("Segna tutto come letto"), R.drawable.i_tutti_letti) { tuttoLetto(x) })) }
         fun unica(icona: Int, quale: String, n: Int = 0, evidente: Boolean = false) = voce(icona, nomeUnica(quale), n, posta && d.casella == null && d.cartella == quale, evidente = evidente) { passa(Dove(cartella = quale)) }
         fun comuni() {
-        if (molte) voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, posta && d.casella == null && !d.unica, lungo = lette(Dove())) { passa(Dove()) }
+        if (molte) voce(R.drawable.i_tutte, tr("Tutte le caselle"), da, posta && d.casella == null && !d.insieme, lungo = lette(Dove())) { passa(Dove()) }
         // With a single mailbox only the starred ones say something its own folders don't.
         if (Posta.recente && Posta.caselle.isNotEmpty()) unica(if (Posta.stelle > 0) R.drawable.i_stella_piena else R.drawable.i_stella, Dove.STELLE, Posta.stelle, true)
         if (molte) unica(R.drawable.i_invia, Dove.INVIATI)
@@ -273,8 +278,21 @@ class MainActivity : Schermata() {
         if (Posta.recente && Posta.caselle.isNotEmpty()) voce(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { chiudiMenu(); Tracciate(this) { c, oggetto -> passa(Dove(c, Posta.caselle.find { it.id == c }?.cartelle?.find { it.uso == "sent" }?.percorso ?: "Sent", oggetto)) } }
         if (Posta.uscita.isNotEmpty()) voce(R.drawable.i_orologio, tr("Posta in uscita"), Posta.uscita.size, false, rosso = Posta.uscita.any { it.optString("state") == "failed" }) { chiudiMenu(); Uscita(this) { disegnaCartelle(); leggi(false) } }
         }
+        /** The categories, in a list that opens and closes like a mailbox. */
+        fun categorie() {
+            val quali = Argomento.visibili(Posta.argomenti); if (quali.isEmpty() && !(Posta.prepara && Posta.argomenti.isNotEmpty())) return
+            val aperte = apertura[Dove.ARGOMENTO] ?: true
+            riga()
+            cartelleDentro.addView(v.fila(v.figura(R.drawable.i_categorie, v.col.testo2, 19), v.testo(tr("Categorie"), 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } },
+                v.icona(R.drawable.i_scrivi, tr("Aggiungi o cambia le categorie"), dentro = 17) { chiudiMenu(); startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("categorie", true)) },
+                v.figura(if (aperte) R.drawable.i_giu else R.drawable.i_destra, v.col.testo2, 17)).apply {
+                setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(48); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apertura[Dove.ARGOMENTO] = !aperte; disegnaCartelle() }
+            }, posto(lato = v.dp(10)))
+            if (aperte && quali.isEmpty()) cartelleDentro.addView(v.testo(tr("Le sto preparando…"), 14, colore = v.col.tenue).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(10)) })
+            if (aperte) for (a in quali) Dove(cartella = Dove.ARGOMENTO + a.id).let { x -> voce(a.icona, a.nome, a.nuove, posta && d.casella == null && d.cartella == x.cartella, lungo = lette(x)) { passa(x) } }
+        }
         val sotto = Dati.menuSotto(this)
-        if (!sotto) comuni()
+        if (!sotto) { comuni(); categorie() }
         for (c in Posta.caselle) {
             // Con più caselle si vedono prima tutte: le cartelle solo di quella aperta, o di quelle aperte a mano.
             val aperta = apertura[c.id] ?: (!molte || d.casella == c.id)
@@ -288,7 +306,7 @@ class MainActivity : Schermata() {
             if (c.cartelle == null) { if (c.errore == null) cartelleDentro.addView(v.gira()); continue }
             for (f in c.ordinate()) if (f.apribile) voce(Azioni.icona(f.uso), nomeCartella(f), if (f.uso in listOf("sent", "drafts", "trash", "snoozed")) 0 else f.nonLetti, posta && (d.casella == c.id || d.casella == null && !molte) && d.cartella == f.percorso, if (f.uso == null) f.dentro * 16 else 0, lungo = lette(Dove(c.id, f.percorso))) { passa(Dove(c.id, f.percorso)) }
         }
-        if (sotto) { if (Posta.caselle.isNotEmpty()) riga(); comuni() }
+        if (sotto) { categorie(); if (Posta.caselle.isNotEmpty()) riga(); comuni() }
         piedeMenu.removeAllViews()
         fun una(i: Int, n: String, f: () -> Unit) = piedeMenu.addView(v.icona(i, n) { chiudiMenu(); f() })
         piedeMenu.addView(v.testo(Posta.io?.optString("name") ?: "", 14, colore = v.col.testo2, righe = 1), posto(0, peso = 1f).apply { marginStart = v.dp(18) })
@@ -296,6 +314,8 @@ class MainActivity : Schermata() {
         una(R.drawable.i_impostazioni, tr("Impostazioni")) { startActivity(Intent(this, Impostazioni::class.java)) }
         if (Posta.io != null) una(R.drawable.i_esci, tr("Esci")) { Impostazioni.esci(this) }
     }
+    /** The name of a list that takes from all mailboxes. */
+    private fun nomeInsieme(d: Dove) = d.argomento?.let { id -> Posta.argomenti.find { it.id == id }?.nome ?: tr("Categoria") } ?: nomeUnica(d.cartella)
     private fun nomeUnica(quale: String) = when (quale) { Dove.STELLE -> tr("Contrassegnate"); Dove.INVIATI -> tr("Tutti gli inviati"); Dove.SPAM -> tr("Tutto lo spam"); else -> tr("Tutto il cestino") }
     private val menuAperto get() = lista != null && menu.visibility == View.VISIBLE
     private val largo get() = (pannello.layoutParams.width).toFloat()
@@ -343,7 +363,7 @@ class MainActivity : Schermata() {
 
     private fun chiesta(d: Dove, cursore: String?, svelta: Boolean, fresco: Boolean): JSONObject {
         val p = ArrayList<String>()
-        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) } else if (d.unica) p += "folder=" + Api.q(d.cartella)
+        if (d.casella != null) { p += "accountId=" + Api.q(d.casella); p += "folder=" + Api.q(d.cartella) } else if (d.insieme) p += "folder=" + Api.q(d.cartella)
         if (cursore != null) p += "cursor=" + Api.q(cursore)
         if (d.cerca.isNotEmpty()) p += "q=" + Api.q(d.cerca)
         if (d.nonLetti) p += "unread=1"
@@ -390,10 +410,10 @@ class MainActivity : Schermata() {
         val l = lista ?: return
         val d = Posta.dove; val uso = d.uso
         val casella = Posta.caselle.find { it.id == d.casella }; val cartella = casella?.cartelle?.find { it.percorso == d.cartella }
-        val nome = if (d.unica) nomeUnica(d.cartella) else if (d.casella == null) tr("Posta in arrivo") else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
+        val nome = if (d.insieme) nomeInsieme(d) else if (d.casella == null) tr("Posta in arrivo") else cartella?.let(::nomeCartella) ?: if (d.cartella == "INBOX") tr("Posta in arrivo") else d.cartella
         titolo.text = nome
         // Only the inbox and the mailbox's own folders count what is to read, and can be marked all at once.
-        val da = if (uso == "flagged" && d.unica) Posta.stelle else if (d.unica || uso in listOf("sent", "drafts", "snoozed")) 0 else if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
+        val da = if (uso == "flagged" && d.unica) Posta.stelle else if (d.argomento != null) nonLetti(d) else if (d.unica || uso in listOf("sent", "drafts", "snoozed")) 0 else if (d.casella == null) Posta.caselle.sumOf { it.daLeggere } else cartella?.nonLetti ?: 0
         account.text = casella?.run { this.nome.ifBlank { email } } ?: Posta.caselle.singleOrNull()?.run { this.nome.ifBlank { email } } ?: tr("Tutte le caselle")
         daLeggere.text = if (da > 0) tr("{0} da leggere", da) else ""; tutti.visibility = if (da > 0 && !d.unica) View.VISIBLE else View.GONE
         stelle.visibility = if (Posta.stelle > 0 && !(d.unica && uso == "flagged")) View.VISIBLE else View.GONE; quanteStelle.text = if (Posta.stelle > 99) "99+" else Posta.stelle.toString()

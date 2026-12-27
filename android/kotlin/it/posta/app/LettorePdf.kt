@@ -98,8 +98,8 @@ class LettorePdf : Schermata() {
         f.pulsanti(v.bottone(tr("Copia"), false) { f.chiudi(); copia(u.toString()) }, v.bottone(tr("Apri")) { f.chiudi(); apriNelBrowser(u.toString()) }); f.apri()
     }
     private fun salva() {
-        val f = file ?: return; val r = applicationContext.contentResolver
-        fai({ Scaricati.metti(r, nome, "application/pdf") { o -> f.inputStream().use { it.copyTo(o) } } }, { e -> avviso(tr("{0} non scaricato: {1}", nome, Api.spiega(this, e))) }) { u -> avviso(tr("{0} è in Download", nome), tr("Apri")) { Scaricati.vedi(it, u, "application/pdf") } }
+        val f = file ?: return; val c = applicationContext
+        fai({ Scaricati.metti(c, nome, "application/pdf") { o -> f.inputStream().use { it.copyTo(o) } } }, { e -> avviso(tr("{0} non scaricato: {1}", nome, Api.spiega(this, e))) }) { x -> Scaricati.detto(this, nome, x, "application/pdf") }
     }
     override fun onDestroy() {
         // Dopo l'ultimo disegno in corso, non durante.
@@ -229,18 +229,4 @@ internal class FogliPdf(private val s: LettorePdf, private val fonte: FontePdf, 
         if (filo.isShutdown) return
         filo.execute { val r = try { cosa() } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }; post { if (!s.isDestroyed) fatto(r) } }
     }
-}
-
-/** La cartella Download. */
-internal object Scaricati {
-    fun nome(x: String) = x.replace(Regex("[\\p{Cntrl}/\\\\:*?\"<>|]"), "_").take(150).ifBlank { "allegato" }
-    /** Il file si vede solo quando è intero. */
-    fun metti(r: ContentResolver, nome: String, tipo: String, scrivi: (OutputStream) -> Unit): Uri {
-        val d = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI; val pende = android.provider.MediaStore.Downloads.IS_PENDING
-        val u = r.insert(d, ContentValues().apply { put(android.provider.MediaStore.Downloads.DISPLAY_NAME, nome); put(android.provider.MediaStore.Downloads.MIME_TYPE, tipo); put(pende, 1) }) ?: throw IOException("Download")
-        try { r.openOutputStream(u)!!.use(scrivi) } catch (e: Exception) { r.delete(u, null, null); throw e }
-        r.update(u, ContentValues().apply { put(pende, 0) }, null, null)
-        return u
-    }
-    fun vedi(s: Schermata, u: Uri, tipo: String) = try { s.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { s.avviso(s.tr("Nessuna app per aprire questo file")) }
 }

@@ -66,13 +66,13 @@ internal object Trasporto {
         finally { carico = null; id?.let { scarta(c, it) } }
     }
     private class Fermato : IOException()
-    /** Direttamente in Download: il file compare solo se è arrivato intero. */
-    fun esporta(c: Context, id: String, nome: String, casella: String, cartella: String?, chiave: String? = null): Uri? {
+    /** Direttamente dove si salvano i file: il file compare solo se è arrivato intero. */
+    fun esporta(c: Context, id: String, nome: String, casella: String, cartella: String?, chiave: String? = null): Scaricati.Salvato? {
         scarico = true; errore = null
         try {
             // Non nell'indirizzo, che finisce nei registri. Con "locked" il server si rifiuta di mandarlo aperto.
             if (chiave != null) Api.testo(c, "POST", "/api/export", JSONObject().put("id", id).put("password", chiave))
-            return Scaricati.metti(c.contentResolver, nome, "application/zip") { o ->
+            return Scaricati.metti(c, nome, "application/zip") { o ->
                 // Se perde il collegamento con la casella il server riprova anche per qualche minuto.
                 Api.apri(c, "GET", "/api/export?id=$id&accountId=${Api.q(casella)}" + (cartella?.let { "&folder=" + Api.q(it) } ?: "") + (if (chiave != null) "&locked=1" else ""), tempo = 300_000).inputStream.use { it.copyTo(o, 65536) }
                 stato(c, "export")?.let { if (it.optString("state") !in setOf("done", "running")) throw IOException("non finita") }
@@ -174,7 +174,7 @@ internal class Trasferisci(private val s: Impostazioni) {
         val chiave = una.takeIf { protetto }; protetto = false; una = ""; due = ""
         val id = java.util.UUID.randomUUID().toString(); val nome = Scaricati.nome("Posta-${c.email}-${java.time.LocalDate.now()}.zip"); val x = s.applicationContext; val cartella = da?.percorso
         Trasporto.scarico = true; mostra(); ancora()
-        Schermata.FILI.execute { val u = Trasporto.esporta(x, id, nome, c.id, cartella, chiave); if (u != null) Schermata.FILO.post { Schermata.dillo(Testi.di(x, "{0} è in Download", nome)) } }
+        Schermata.FILI.execute { val u = Trasporto.esporta(x, id, nome, c.id, cartella, chiave); if (u != null) Schermata.FILO.post { Schermata.dillo(Testi.di(x, "{0} è in {1}", nome, u.dove)) } }
     }
     private fun importa(c: Casella, u: Uri) {
         val x = s.applicationContext; val cartella = verso?.percorso

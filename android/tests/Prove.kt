@@ -137,6 +137,14 @@ private fun temi() {
 }
 private fun inviatiEPixel() {
     for ((q, uso) in listOf(Dove.INVIATI to "sent", Dove.SPAM to "junk", Dove.CESTINO to "trash", Dove.STELLE to "flagged")) ok(Dove(null, q).let { it.unica && it.uso == uso } && !Dove("c", q).unica, "di tutte le caselle: $q")
+    // The categories: what the menu shows, how they are asked for and how many are to read.
+    val temi = listOf(Argomento("bills", "Bollette", true, 3, 2), Argomento("travel", "Viaggi", true, 0, 0), Argomento("abc", "Casa", false, 0, 0))
+    ok(Argomento.visibili(temi).map { it.id } == listOf("bills", "abc"), "categorie nel menu")
+    ok(Argomento.visibili(temi.map { it.copy(nascosta = it.id == "bills") }).map { it.id } == listOf("abc"), "una categoria nascosta resta fuori dal menu")
+    temi.map { it.copy(tutte = 0, nuove = 0) }.let { vuote -> ok(Argomento.rinnova(temi, vuote, true) == temi && Argomento.rinnova(temi, vuote, false) == vuote && Argomento.rinnova(emptyList(), vuote, true) == vuote, "mentre il server prepara restano gli ultimi numeri") }
+    ok(temi[0].icona == R.drawable.i_ricevuta && temi[2].icona == R.drawable.i_gruppo, "icona della categoria")
+    Dove(cartella = Dove.ARGOMENTO + "bills").let { ok(it.argomento == "bills" && it.insieme && !it.unica && it.uso == "topic", "elenco di una categoria") }
+    ok(!Dove().insieme && Dove("a").argomento == null && Dove("a", Dove.ARGOMENTO + "x").argomento == null && Dove(cartella = Dove.SPAM).insieme, "gli altri elenchi")
     ok(Dove().run { !unica && uso == "inbox" } && !Dove(null, "\\Drafts").unica, "la posta in arrivo di tutte")
     ok(Pagina.senzaAvviso("<p>Ciao</p><p style=\"x\" class=\"posta-avviso\">Questo messaggio dice se lo apri.</p><p class=\"altro\">resta</p>") == "<p>Ciao</p><p class=\"altro\">resta</p>", "avviso del pixel")
 }
@@ -164,8 +172,15 @@ private fun loghi() {
     // Outlook resta fra le prime scelte anche se il server non lo ha ancora acceso.
     ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.primo }, "prime scelte")
 }
+/** Gli stessi casi di web/test/zip.test.ts. */
+private fun nomi() {
+    for ((da, a) in listOf("Re: Fattura 12/2026: saldo?" to "Re - Fattura 12-2026 - saldo", "  ..offerta \"speciale\" <b>*  " to "offerta speciale b", "a\r\nb\tc\u0000" to "a b c", "../../etc/passwd" to "-..-etc-passwd", "CON" to "_CON", "nul.txt" to "_nul.txt", "Contratto" to "Contratto", "fine. . ." to "fine", "fattura\u202Efdp.exe" to "fatturafdp.exe", "Überweisung für Müller 🎉" to "Überweisung für Müller 🎉", "???" to ""))
+        ok(Scaricati.sicuro(da) == a, "nome $da: ${Scaricati.sicuro(da)}")
+    for (x in listOf("x".repeat(500), "🎉".repeat(200), "è".repeat(300))) { val n = Scaricati.sicuro(x); ok(n.toByteArray().size in 100..120 && '?' !in String(n.toByteArray(Charsets.UTF_8)), "lungo $n") }
+    ok(Scaricati.nome("è".repeat(400) + ".pdf").takeLast(4) == ".pdf", "estensione"); ok(Scaricati.nome("a:b.PDF") == "a-b.PDF", "nome file"); ok(Scaricati.nome("???") == "allegato", "senza nome")
+}
 fun main(a: Array<String>) {
-    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi()
+    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
     val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")

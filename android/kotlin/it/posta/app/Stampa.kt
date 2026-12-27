@@ -49,16 +49,14 @@ internal object Stampa {
         // Se il telefono non lo permette resta la finestra di stampa.
         fun ripiego() { if (!s.isFinishing) s.chiedi(s.tr("Esporta in PDF"), s.tr("Questo telefono non mi lascia creare il PDF da solo. Si apre la finestra di stampa: come stampante scegli “Salva come PDF”."), s.tr("Continua")) { finestra(s, p, nome) } }
         val a = adattatore(p, nome) ?: return ripiego()
-        val file = File.createTempFile("messaggio", ".pdf", s.cacheDir); val r = s.applicationContext.contentResolver; val scritto = "$nome.pdf"
+        val file = File.createTempFile("messaggio", ".pdf", s.cacheDir); val c = s.applicationContext; val scritto = "$nome.pdf"
         SalvaPdf.scrivi(a, file) { si ->
             if (!si) { file.delete(); ripiego(); return@scrivi }
             s.fai({
                 try {
-                    Scaricati.metti(r, scritto, "application/pdf") { o -> file.inputStream().use { it.copyTo(o) } }
+                    Scaricati.metti(c, scritto, "application/pdf") { o -> file.inputStream().use { it.copyTo(o) } }
                 } finally { file.delete() }
-            }, { e -> s.avviso(s.tr("{0} non scaricato: {1}", scritto, Api.spiega(s, e))) }) { u ->
-                s.avviso(s.tr("{0} è in Download", scritto), s.tr("Apri")) { Scaricati.vedi(it, u, "application/pdf") }
-            }
+            }, { e -> s.avviso(s.tr("{0} non scaricato: {1}", scritto, Api.spiega(s, e))) }) { x -> Scaricati.detto(s, scritto, x, "application/pdf") }
         }
     }
 }

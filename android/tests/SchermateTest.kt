@@ -304,8 +304,37 @@ class SchermateTest {
     }
     /** Una fattura tedesca in XML si legge come un messaggio. */
     @Test fun sh_fattura() {
-        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; tocca(y, "xrechnung.xml"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
+        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegato") { c(y, "xrechnung.xml") && fermo(y) }; foto(y, "65-allegato-fattura"); tocca(y, "Leggi fattura"); aspetta("fattura") { c(y, "Mostrata com'è scritta nel file") && c(y, "Stampa") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "65-fattura")
         assertFalse(c(y, "(mittente sconosciuto)")); assertTrue(viste(y.window.decorView).filter { it is WebView }.any { "Muster GmbH" in Shadows.shadowOf(it as WebView).lastLoadDataWithBaseURL.data })
+    }
+    /** Una cartella del telefono finta: tiene in memoria ciò che le si scrive. */
+    class Cartelle : android.content.ContentProvider() {
+        val file = java.util.TreeMap<String, String>()
+        override fun onCreate() = true
+        override fun query(u: android.net.Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = android.database.MatrixCursor(arrayOf("document_id")).apply { addRow(arrayOf(android.provider.DocumentsContract.getDocumentId(u))) }
+        override fun call(m: String, a: String?, e: android.os.Bundle?): android.os.Bundle? {
+            @Suppress("DEPRECATION") val u = e!!.getParcelable<android.net.Uri>("uri")!!; val id = android.provider.DocumentsContract.getDocumentId(u)
+            if (m == "android:deleteDocument") { file.keys.filter { it == id || it.startsWith("$id/") }.forEach(file::remove); return android.os.Bundle() }
+            val n = id + "/" + e.getString("_display_name"); file[n] = e.getString("mime_type")!!; return android.os.Bundle().apply { putParcelable("uri", android.provider.DocumentsContract.buildDocumentUriUsingTree(u, n)) }
+        }
+        override fun getType(u: android.net.Uri) = null
+        override fun insert(u: android.net.Uri, v: android.content.ContentValues?) = null
+        override fun delete(u: android.net.Uri, s: String?, a: Array<String>?) = 0
+        override fun update(u: android.net.Uri, v: android.content.ContentValues?, s: String?, a: Array<String>?) = 0
+    }
+    /** Scarica tutti: una cartella con l'oggetto, in Download o in quella scelta nelle impostazioni. */
+    @Test fun sk_scaricaTutti() {
+        entra(); elenco(); val y = viaggio("Rechnung RE-2026-118"); aspetta("allegati") { c(y, "Scarica tutti (2)") && fermo(y) }; foto(y, "65-scarica-tutti"); val r = Shadows.shadowOf(y.contentResolver)
+        val scritto = java.io.ByteArrayOutputStream(); for (n in 1..60) r.registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
+        tocca(y, "Scarica tutti (2)"); aspetta("salvati") { c(y, "Salvati nella cartella Rechnung RE-2026-118") }; assertTrue("zwei Stunden" in scritto.toString() && "Muster GmbH" in scritto.toString())
+        assertEquals(listOf("xrechnung.xml", "Stunden.txt"), r.insertStatements.takeLast(2).map { it.contentValues.getAsString("_display_name") }); assertTrue(r.insertStatements.takeLast(2).all { it.contentValues.getAsString("relative_path") == "Download/Rechnung RE-2026-118" })
+        // Con una cartella scelta.
+        val finte = Robolectric.buildContentProvider(Cartelle::class.java).create("prova.documenti").get(); val scelta = android.provider.DocumentsContract.buildTreeDocumentUri("prova.documenti", "primary:Documenti/Posta")
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 0)).setup().get(); aspetta("impostazioni") { c(i, "Nella cartella Download") }; tocca(i, "Cambia"); val chiesto = Shadows.shadowOf(i).nextStartedActivityForResult; assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, chiesto.intent.action)
+        Shadows.shadowOf(i).receiveResult(chiesto.intent, Activity.RESULT_OK, Intent().setData(scelta)); aspetta("scelta") { c(i, "Documenti/Posta") }; foto(i, "28-cartella")
+        val nella = "primary:Documenti/Posta/Rechnung RE-2026-118"; val dentro = java.io.ByteArrayOutputStream(); for (n in listOf("xrechnung.xml", "Stunden.txt")) r.registerOutputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(scelta, "$nella/$n"), dentro)
+        filo.idleFor(java.time.Duration.ofSeconds(20)); tocca(y, "Scarica tutti (2)"); aspetta("nella scelta") { finte.file.size == 3 && c(y, "Salvati nella cartella") }; assertEquals(setOf(nella, "$nella/xrechnung.xml", "$nella/Stunden.txt"), finte.file.keys.toSet()); assertTrue("zwei Stunden" in dentro.toString())
+        tocca(i, "Usa Download"); aspetta("di nuovo Download") { c(i, "Nella cartella Download") }; assertNull(Scaricati.scelta(c))
     }
     /** Tutta la posta in un file, e un file di nuovo dentro. */
     @Test fun sj_trasferimenti() {
@@ -360,7 +389,7 @@ class SchermateTest {
             f.ingrandisci(0.2f, 0f, 0f); assertEquals(1f, f.zoom); assertEquals(0f, f.x)
             f.ingrandisci(6f, 0f, 1e7f); f.ingrandisci(1f, 0f, f.height.toFloat()); filo.idle(); assertTrue(c(y, "30 / 30")); assertFalse(f.canScrollVertically(1)); aspetta("ultima") { disegna(); 29 in fatte }
             val scritto = java.io.ByteArrayOutputStream(); for (n in 1..20) Shadows.shadowOf(y.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
-            tocca(y, "Scarica Fattura 2026-12.pdf"); aspetta("scaricato") { c(y, "Fattura 2026-12.pdf è in Download") }; assertTrue(scritto.toString().startsWith("%PDF"))
+            tocca(y, "Scarica Fattura 2026-12.pdf"); aspetta("scaricato") { c(y, "Fattura 2026-12.pdf è in Download") }; assertEquals("si apre da solo", Intent.ACTION_VIEW to "application/pdf", Shadows.shadowOf(y).nextStartedActivity.let { it.action to it.type }); assertTrue(scritto.toString().startsWith("%PDF"))
             q.pause().stop().destroy(); aspetta("chiuso") { chiuso && File(c.cacheDir, "lettore").list()!!.isEmpty() }
             // Un file che non è un PDF si può almeno scaricare.
             LettorePdf.apri = { _, _ -> throw java.io.IOException() }; val r = Robolectric.buildActivity(LettorePdf::class.java, i).setup().get(); aspetta("rovinato") { c(r, "Questo PDF non si può mostrare") }; foto(r, "69-pdf-rovinato")
@@ -445,6 +474,21 @@ class SchermateTest {
         campi(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); tocca(i, "Salva la regola"); aspetta("regola") { Api.lista(c, "/api/star-rules").size == 1 && c(i, "preventivo") && c(i, "Togli questa regola") }; foto(i, "96-regole")
         tocca(i, "Togli questa regola"); filo.idle(); aspetta("tolta") { Api.lista(c, "/api/star-rules").isEmpty() }
         Azioni.stella(x, Riga(r.testa.copy(stella = true), r.filo, r.membri), false); aspetta("tolto") { Azioni.inCorso == 0 }
+    }
+    /** The three dots with every command, the coloured edge, and the categories in the menu, in the list and in the settings. */
+    @Test fun zc_puntiniECategorie() {
+        entra(); val x = elenco().get(); aspetta("categorie", 40) { Posta.argomenti.any { it.id == "bills" && it.tutte > 0 } || run { x.cartelle(); false } }; foto(x, "98-strisce")
+        tocca(x, "Cartelle"); aspetta("menu") { c(x, "Bollette e fatture") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "98-menu-categorie")
+        scritta(x, "Bollette e fatture"); aspetta("categoria") { Posta.dove.argomento == "bills" && Posta.messaggi.any { it.oggetto == "Fattura di dicembre" } && fermo(x) }; assertTrue(Posta.messaggi.all { it.argomento == "bills" }); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "98-categoria")
+        val y = apri(x, "Fattura di dicembre"); aspetta("aperta") { c(y, "Altro") && fermo(y) }; assertTrue(c(y, "Archivia") && c(y, "Elimina") && !c(y, "Posticipa")); foto(y, "98-lettura")
+        tocca(y, "Altro"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "98-puntini")
+        assertTrue("stella", c(y, "Contrassegna") || c(y, "Togli il contrassegno")); for (n in listOf("Inoltra", "Segna da leggere", "Archivia", "Posticipa", "Sposta in…", "Categoria", "Gruppo del mittente", "È spam", "Elimina", "Stampa", "Esporta in PDF")) assertTrue(n, c(y, n))
+        scritta(y, "Categoria"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "98-scegli-categoria"); scritta(y, "Lavoro"); filo.idleFor(java.time.Duration.ofSeconds(1)); scritta(y, "Solo questa")
+        fun dove() = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=INBOX").getJSONArray("messages").oggetti().first { it.getString("subject") == "Fattura di dicembre" }.optString("topic")
+        aspetta("spostata") { dove() == "work" }
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1).putExtra("categorie", true)).setup().get(); aspetta("impostazioni") { c(i, "Dividi le mail in categorie") && c(i, "Aggiungi una categoria") }; foto(i, "98-categorie-impostazioni")
+        tocca(i, "Aggiungi una categoria"); campi(i).first { it.hint?.toString() == "Nome della categoria" }.setText("Casa"); scritta(i, "Salva"); aspetta("aggiunta") { Posta.argomenti.any { it.nome == "Casa" && !it.serie } }
+        tocca(i, "Elimina: Casa"); filo.idleFor(java.time.Duration.ofSeconds(1)); scritta(i, "Elimina"); aspetta("eliminata") { Posta.argomenti.none { it.nome == "Casa" } }
     }
     /** Reading everything asks twice, and only the second yes does it. */
     @Test fun zb_tuttoLetto() {

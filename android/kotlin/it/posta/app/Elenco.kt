@@ -43,10 +43,13 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
     private val occhio = segno(R.drawable.i_occhio); private val risposta = segno(R.drawable.i_rispondi); private val clip = segno(R.drawable.i_allegato); private val stella = segno(R.drawable.i_stella_piena, col.stella)
     private val punto = View(s).apply { background = v.tondo(col.accento, 5) }
     private val linea = View(s).apply { setBackgroundColor(col.bordo) }
+    /** The colour of the mailbox, all along the left edge. */
+    private val striscia = View(s)
     val davanti = FrameLayout(s).apply {
         background = v.tocco(android.graphics.drawable.ColorDrawable(col.superficie))
         addView(v.fila(cerchio, v.colonna(0, v.fila(chi, quanti, occhio, risposta, clip, stella, data), v.fila(spam, oggetto, casella).apply { layoutParams = posto(sopra = v.dp(1)) }, anteprima.apply { layoutParams = posto(sopra = v.dp(1)) }).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(14) } }).apply { gravity = Gravity.TOP; setPadding(v.dp(18), v.dp(11), v.dp(17), v.dp(12)) })
-        addView(punto, LayoutParams(v.dp(8), v.dp(8)).apply { leftMargin = v.dp(6); topMargin = v.dp(29) })
+        addView(punto, LayoutParams(v.dp(8), v.dp(8)).apply { leftMargin = v.dp(7); topMargin = v.dp(29) })
+        addView(striscia, LayoutParams(v.dp(4), PIENO, Gravity.START))
         addView(linea, LayoutParams(PIENO, 1, Gravity.BOTTOM).apply { leftMargin = v.dp(76); rightMargin = v.dp(17) })
     }
     init {
@@ -75,7 +78,8 @@ internal class VistaRiga(s: Schermata, tieni: (VistaRiga) -> Unit) : Carta(s) {
         m.aperture?.let { val si = it.optInt("opens") > 0; occhio.setImageResource(if (si) R.drawable.i_occhio else R.drawable.i_occhio_no); occhio.imageTintList = ColorStateList.valueOf(if (si) col.accento else col.tenue) }
         data.text = if (m.torna > 0) v.conIcona(Quando.torna(s, m.torna), R.drawable.i_sveglia, col.notifica, 13) else Quando.elenco(s, m.data)
         data.setTextColor(if (m.torna > 0) col.notifica else col.tenue)
-        val c = if (unite) Posta.caselle.find { it.id == m.rif.casella } else null
+        val sua = Posta.caselle.find { it.id == m.rif.casella }; val c = if (unite) sua else null
+        striscia.setBackgroundColor(sua?.colore ?: Color.TRANSPARENT)
         casella.se(c != null); if (c != null) { casella.setImageResource(Loghi.mono(c)); casella.imageTintList = ColorStateList.valueOf(c.colore) }
         contentDescription = listOfNotNull(if (r.letta) null else s.tr("Non letto"), if (m.sembraSpam) s.tr("Sembra spam") else null, nome, oggetto.text, data.text.trim(), m.anteprima, c?.nome).joinToString(". ")
     }

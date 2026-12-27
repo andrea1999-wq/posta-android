@@ -49,6 +49,7 @@ class Impostazioni : Schermata() {
     @Deprecated("") override fun onActivityResult(quale: Int, esito: Int, i: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(quale, esito, i)
         val u = i?.data; if (quale == 8) { val d = documento; documento = null; if (u != null && u.scheme == "content" && u.authority != packageName) d?.invoke(u); return }
+        if (quale == 9) { if (u != null) { try { Scaricati.scegli(this, u) } catch (e: SecurityException) { sbaglio(e) }; disegna() }; return }
         val f = fileLetto; fileLetto = null
         if (quale == 7 && u != null && f != null) fai({ contentResolver.openInputStream(u)!!.use { x -> val b = ByteArray(65_536); var n = 0; while (n < b.size) { val k = x.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }) { f(it) }
     }
@@ -126,7 +127,13 @@ class Impostazioni : Schermata() {
         val gesti = listOf("none" to tr("Niente"), "archive" to tr("Archivia"), "delete" to tr("Elimina"), "toggleRead" to tr("Letto / da leggere"), "toggleFlag" to tr("Contrassegna"), "snooze" to tr("Posticipa a domani"))
         riquadro(*fra(tr("Scorri a destra"), "swipeRight", gesti), v.colonna(0).apply { layoutParams = posto(1, v.dp(14)) }, *fra(tr("Scorri a sinistra"), "swipeLeft", gesti))
         riquadro(*fra(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
-        info()
+        cartella(); info()
+    }
+    /** Dove finiscono i file scaricati, solo su questo telefono. */
+    private fun cartella() {
+        val u = Scaricati.scelta(this); val cambia = v.bottone(tr("Cambia"), false, alto = 42) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 9) }
+        val pulsanti = if (u == null) v.fila(cambia) else v.fila(cambia, v.bottone(tr("Usa Download"), false, nudo = true, alto = 42) { Scaricati.scegli(this, null); disegna() }.apply { layoutParams = posto(GIUSTO).apply { marginStart = v.dp(8) } })
+        riquadro(v.etichetta(tr("Dove salvare i file scaricati")), v.testo(u?.let(Scaricati::percorso) ?: tr("Nella cartella Download"), 15.5).apply { layoutParams = posto(sotto = v.dp(10)) }, pulsanti, v.spiega(tr("Vale per gli allegati e per tutto ciò che scarichi, solo su questo dispositivo.")).apply { layoutParams = posto(sopra = v.dp(8)) })
     }
     /** Size of the whole interface: the sample changes while the finger moves, the rest only when asked. */
     private fun grandezza() {
@@ -195,9 +202,10 @@ class Impostazioni : Schermata() {
         if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { rileggi(); disegna() })
         if (p.has("inviteTarget")) inviti()
         if (p.has("spamFilter")) corpo.addView(spam())
+        val categorie = v.colonna(0); corpo.addView(categorie); Categorie(this, categorie)
         val regole = v.colonna(0); corpo.addView(regole); Contrassegni(this, regole)
-        // From the starred list one comes here for the rules.
-        if (intent.getBooleanExtra("regole", false)) { intent.removeExtra("regole"); regole.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
+        // From the starred list one comes here for the rules, from the menu for the categories.
+        for ((quale, x0) in listOf("regole" to regole, "categorie" to categorie)) if (intent.getBooleanExtra(quale, false)) { intent.removeExtra(quale); x0.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
         if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
         corpo.addView(firme())
         if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())

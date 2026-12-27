@@ -100,6 +100,7 @@ internal object Azioni {
         if (uso != "archive") voci += Schermata.Voce(s.tr("Archivia"), R.drawable.i_archivia) { archivia(s, r); dopo() }
         voci += if (uso == "snoozed") Schermata.Voce(s.tr("Riporta ora"), R.drawable.i_arrivo) { riporta(s, r); dopo() } else Schermata.Voce(s.tr("Posticipa"), R.drawable.i_sveglia) { quando(s, s.tr("Posticipa")) { posticipa(s, l, it); dopo() } }
         if (casella != null) voci += Schermata.Voce(s.tr("Sposta in…"), R.drawable.i_sposta) { scegliCartella(s, l, dopo) }
+        if (uso != "sent" && uso != "drafts" && Posta.argomenti.isNotEmpty()) voci += Schermata.Voce(s.tr("Categoria"), R.drawable.i_categorie) { Argomento.scegli(s, r) }
         r.filo.last().da.firstOrNull()?.takeIf { !Posta.mio(it.indirizzo) }?.let { chi -> voci += Schermata.Voce(s.tr("Gruppo del mittente"), R.drawable.i_gruppo) { scegliGruppo(s, chi, r.gruppo) } }
         if (spam != null && uso != "junk") voci += Schermata.Voce(s.tr("È spam"), R.drawable.i_spam) { sposta(s, l, spam); dopo() }
         if (arrivo != null && uso == "junk") voci += Schermata.Voce(s.tr("Non è spam"), R.drawable.i_arrivo) { sposta(s, l, arrivo); dopo() }
