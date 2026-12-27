@@ -62,10 +62,12 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         gravity = Gravity.CENTER; minHeight = v.dp(36); maxWidth = v.dp(240); setPadding(v.dp(14), 0, v.dp(14), 0); background = v.tap(v.rounded(if (lit) v.col.active else v.col.veil, 99), 99); isSelected = lit
         accessibilityDelegate = Ui.PUSH; setOnClickListener { perform() }; layoutParams = spot(CORRECT).apply { marginEnd = v.dp(7) }
     }
+    /** Those one can choose from: none when looking at a single one, or with a server that doesn't know this filter. */
+    private fun mailboxes() = Mail.mailboxes.takeIf { it.size > 1 && Mail.place.mailbox == null && Mail.atLeast(Mail.io?.optString("version").orEmpty(), "1.18") }.orEmpty()
     private fun drawFilters() {
-        filterList.removeAllViews(); val q = caption()
-        for ((f, label) in listOf(MailFilter.FROM to s.tr("Da"), MailFilter.A to s.tr("A"), MailFilter.SUBJECT to s.tr("Oggetto"), MailFilter.ATTACHMENTS to s.tr("Con allegati"), MailFilter.NOT_READ to s.tr("Da leggere"), MailFilter.STAR to s.tr("Contrassegnate"), MailFilter.AFTER to s.tr("Dal"), MailFilter.BEFORE to s.tr("Prima del"))) {
-            val x = f.amount(q); val withValue = f !in listOf(MailFilter.ATTACHMENTS, MailFilter.NOT_READ, MailFilter.STAR)
+        filterList.removeAllViews(); val q = caption(); val own = mailboxes()
+        for ((f, label) in (if (own.isEmpty()) emptyList() else listOf(MailFilter.MAILBOX to s.tr("Casella"))) + listOf(MailFilter.FROM to s.tr("Da"), MailFilter.A to s.tr("A"), MailFilter.SUBJECT to s.tr("Oggetto"), MailFilter.ATTACHMENTS to s.tr("Con allegati"), MailFilter.NOT_READ to s.tr("Da leggere"), MailFilter.STAR to s.tr("Contrassegnate"), MailFilter.AFTER to s.tr("Dal"), MailFilter.BEFORE to s.tr("Prima del"))) {
+            val x = f.amount(q).let { x -> if (f == MailFilter.MAILBOX) own.find { it.email.equals(x, true) }?.label?.ifBlank { null } ?: x else x }; val withValue = f !in listOf(MailFilter.ATTACHMENTS, MailFilter.NOT_READ, MailFilter.STAR)
             filterList.addView(iconButton(if (x != null && withValue) "$label: $x" else label, x != null) {
                 if (x != null) writeOut(f.without(caption()))
                 else if (f == MailFilter.AFTER || f == MailFilter.BEFORE) s.chooseDay(java.time.LocalDate.now()) { writeOut(f.having(caption(), languageNow, it.toString())) }
@@ -77,8 +79,13 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
     private fun redraw(gentle: Boolean = true) {
         drawFilters()
         val q = caption(); val (t, person) = MailFilter.typing(q)
-        val oldAll = if (person) emptyList() else MailFilter.recents(Mail.lookups, q, 5); val who = if (t.isEmpty()) emptyList() else contacts
+        val chosen = if (mailboxes().isEmpty()) null else MailFilter.choosing(q)
+        val oldAll = if (person || chosen != null) emptyList() else MailFilter.recents(Mail.lookups, q, 5); val who = if (t.isEmpty() || chosen != null) emptyList() else contacts
         val l = ArrayList<Pair<String, () -> View>>()
+        if (chosen != null) {
+            l += "t:caselle" to { heading(s.tr("Caselle"), null) }
+            for (c in mailboxes().filter { MailFilter.contains(it.label, chosen) || MailFilter.contains(it.email, chosen) }) l += "m:${c.id}" to { entry(Logos.mono(c), false, c.label.ifBlank { c.email }, c.email.takeIf { c.label.isNotBlank() && c.label != c.email }, { writeOut(MailFilter.withMailbox(caption(), c.email)) }, null, v.col.logo(c.hue)) }
+        }
         if (oldAll.isNotEmpty()) {
             l += "t:recenti:${q.isBlank()}" to { heading(s.tr("Ricerche recenti"), if (q.isBlank()) v.button(s.tr("Cancella tutto"), false, bare = true, tall = 36) { takeAway(null) }.apply { textSize = 13.5f } else null) }
             for (x in oldAll) l += "r:$x" to { entry(R.drawable.i_clock, false, x, null, { go(x) }) { takeAway(x) } }
@@ -95,8 +102,8 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         for ((k, x) in newOnes) { rows[k] = x; bodyOf.addView(x) }
     }
     private fun heading(t: String, deed: View?) = v.row(v.caption(t, 13, true, v.col.muted).apply { layoutParams = spot(0, bulk = 1f) }).apply { minimumHeight = v.dp(40); setPadding(v.dp(10), 0, 0, 0); if (deed != null) addView(deed); layoutParams = spot() }
-    private fun entry(glyph: Int, contact: Boolean, t: String, below: String?, perform: () -> Unit, via: (() -> Unit)?) = v.row(
-        FrameLayout(s).apply { background = v.rounded(if (contact) v.col.active else v.col.veil, 99); addView(v.figure(glyph, if (contact) v.col.accent else v.col.muted, 18), FrameLayout.LayoutParams(v.dp(18), v.dp(18), Gravity.CENTER)); layoutParams = spot(v.dp(36), v.dp(36)) },
+    private fun entry(glyph: Int, contact: Boolean, t: String, below: String?, perform: () -> Unit, via: (() -> Unit)?, hue: Int = if (contact) v.col.accent else v.col.muted) = v.row(
+        FrameLayout(s).apply { background = v.rounded(if (contact) v.col.active else v.col.veil, 99); addView(v.figure(glyph, hue, 18), FrameLayout.LayoutParams(v.dp(18), v.dp(18), Gravity.CENTER)); layoutParams = spot(v.dp(36), v.dp(36)) },
         v.stack(0, v.caption(t, 16, rows = 1)).apply { if (below != null) addView(v.caption(below, 13, hue = v.col.muted, rows = 1)); layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(13) } }).apply {
         minimumHeight = v.dp(54); setPadding(v.dp(8), v.dp(5), v.dp(4), v.dp(5)); background = v.tap(null, 14); accessibilityDelegate = Ui.PUSH; setOnClickListener { perform() }; layoutParams = spot()
         if (via != null) addView(v.glyph(R.drawable.i_close, s.tr("Togli dalle ricerche recenti"), v.col.muted, inner = 16) { via() })

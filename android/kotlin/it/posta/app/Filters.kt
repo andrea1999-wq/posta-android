@@ -2,6 +2,7 @@ package it.posta.app
 
 /** The filters typed in the search ("da:anna@example.com oggetto:ciao"), in the three languages together: as webui/web/src/filters.ts. The server reads them; here they only become buttons. */
 internal enum class MailFilter(keyNames: String, valuesOf: String?, private val writtenAll: List<String>) {
+    MAILBOX("casella|account|mailbox|postfach|konto", null, listOf("casella:", "mailbox:", "postfach:")),
     FROM("da|from|von|mittente|sender|absender", null, listOf("da:", "from:", "von:")),
     A("a|to|an|destinatario|recipient|empfänger", null, listOf("a:", "to:", "an:")),
     SUBJECT("oggetto|subject|betreff", null, listOf("oggetto:", "subject:", "betreff:")),
@@ -17,10 +18,18 @@ internal enum class MailFilter(keyNames: String, valuesOf: String?, private val 
     fun amount(q: String) = search.find(q)?.groupValues?.get(2)?.replace("\"", "")?.trim()?.ifEmpty { null }
     fun without(q: String) = search.replaceFirst(q, "$1").replace(Regex("\\s+"), " ").trim()
     /** With an empty value it's left to be completed. */
-    fun having(q: String, languageNow: String, amount: String = "") = (without(q) + " " + typed(languageNow) + if (' ' in amount) "\"$amount\"" else amount).trim()
+    fun having(q: String, languageNow: String, amount: String = "") = (without(q.replace(HALFWAY, "$1")) + " " + typed(languageNow) + if (' ' in amount) "\"$amount\"" else amount).trim()
 
     companion object {
         private val PERSON = Regex("(^|\\s)(da|from|von|mittente|sender|absender|a|to|an|destinatario|recipient|empfänger|cc)(\\s*:\\s*)\"?([^\\s\":]*)$", RegexOption.IGNORE_CASE)
+        /** A filter with nothing after it yet: "da:". Left there it would swallow the new one. */
+        private val HALFWAY = Regex("(^|\\s)(casella|account|mailbox|postfach|konto|da|from|von|mittente|sender|absender|a|to|an|destinatario|recipient|empfänger|oggetto|subject|betreff|dopo|after|since|nach|seit|prima|before|vor)\\s*:\\s*$", RegexOption.IGNORE_CASE)
+        private val CHOICE = Regex("(^|\\s)(casella|account|mailbox|postfach|konto)(\\s*:\\s*)\"?([^\\s\":]*)$", RegexOption.IGNORE_CASE)
+        /** What is written after "casella:" while choosing one, or null. */
+        fun choosing(q: String): String? = CHOICE.find(q)?.groupValues?.get(4)
+        /** The mailbox was chosen. The space after it ends the choice: one goes on with the rest of the search. */
+        fun withMailbox(q: String, address: String) = CHOICE.find(q)?.let { q.substring(0, it.range.first) + it.groupValues[1] + it.groupValues[2] + ":" + address + " " } ?: q
+        fun contains(t: String, piece: String) = flat(piece) in flat(t)
         /** What is being typed, for the suggestions, and whether it's the person after "da:". */
         fun typing(q: String): Pair<String, Boolean> = PERSON.find(q)?.let { it.groupValues[4] to true } ?: (q.trim() to false)
         /** A contact was chosen: it completes the filter being typed, or becomes the search. */

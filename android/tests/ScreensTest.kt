@@ -354,6 +354,22 @@ class ScreensTest {
         enter(); val x = list().get(); touch(x, "Cartelle"); written(x, "Pixel di lettura"); waitFor("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && still(x) }; foto(x, "99-pixel")
     }
     /** Text size and theme changed in the settings reach a screen that was already open. */
+    @Test fun zg_search_in_one_mailbox() {
+        enter(); val x = list().get(); val own = Mail.mailboxes
+        fun field() = fields(x).first(); fun rest(ms: Long = 400) = thread.idleFor(java.time.Duration.ofMillis(ms))
+        try {
+            // With only one there is nothing to choose.
+            touch(x, "Cerca"); rest(); assertFalse(c(x, "Casella"))
+            Mail.mailboxes = own + Mailbox(JSONObject(own[0].store.toString()).put("id", "altra").put("name", "Lavoro").put("email", "lavoro@example.com").put("color", "#e11d48"))
+            field().setText("cena"); rest(); touch(x, "Casella"); rest(); assertEquals("cena casella:", field().text.toString())
+            assertTrue(c(x, "Lavoro") && c(x, own[0].email)); foto(x, "95-cerca-casella")
+            field().setText("cena casella:lav"); rest(); assertFalse(c(x, own[0].email))
+            field().setText("cena casella:"); rest(); touch(x, own[0].email); rest()
+            assertEquals("cena casella:${own[0].email} ", field().text.toString()); assertTrue(c(x, "Casella: ${own[0].label}")); foto(x, "96-casella-scelta")
+            field().onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH); rest()
+            waitFor("trovati") { Mail.place.search == "cena casella:${own[0].email}" && Mail.messages.isNotEmpty() && Mail.messages.all { "cena" in it.subjectLine.lowercase() } }
+        } finally { Mail.mailboxes = own }
+    }
     @Test fun zd_look_resumed() {
         enter(); val e = list(); val before = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
         written(i, "Massimo"); assertEquals(1.3f, Store.sizeOf(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(before * 1.3f, y.resources.configuration.fontScale, .01f)

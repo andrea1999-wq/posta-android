@@ -43,7 +43,7 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}", POSTA_ROBOLECTRIC_RETE: "1" }
         run: |
           T=../posta-strumenti; mkdir -p $T/android/robolectric foto
-          gh release download strumenti -p posta-1.16 -O $T/posta; chmod +x $T/posta
+          gh release download strumenti -p posta-1.18 -O $T/posta; chmod +x $T/posta
           curl -fsS --retry 6 --retry-all-errors --retry-delay 10 -o $T/greenmail.jar https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar
           echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $T/greenmail.jar" | sha256sum -c
           mvn -q -f android/tests/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp

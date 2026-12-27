@@ -35,7 +35,7 @@ Nella mail aperta il tasto indietro è flottante: sta fermo sopra il testo, l'og
 Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
-- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.16` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.18` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
 - Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`.
 
 ## Release
