@@ -311,13 +311,16 @@ class ScreensTest {
         val r = Row(that(), listOf(that()), listOf(that())); if (!r.star) Actions.star(x, r, true); waitFor("contrassegnata") { Actions.inRunning == 0 && that().star }
         touch(x, "Cartelle"); written(x, "Contrassegnate"); waitFor("contrassegnate") { Mail.place.folder == Where.STARS && Mail.messages.any { it.subjectLine == "Fattura di dicembre" } && still(x) }; assertTrue(Mail.messages.all { it.star }); foto(x, "95-contrassegnate")
         touch(x, "Contrassegna da sola le mail con certe parole"); val i = Robolectric.buildActivity(SettingsScreen::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); waitFor("regole") { c(i, "Salva la regola") }
-        fields(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); touch(i, "Salva la regola"); waitFor("regola") { Api.listing(c, "/api/star-rules").size == 1 && c(i, "preventivo") }; foto(i, "96-regole")
+        fields(i).first { it.hint?.toString() == "Parola o frase" }.setText("preventivo"); touch(i, "Salva la regola"); waitFor("regola") { Api.listing(c, "/api/star-rules").size == 1 && c(i, "Togli questa regola") }; foto(i, "96-regole")
         touch(i, "Togli questa regola"); thread.idle(); waitFor("tolta") { Api.listing(c, "/api/star-rules").isEmpty() }
         Actions.star(x, Row(r.head.copy(star = true), r.thread, r.members), false); waitFor("tolto") { Actions.inRunning == 0 }
     }
     /** Reading everything asks twice, and only the second yes does it. */
     @Test fun zb_everything_read() {
-        enter(); val x = list().get(); touch(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); written(x, "Segna letti"); waitFor("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
+        enter(); val x = list().get()
+        // The button is there only with something to read, and the tests before this one may have read everything.
+        Mail.messages.first().let { m -> Actions.read(x, Row(m, listOf(m), listOf(m)), false) }; waitFor("da leggere") { Actions.inRunning == 0 && Mail.messages.any { !it.read } }; x.repaint()
+        touch(x, "Segna tutto come letto"); assertTrue(c(x, "Segnare tutto come letto?")); written(x, "Segna letti"); waitFor("seconda domanda") { c(x, "Confermi di nuovo?") }; foto(x, "97-conferma")
         written(x, "Annulla"); thread.idle(); assertFalse(c(x, "Confermi di nuovo?")); assertTrue(Mail.messages.any { !it.read })
         // Il titolo apre i modi di vedere l'elenco.
         touch(x, "Posta in arrivo"); waitFor("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }; foto(x, "98-viste")
@@ -335,7 +338,7 @@ class ScreensTest {
     @Test fun zd_look_resumed() {
         enter(); val e = list(); val before = e.get().resources.configuration.fontScale; val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
         written(i, "Massimo"); assertEquals(1.3f, Store.sizeOf(c)); val y = Robolectric.buildActivity(MainActivity::class.java).setup().get(); assertEquals(before * 1.3f, y.resources.configuration.fontScale, .01f)
-        e.pause().resume(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > before); Store.of(c).edit().remove("dimensione").commit()
+        e.pause().resume(); thread.idle(); assertTrue("l'elenco già aperto si rifà", e.get().isChangingConfigurations || e.get().resources.configuration.fontScale > before); Store.of(c).edit().remove("dimensione").commit()
     }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun zc_two_fingers() {
