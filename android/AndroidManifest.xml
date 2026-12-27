@@ -17,7 +17,7 @@
   <queries>
     <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
   </queries>
-  <application android:label="Posta" android:icon="@mipmap/icona" android:theme="@style/Tema" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/estrazione" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+  <application android:label="Posta" android:icon="@mipmap/icon" android:theme="@style/Theme" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
     <!-- Niente statistiche né controlli dei collegamenti verso Google. -->
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
@@ -27,18 +27,18 @@
       <intent-filter><action android:name="android.intent.action.VIEW" /><action android:name="android.intent.action.SENDTO" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="mailto" /></intent-filter>
       <!-- Il ritorno dal browser dopo l'accesso con la passkey: vale solo con il segreto rimasto nell'app. -->
       <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="it.posta.app" /></intent-filter>
-      <meta-data android:name="android.app.shortcuts" android:resource="@xml/scorciatoie" />
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
     </activity>
-    <activity android:name=".Lettura" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
-    <activity android:name=".Scrivi" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale" />
+    <activity android:name=".Reading" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+    <activity android:name=".Compose" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale" />
     <!-- Aperta anche dalla scorciatoia dell'icona, che passa dal sistema: non serve esporla ad altre app. -->
-    <activity android:name=".Impostazioni" android:exported="false" android:label="@string/impostazioni_di_posta" android:windowSoftInputMode="adjustResize" />
-    <service android:name=".Avvisi" android:exported="false" android:foregroundServiceType="specialUse">
+    <activity android:name=".SettingsScreen" android:exported="false" android:label="@string/posta_settings" android:windowSoftInputMode="adjustResize" />
+    <service android:name=".Notices" android:exported="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Resta collegata al server di posta dell'utente per avvisarlo dei messaggi nuovi" />
     </service>
-    <receiver android:name=".Aggiorna" android:exported="false" />
-    <receiver android:name=".AzioneAvviso" android:exported="false" />
-    <receiver android:name=".Riavvio" android:exported="false">
+    <receiver android:name=".Update" android:exported="false" />
+    <receiver android:name=".NoticeAction" android:exported="false" />
+    <receiver android:name=".Restart" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
     </receiver>
   </application>

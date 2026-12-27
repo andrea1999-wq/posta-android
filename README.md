@@ -65,8 +65,8 @@ Hold the button to take updates from another GitHub repo; for a private one, add
 On Linux, with Node 22.13 or newer, `python3`, a JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`):
 
 ```sh
-scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
-android/prove/prova.sh         # tests that don't need a phone
+scripts/tools.sh           # finds or installs platform 36, build-tools 36 and Kotlin
+android/tests/test.sh         # tests that don't need a phone
 node scripts/android.mjs       # uscita/Posta-….apk
 ```
 
@@ -77,7 +77,7 @@ On GitHub, [`app.yml`](.github/workflows/app.yml) does the same on every push to
 | Name | Type | What it is |
 |---|---|---|
 | `ANDROID_P12`, `ANDROID_PASSWORD` | secrets | the app's signing keystore, in base64, and its password |
-| `CHIAVE_AGGIORNAMENTI` | secret | the private update key, PEM (how to create it: top of [`scripts/avviso.mjs`](scripts/avviso.mjs)) |
+| `CHIAVE_AGGIORNAMENTI` | secret | the private update key, PEM (how to create it: top of [`scripts/notice.mjs`](scripts/notice.mjs)) |
 | `CHIAVE_PUBBLICA` | variable | the public update key; without it the app never looks for updates |
 
 To publish, put both files of the `apk` artifact, the APK and `ultima.txt`, in a release tagged `v<version>`.
@@ -147,8 +147,8 @@ Tenendo premuto il pulsante si prendono gli aggiornamenti da un'altra repo di Gi
 Su Linux, con Node 22.13 o più nuovo, `python3`, un JDK 21 (`JAVA_HOME`) e l'SDK di Android (`ANDROID_HOME`):
 
 ```sh
-scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
-android/prove/prova.sh         # prove che non vogliono un telefono
+scripts/tools.sh           # trova o installa platform 36, build-tools 36 e Kotlin
+android/tests/test.sh         # prove che non vogliono un telefono
 node scripts/android.mjs       # uscita/Posta-….apk
 ```
 
@@ -159,7 +159,7 @@ Su GitHub lo fa [`app.yml`](.github/workflows/app.yml) a ogni push su `main`. A 
 | Nome | Tipo | Che cos'è |
 |---|---|---|
 | `ANDROID_P12`, `ANDROID_PASSWORD` | segreti | l'archivio con la firma dell'app, in base64, e la sua password |
-| `CHIAVE_AGGIORNAMENTI` | segreto | la chiave privata degli aggiornamenti, PEM (come si crea: in cima a [`scripts/avviso.mjs`](scripts/avviso.mjs)) |
+| `CHIAVE_AGGIORNAMENTI` | segreto | la chiave privata degli aggiornamenti, PEM (come si crea: in cima a [`scripts/notice.mjs`](scripts/notice.mjs)) |
 | `CHIAVE_PUBBLICA` | variabile | quella pubblica; senza, l'app non cerca aggiornamenti |
 
 Per pubblicare si mettono i due file dell'artefatto `apk`, l'APK e `ultima.txt`, in una release con etichetta `v<versione>`.

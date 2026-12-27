@@ -32,7 +32,7 @@ Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto Git
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
 - A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta` della release `strumenti`: si aggiorna con l'artefatto `program` di `vinciraia99/posta-webui` quando cambiano le API.
-- Ogni cosa nuova esce con le sue prove: logica in `android/prove/Prove.kt`, schermate in `android/prove/SchermateTest.kt`.
+- Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`.
 
 ## Release
 
