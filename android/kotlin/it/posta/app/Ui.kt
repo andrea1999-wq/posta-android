@@ -184,7 +184,7 @@ internal class Ui(val c: Context) {
             h.removeOnLayoutChangeListener(this); h.scrollTo(from, 0); line.getChildAt(rightNow)?.let { y -> h.post { h.smoothScrollTo(maxOf(0, y.left - (h.width - y.width) / 2), 0) } }
         } })
     }
-    private fun sectionIcon(glyph: Int, hue: Int, big: Int) = FrameLayout(c).apply { background = rounded(hue, big / 3); addView(figure(glyph, Color.WHITE), FrameLayout.LayoutParams(dp(big * .57f), dp(big * .57f), Gravity.CENTER)); layoutParams = spot(dp(big), dp(big)) }
+    fun sectionIcon(glyph: Int, hue: Int, big: Int) = FrameLayout(c).apply { background = rounded(hue, big / 3); addView(figure(glyph, Color.WHITE), FrameLayout.LayoutParams(dp(big * .57f), dp(big * .57f), Gravity.CENTER)); layoutParams = spot(dp(big), dp(big)) }
     /** Which section one is in, and what is there. */
     fun sectionHead(label: String, about: String, glyph: Int, hue: Int) = row(sectionIcon(glyph, hue, 42), stack(0, caption(label, 18, true), caption(about, 13.5, hue = col.text2)).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = dp(13) } }).apply {
         background = rounded(Sections.mix(hue, col.surface, if (col.dark) .3f else .15f), 24); setPadding(dp(16), dp(13), dp(16), dp(13)); layoutParams = spot(below = dp(12))

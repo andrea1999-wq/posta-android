@@ -13,7 +13,7 @@ internal object Sections {
         Section("sicurezza", "Sicurezza", "Password, blocco dell'app e server", 0xFF4F46E5.toInt()),
         Section("assistenti", "Assistenti", "Chi può usare la tua posta al posto tuo", 0xFFBE185D.toInt()),
         Section("utenti", "Utenti", "Chi usa questo server, chi lo gestisce e quanto può usare", 0xFFA21CAF.toInt()),
-        Section("accessi", "Accessi", "Google e Microsoft, per tutto il server", 0xFFA16207.toInt()))
+        Section("accessi", "Accessi e aggiornamenti", "Versione dell'app, Google e Microsoft", 0xFFA16207.toInt()))
     fun at(id: String) = ALL.indexOfFirst { it.id == id }
     /** Which way the page moves: 1 comes in from the right, -1 from the left. */
     fun way(from: Int, to: Int) = if (to > from) 1 else -1

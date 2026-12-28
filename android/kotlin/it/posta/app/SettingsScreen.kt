@@ -32,7 +32,7 @@ class SettingsScreen : Screen() {
         val firstOne = Store.base(this) == null
         bodyOf = v.stack(0); tabs = FrameLayout(this)
         scrolls = ScrollView(this).apply { sideBar(v); clipToPadding = false; addView(bodyOf) }
-        pages = FrameLayout(this).apply { addView(scrolls, FrameLayout.LayoutParams(FULL, FULL)) }
+        pages = SidePages(this, scrolls, { way -> beside(way)?.let(::hintOf) }) { way, far -> beside(way)?.let { go(it.id, far) } }
         below = { g -> scrolls.setPadding(v.dp(16), v.dp(4), v.dp(16), g + v.dp(16)) }
         val head = v.row(v.caption(if (firstOne) tr("Collega il tuo server") else tr("Impostazioni"), 21, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }).apply { setPadding(v.dp(22), v.dp(12), v.dp(16), v.dp(10)); minimumHeight = v.dp(64) }
         if (!firstOne) head.addView(v.glyph(R.drawable.i_close, tr("Chiudi"), bottomOf = v.col.veil) { back() })
@@ -60,18 +60,24 @@ class SettingsScreen : Screen() {
     override fun onResume() { super.onResume(); if (which == "notifiche") redraw() }
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
+    /** The sections there are for whoever signed in. */
+    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
+    /** The section after (1) or before (-1) this one: none at the ends, or while it isn't known yet which there are. */
+    private fun beside(way: Int) = if (Mail.io == null || tabs.visibility != View.VISIBLE) null else here.let { l -> l.getOrNull(l.indexOfFirst { it.id == which } + way) }
+    /** What is seen behind the page while the finger pushes it away: where it leads. */
+    private fun hintOf(x: Section): View = v.stack(14, v.sectionIcon(ICONS.getValue(x.id), x.hue, 46), v.caption(tr(x.label), 13.5, true, Sections.mix(x.hue, v.col.caption, .62f)).apply { gravity = Gravity.CENTER; maxWidth = v.dp(112); layoutParams = spot(CORRECT, above = v.dp(8)) }).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private fun tabCards() {
         val tick = "$withPassword $manager ${Mail.io?.has("role")} ${lacking.size}"
         if (tabs.childCount > 0 && tabs.tag == tick) return
         val from = tabs.getChildAt(0)?.scrollX ?: 0; tabs.tag = tick; tabs.removeAllViews()
-        val here = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "accessi" || manager }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
+        val here = this.here
         if (here.none { it.id == which }) tab = 0
         tabs.addView(v.sectionStrip(here.map { x -> SectionTab(tr(x.label), ICONS.getValue(x.id), x.hue, x.id == "accessi" && lacking.isNotEmpty()) }, here.indexOfFirst { it.id == which }, tr("Da configurare"), from) { go(here[it].id) })
     }
     private val section get() = Sections.ALL.getOrElse(tab) { Sections.ALL[0] }
     private val which get() = section.id
-    /** To another section: the page being left slides away while the new one comes in from the side of the one chosen. */
-    private fun go(q: String) {
+    /** To another section: the page being left slides away while the new one comes in from the side of the one chosen. `far`: how much a finger has already moved it. */
+    private fun go(q: String, far: Float = 0f) {
         val to = Sections.at(q); if (to == tab) return
         val way = Sections.way(tab, to); val wide = scrolls.width.toFloat()
         val leaving = if (wide > 0 && scrolls.height > 0 && ValueAnimator.areAnimatorsEnabled()) ImageView(this).apply {
@@ -80,10 +86,10 @@ class SettingsScreen : Screen() {
         } else null
         tab = to; tabs.tag = null; scrolls.scrollTo(0, 0); redraw()
         for (i in pages.childCount - 1 downTo 1) pages.removeViewAt(i)
-        if (leaving == null) return
+        if (leaving == null) { scrolls.translationX = 0f; return }
         pages.addView(leaving, FrameLayout.LayoutParams(FULL, FULL))
         fun slide(x: View) = x.animate().setDuration(280).setInterpolator(Motion.CURVE)
-        scrolls.translationX = way * wide; slide(scrolls).translationX(0f)
+        leaving.translationX = far; scrolls.translationX = far + way * wide; slide(scrolls).translationX(0f)
         slide(leaving).translationX(-way * wide).withEndAction { pages.removeView(leaving) }
     }
     /** A small picture of the menu with the shared entries above or below the mailboxes: touching it chooses it. */
@@ -105,12 +111,12 @@ class SettingsScreen : Screen() {
         if (Store.base(this) == null || Store.signIn(this) == null) { tabs.visibility = View.GONE; server(); info(); return }
         tabs.visibility = View.VISIBLE
         // Which tabs there are is known only once the server has said who we are.
-        if (Mail.io == null) { bodyOf.addView(v.spin()); if (which !in listOf("assistenti", "utenti", "accessi")) tabCards(); return }
+        if (Mail.io == null) { bodyOf.addView(v.spin()); if (which !in listOf("assistenti", "utenti")) tabCards(); return }
         tabCards()
         v.labels = Sections.mix(section.hue, v.col.caption, .62f)
-        bodyOf.addView(v.sectionHead(tr(section.label), tr(section.about), ICONS.getValue(which), section.hue))
+        bodyOf.addView(v.sectionHead(tr(section.label), if (which == "accessi" && !manager) tr("La versione che hai e come aggiornarla") else tr(section.about), ICONS.getValue(which), section.hue))
         if (lacking.isNotEmpty() && which != "accessi") bodyOf.addView(v.note(R.drawable.i_warning, if (lacking.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", FromTheSite.NAMES[lacking[0]]), v.button(tr("Configura"), false, tall = 38) { go("accessi") }, hue = v.col.notificationOf, bottomOf = v.col.veiled(v.col.notificationOf, .14f)))
-        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> ServerSignIns(this, bodyOf) }
+        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> { info(); if (manager) ServerSignIns(this, bodyOf) } }
     }
     private fun boxOf(vararg x: View) = v.tab(*x).also(bodyOf::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -138,7 +144,6 @@ class SettingsScreen : Screen() {
         boxOf(v.labelOf(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Store.SIZES.indexOf(Store.sizeOf(this)))) { Store.of(this).edit().putFloat("dimensione", Store.SIZES[it]).commit(); recreate() }, v.explain(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
         scaleOf()
         boxOf(*amid(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), redo))
-        info()
     }
     private fun listLook() {
         rows()

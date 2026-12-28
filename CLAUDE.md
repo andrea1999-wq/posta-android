@@ -66,7 +66,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 
 ## Impostazioni
 
-Nove sezioni (`Sections.kt`), con ordine, nomi e colori identici a sito e PC: si cambiano nelle tre repo insieme, e `Tests.kt` le confronta con il sito se c'è `POSTA_SITO`. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. L'extra `"scheda"` è il posto nell'elenco: usare `FILTERS` e `SIGN_INS`. Cambiando sezione la pagina scorre di lato (`go` in `SettingsScreen.kt`), ferma se le animazioni di Android sono spente.
+Dieci sezioni (`Sections.kt`), con ordine, nomi e colori identici a sito e PC: si cambiano nelle tre repo insieme, e `Tests.kt` le confronta con il sito se c'è `POSTA_SITO`. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. L'extra `"scheda"` è il posto nell'elenco: usare `FILTERS` e `SIGN_INS`. "Accessi e aggiornamenti" la vedono tutti (dalla 1.26): in cima versione e "Cerca aggiornamenti", sotto Google e Microsoft solo per chi gestisce. Le pagine si cambiano anche trascinando di lato (`SidePages.kt`, solo su Android per scelta dell'utente; regole in `Turning`): dietro la pagina si vede quale arriva, agli estremi resiste, e barre e campi di testo in uso tengono il loro gesto. Cambiando sezione la pagina scorre di lato (`go` in `SettingsScreen.kt`), ferma se le animazioni di Android sono spente.
 
 ## Regole
 

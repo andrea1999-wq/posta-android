@@ -80,6 +80,9 @@ private fun sections(site: String?) {
     ok(l.map { it.id }.toSet().size == l.size && l.map { it.hue }.toSet().size == l.size, "sezioni diverse fra loro")
     ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 4 && Sections.at("utenti") == 8 && Sections.at("accessi") == 9, "verso e posto delle sezioni")
     ok(Sections.mix(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), .5f) == 0xFF808080.toInt() && Sections.mix(0xFF123456.toInt(), 0, 1f) == 0xFF123456.toInt(), "colori mescolati")
+    ok(Turning.way(-5f) == 1 && Turning.way(5f) == -1 && Turning.way(0f) == 0, "spingere a sinistra porta avanti")
+    ok(Turning.sideways(-3f, 2f, 8f) == null && Turning.sideways(-30f, 4f, 8f) == true && Turning.sideways(10f, 9f, 8f) == null && Turning.sideways(5f, 20f, 8f) == false && Turning.sideways(-20f, 20f, 8f) == false, "di lato solo se è proprio di lato")
+    ok(Turning.done(-.4f, 0f) == 1 && Turning.done(.4f, 0f) == -1 && Turning.done(-.2f, 0f) == 0 && Turning.done(-.1f, -900f) == 1 && Turning.done(-.6f, 900f) == 0 && Turning.done(0f, 0f) == 0, "si cambia se spinta abbastanza o in fretta")
     if (site == null) return
     val there = Regex("id: '(\\w+)', nome: tr`([^`]+)`, che: tr`[^`]+`, colore: '#(\\w{6})'").findAll(site).map { it.groupValues.drop(1) }.toList()
     ok(there == l.map { listOf(it.id, it.label, "%06x".format(it.hue and 0xFFFFFF)) }, "sezioni come nel sito: $there")

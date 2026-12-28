@@ -406,6 +406,32 @@ class ScreensTest {
         enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS)).setup().get(); waitFor("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
         touch(i, "Configura"); waitFor("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")
     }
+    /** A finger turns the sections, and stops at the ends; whoever doesn't run the server finds only the updates in the last one. */
+    @Test fun zg_turning_sections() {
+        enter(); list(); val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
+        assertFalse(c(i, "Cerca aggiornamenti"))
+        val p = views(i.window.decorView).first { it is SidePages } as SidePages; val wide = p.width.toFloat(); assertTrue(wide > 0)
+        fun open(t: String) = views(i.window.decorView).any { it.contentDescription == t && it.isSelected }
+        var clock = android.os.SystemClock.uptimeMillis()
+        /** From x to x, on the head of the page, where nothing else is moved sideways. */
+        fun drag(from: Float, to: Float, down: Float = 0f, lift: Boolean = true) {
+            val start = clock
+            fun touchIt(what: Int, x: Float, y: Float) { val e = android.view.MotionEvent.obtain(start, clock, what, x, y, 0); p.dispatchTouchEvent(e); e.recycle(); clock += 40 }
+            touchIt(android.view.MotionEvent.ACTION_DOWN, from, 30f); for (n in 1..10) touchIt(android.view.MotionEvent.ACTION_MOVE, from + (to - from) * n / 10, 30f + down * n / 10)
+            if (lift) { clock += 400; touchIt(android.view.MotionEvent.ACTION_MOVE, to, 30f + down); touchIt(android.view.MotionEvent.ACTION_UP, to, 30f + down); thread.idleFor(java.time.Duration.ofMillis(600)) }
+        }
+        drag(wide * .2f, wide * .9f); assertTrue("prima di Aspetto non c'è niente", open("Aspetto"))
+        drag(wide * .9f, wide * .85f); assertTrue("una spinta piccola torna indietro", open("Aspetto"))
+        drag(wide * .5f, wide * .3f, 200f); assertTrue("in giù non cambia sezione", open("Aspetto"))
+        drag(wide * .9f, wide * .4f, lift = false); foto(i, "104-scorri"); assertTrue("si vede dove porta", views(p).any { it is TextView && it.text.toString() == "Elenco" })
+        val e = android.view.MotionEvent.obtain(clock, clock, android.view.MotionEvent.ACTION_CANCEL, 0f, 0f, 0); p.dispatchTouchEvent(e); e.recycle(); thread.idleFor(java.time.Duration.ofMillis(600)); assertTrue("annullato", open("Aspetto"))
+        drag(wide * .9f, wide * .1f); assertTrue("avanti", open("Elenco") && c(i, "Foto dei mittenti")); drag(wide * .1f, wide * .9f); assertTrue("indietro", open("Aspetto"))
+        section(i, "Accessi e aggiornamenti"); assertTrue(c(i, "Cerca aggiornamenti")); waitFor("accessi") { c(i, "Google (Gmail e calendari)") }; foto(i, "105-aggiornamenti")
+        drag(wide * .9f, wide * .1f); assertTrue("dopo l'ultima non c'è niente", open("Accessi e aggiornamenti"))
+        Mail.io!!.put("manager", false); val y = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS)).setup().get(); thread.idle()
+        assertTrue(c(y, "Cerca aggiornamenti") && c(y, "La versione che hai e come aggiornarla")); assertFalse(c(y, "Google (Gmail e calendari)") || c(y, "Utenti")); foto(y, "106-solo-aggiornamenti")
+        Mail.forgetIt(c)
+    }
     /** The people on the server: who is there, an invitation, the limits. */
     @Test fun zf_users() {
         enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.USERS)).setup().get(); waitFor("utenti") { c(i, "Invita qualcuno") && c(i, "Proprietario") && c(i, "1 persona") }
