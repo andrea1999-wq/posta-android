@@ -71,7 +71,6 @@ internal class WritingTest : OnScreen() {
         e.setText("foto "); e.setSelection(5); val p = e.photo(picture()); assertTrue(p.good); assertEquals(4, p.wideNow); e.insert(p); has(e, "foto <img src=\"data:image/png"); e.replace(p, Photo(Ui(e.context), p.src, 250, "", e.room)); has(e, "width=\"250\"")
         assertFalse(e.photo("data:image/png;base64,AAAA").good)
     }
-    private fun EditorUi(e.context) = Ui(context)
     @Test fun f_bar() {
         val s = compose(); val e = textOf(s); e.requestFocus(); e.setSelection(0, 4); foto(s, "70-barra")
         touch(s, "Carattere"); foto(s, "71-carattere"); written(s, "Georgia"); thread.idle(); has(e, "Georgia, serif"); assertTrue(c(s, "Georgia"))
