@@ -21,60 +21,12 @@ import org.robolectric.*
 import org.robolectric.annotation.*
 import org.robolectric.shadows.*
 
-/** Le schermate vere, collegate al server di prova (android/prove/server.mjs). POSTA_FOTO: dove lasciare le immagini. */
+/** The real screens. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "it-w400dp-h860dp-420dpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class ScreensTest {
-    private val base = System.getenv("POSTA_SERVER")!!
-    private val c: Context get() = RuntimeEnvironment.getApplication()
-    private val thread get() = Shadows.shadowOf(Looper.getMainLooper())
-
-    private fun waitFor(whatIs: String, s: Int = 20, f: () -> Boolean) {
-        val ending = System.currentTimeMillis() + s * 1000
-        while (System.currentTimeMillis() < ending) { thread.idle(); if (f()) return; Thread.sleep(30) }
-        fail("non succede: $whatIs. A schermo: " + openedOnes.filter { !it.isDestroyed }.joinToString(" / ") { a -> a.javaClass.simpleName + ": " + views(a.window.decorView).filter { it is TextView && it.isSeen() }.joinToString("|") { (it as TextView).text } })
-    }
-    private fun views(v: View): Sequence<View> = sequenceOf(v) + if (v is ViewGroup) (0 until v.childCount).asSequence().flatMap { views(v.getChildAt(it)) } else emptySequence()
-    private fun View.isSeen(): Boolean { var x: View? = this; while (x != null) { if (x.visibility != View.VISIBLE) return false; x = x.parent as? View }; return true }
-    private fun lookFor(a: Activity, t: String) = views(a.window.decorView).filter { it.isSeen() && (it is TextView && t in it.text.toString() || it.contentDescription?.toString() == t) }.toList()
-    private fun c(a: Activity, t: String) = lookFor(a, t).isNotEmpty()
-    private fun touch(a: Activity, t: String) { lookFor(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); thread.idle() }
-    /** Another section of the settings, once it has finished sliding in. */
-    private fun section(a: Activity, t: String) { touch(a, t); thread.idleFor(java.time.Duration.ofMillis(600)); assertTrue("$t non è la sezione aperta", views(a.window.decorView).any { x -> x.isSelected && x.contentDescription.let { it == t || it?.startsWith("$t. ") == true } }) }
-    /** Il riquadro non è rifilato da ciò che lo contiene. */
-    private fun whole(a: Activity, label: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = views(a.window.decorView).first { it.contentDescription == label }; assertTrue("$label rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
-    private fun foto(a: Activity, label: String) {
-        val d = System.getenv("POSTA_FOTO") ?: return
-        val v = a.window.decorView; val w = a.resources.displayMetrics.widthPixels; val h = a.resources.displayMetrics.heightPixels
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h); thread.idle()
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(d, "$label.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
-    }
-    /** Fra più scritte uguali quella del foglio che sta sopra. */
-    private fun written(a: Activity, t: String) { views(a.window.decorView).filter { it.isSeen() && it is TextView && it.text.toString() == t }.last().let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.hasOnClickListeners() } }.performClick(); thread.idle() }
-    private fun fields(a: Activity) = views(a.window.decorView).filter { it is EditText && it.isSeen() }.map { it as EditText }.toList()
-    private fun still(a: Activity) = views(a.window.decorView).none { it is ProgressBar && it.isSeen() }
-    private fun inRunning(n: Int) = Actions::class.java.getDeclaredField("inRunning").run { isAccessible = true; set(null, n) }
-    private fun linkUp() { val e = Net.tryOut(base, null); Store.of(c).edit().putString("indirizzo", base).putString("chiave", e.keyName).putBoolean("avvisi", false).commit() }
-    private fun enter() { linkUp(); Store.signIn(c, ""); Api.text(c, "POST", "/auth/password/login", JSONObject().put("username", "anna").put("password", "una-password-lunga").put("code", "")); assertNotNull(Store.signIn(c)) }
-    private fun preference(k: String, v: Any) { val p = Api.obj(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.text(c, "PUT", "/api/preferences", p) }
-    private val openedOnes = mutableListOf<Activity>()
-    @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
-        override fun onActivityCreated(a: Activity, b: android.os.Bundle?) { openedOnes += a }
-        override fun onActivityStarted(a: Activity) {}; override fun onActivityResumed(a: Activity) {}; override fun onActivityPaused(a: Activity) {}; override fun onActivityStopped(a: Activity) {}; override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}; override fun onActivityDestroyed(a: Activity) {} })
-        // What the test before left halfway would otherwise be counted in this one, and take it below zero.
-        val limit = System.currentTimeMillis() + 3000; while (Actions.inRunning > 0 && System.currentTimeMillis() < limit) { thread.idle(); Thread.sleep(30) }
-        inRunning(0); Mail.forgetIt(c); Screen.toTell = null; Screen.toCompose = false }
-    private fun list(): org.robolectric.android.controller.ActivityController<MainActivity> { val x = Robolectric.buildActivity(MainActivity::class.java).setup(); waitFor("elenco") { c(x.get(), "Fattura di dicembre") && Mail.io != null && Mail.mailboxes.isNotEmpty() }; return x }
-    private fun mailRow(x: MainActivity, subjectLine: String): Int { val l = views(x.window.decorView).first { it is ListView } as ListView; return (0 until l.adapter.count).first { (l.getItemAtPosition(it) as? Row)?.head?.subjectLine?.contains(subjectLine) == true } }
-    private fun openUp(x: MainActivity, subjectLine: String): Reading {
-        val l = views(x.window.decorView).first { it is ListView } as ListView; val n = mailRow(x, subjectLine)
-        l.performItemClick(null, n, n.toLong()); val i = Shadows.shadowOf(x).nextStartedActivity
-        val y = Robolectric.buildActivity(Reading::class.java, i).setup().get()
-        waitFor("messaggio") { views(y.window.decorView).none { it is ProgressBar } && Actions.inRunning == 0 }; return y
-    }
-
+internal class ScreensTest : OnScreen() {
     @Test fun a_link_up_ed_enter() {
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get()
         (views(i.window.decorView).first { it is EditText && it.isSeen() } as EditText).setText(base)
@@ -306,12 +258,6 @@ class ScreensTest {
         val k = codeOf(); Store.signIn(c, ""); val x = comeBack(k); waitFor("entrata") { c(x, "Fattura di dicembre") }; assertNotEquals(own, Store.signIn(c))
         // Un codice arrivato senza averlo chiesto da qui non fa niente.
         val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.obj(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(c); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
-    }
-    @Test fun u_formatting() {
-        enter(); val x = list().get(); val e = Editore(x.v)
-        for (h in listOf("<p>Ciao <b>Luca</b> e <i>Anna</i></p>", "<ul><li>uno</li><li>due</li></ul>", "<ol><li>uno</li><li>due</li></ol>", "<p>vedi <a href=\"https://example.com/x?a=1&amp;b=2\">qui</a></p>")) { e.openUp(h); val one = e.html(); for (t in Regex("<(b|i|ul|ol|li|a)[ >]").findAll(h)) assertTrue("$h -> $one", t.value.dropLast(1) in one); e.openUp(one); assertEquals(one, e.html()) }
-        e.setText("a <script> & b"); assertTrue(e.html(), "&lt;script&gt; &amp; b" in e.html())
-        e.setText("prova"); e.setSelection(0, 5); e.change(Editore.Tick.BOLDFACE); assertTrue(e.html(), "<b>prova</b>" in e.html()); e.change(Editore.Tick.BOLDFACE); assertFalse("<b>" in e.html())
     }
     @Test fun v_mailboxes() {
         enter(); val x = list().get(); touch(x, "Cartelle"); Mailboxes(x) {}; thread.idle(); waitFor("caselle") { c(x, "Casa") }; foto(x, "60-caselle")

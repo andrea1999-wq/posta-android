@@ -45,7 +45,7 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 | `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
 | `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |
 | `reading/` | `Reading.kt`, `Page.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt` |
-| `writing/` | `Compose.kt`, `Styles.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
+| `writing/` | `Compose.kt`, `Styles.kt`, `Bar.kt`, `Looks.kt`, `Objects.kt`, `TableSheet.kt`, `TextHtml.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
 | `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
 | `calendar/` | `Calendar.kt`, `Calendars.kt`, `Events.kt` |
 | `notices/` | `Notices.kt`, `NoticeAction.kt`, `Restart.kt` |
@@ -69,7 +69,7 @@ Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto Git
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
 - A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.20` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
-- Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`.
+- Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`, barra di scrittura e iscrizioni in `WritingTest.kt` (gli attrezzi comuni sono in `OnScreen.kt`).
 
 ## Release
 
@@ -94,6 +94,8 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Allegati (`Attachments.kt`): dove finiscono e quali si aprono da soli sta in `Downloads.kt` (cartella scelta con il permesso del sistema, altrimenti Download; dallo spam niente si apre da solo). La fattura elettronica la legge il server (`/api/attachment/invoice`, campo `invoice` dell'allegato): qui si disegnano solo sezioni e righe.
 - Allegati con un virus (`blocked` nell'esito di `/api/message/check`, dal server 1.17): `safely` in `Attachments.kt` chiede conferma prima di aprirli.
 - Freccia delle caselle nel menu (1.27, chiesta dall'utente): piccola e tenue come sul sito, senza pillola, ma la zona che si tocca resta larga 104 e alta 56 dp. Non rimpicciolirla: la controlla `zz_two_mailboxes`.
+- Barra di scrittura (1.28, `Bar.kt`): caratteri, grandezze, colori, larghezze e HTML prodotto sono quelli di `formatting.ts` del sito (`Looks.kt`), e si cambiano nelle tre repo insieme. Il campo resta un `EditText` con i segni di Android, senza pagine web; linea, immagini e tabelle (`Objects.kt`) occupano un carattere solo e si cambiano toccandole. Una tabella non toccata riparte com'era. `TextHtml.kt` legge e scrive l'HTML a mano: ciò che si aggiunge va messo da tutte e due le parti, con la prova di andata e ritorno in `WritingTest.kt`.
+- Disiscritti (1.28, chiesto dall'utente): in Iscrizioni il riquadro sparisce (`Subscriptions.stays`) e **nessuna mail si cancella né si sposta**; torna solo se scrivono ancora dopo 3 giorni, come sul server. Nella mail resta la sola scritta "ti sei già disiscritto", senza tasti (`unsubscribedAt`, dal server 1.23).
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 

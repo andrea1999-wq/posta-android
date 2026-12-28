@@ -57,7 +57,7 @@ class Compose : Screen() {
         val heading = v.caption(tr("Nuovo messaggio"), 22, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }
         subjectLine.whenChanged { heading.text = it.ifBlank { tr("Nuovo messaggio") } }
         val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
-        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), formato(), caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), Bar(this, caption, ::pickPhoto).view, caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         submit = v.button(tr("Invia"), glyph = R.drawable.i_send, tall = 44) { send(null) }.apply { background = v.tap(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, inner = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         save = v.button(tr("Salva bozza"), false, tall = 44) { saveDraft(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = spot(CORRECT).apply { marginStart = v.dp(7) } }
@@ -73,28 +73,6 @@ class Compose : Screen() {
     /** Le due metà del pulsante per spedire: subito, o più tardi. */
     private fun meta(leftSide: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.full); cornerRadii = if (leftSide) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
     private fun turnOn(yes: Boolean) { for (x in listOf(submit, clock, save)) { x.isEnabled = yes; x.alpha = if (yes) 1f else .55f } }
-    private fun formato(): View {
-        val f = v.row().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }; val marks = ArrayList<Pair<ImageButton, () -> Boolean>>()
-        fun iconButton(i: Int, n: String, lit: (() -> Boolean)?, perform: () -> Unit) { val b = v.glyph(i, n, inner = 17, perform = perform).apply { layoutParams = LinearLayout.LayoutParams(0, v.dp(40), 1f); scaleType = ImageView.ScaleType.CENTER_INSIDE; isFocusable = false }; f.addView(b); if (lit != null) marks += b to lit }
-        fun mailRow() = f.addView(View(this).apply { setBackgroundColor(v.col.border) }, spot(v.dp(1), v.dp(22), side = v.dp(3)))
-        for ((i, n, k) in listOf(Triple(R.drawable.i_bold, tr("Grassetto"), Editore.Tick.BOLDFACE), Triple(R.drawable.i_italic, tr("Corsivo"), Editore.Tick.ITALICS), Triple(R.drawable.i_underline, tr("Sottolineato"), Editore.Tick.UNDERLINED), Triple(R.drawable.i_strike, tr("Barrato"), Editore.Tick.STRUCK))) iconButton(i, n, { caption.lit(k) }) { caption.requestFocus(); caption.change(k) }
-        mailRow()
-        for ((i, n, k) in listOf(Triple(R.drawable.i_dots, tr("Elenco puntato"), Editore.Row.POINTS), Triple(R.drawable.i_numbers, tr("Elenco numerato"), Editore.Row.NUMBERS), Triple(R.drawable.i_quote, tr("Citazione"), Editore.Row.QUOTATION))) iconButton(i, n, { caption.mailRow() == k }) { caption.requestFocus(); caption.change(k) }
-        iconButton(R.drawable.i_link, tr("Link"), null) { link() }
-        mailRow(); iconButton(R.drawable.i_clean, tr("Togli formattazione"), null) { caption.cleanUp() }
-        caption.moved = { for ((b, lit) in marks) { val yes = lit(); if (yes != b.isSelected) { b.isSelected = yes; b.imageTintList = android.content.res.ColorStateList.valueOf(if (yes) v.col.accent else v.col.text2); b.background = v.tap(if (yes) v.rounded(v.col.active, 12) else null, 12) } } }
-        return f
-    }
-    private fun link() {
-        val i = caption.selectionStart; val j = caption.selectionEnd
-        val f = Sheet(this, tr("Link")); val c = v.inputField("https://…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply { isSingleLine = true; contentDescription = tr("Indirizzo del link (https://…)") }
-        f.bodyOf.addView(c)
-        f.push(v.button(tr("Aggiungi")) {
-            val u = c.text.toString().trim()
-            if (!Regex("(https?://|mailto:).+", RegexOption.IGNORE_CASE).matches(u)) notice(tr("I link devono iniziare con https://, http:// o mailto:"))
-            else { f.shut(); caption.requestFocus(); if (i >= 0 && j <= caption.length()) caption.setSelection(i, j); caption.linkUp(u) }
-        }); f.openUp()
-    }
     private fun mailboxName(c: Mailbox) = c.store.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
     private fun chooseMailbox() { if (mailboxes.size > 1) choose(tr("Da"), mailboxes.mapIndexed { i, c -> Entry(mailboxName(c), chosen = i == chosen) { chosen = i; from.text = mailboxName(c); changeSignature(); drawAttachments(); askLimit() } }) }
     private fun bare(kind: Int) = EditText(this).apply { inputType = kind; background = null; textSize = 16f; setTextColor(v.col.caption); setHintTextColor(v.col.muted); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
@@ -224,10 +202,21 @@ class Compose : Screen() {
         val f = d.optJSONArray("files").strings(); if (f.isNotEmpty()) notice(tr("Riallega questi file: {0}", f.joinToString(", ")))
     }
 
+    private fun pickPhoto() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 2)
+    private fun putPhoto(u: Uri) {
+        val at = caption.selectionStart; val bad = { notice(tr("Immagine non leggibile")) }
+        perform({ try { Photo.read(this, u) } catch (e: java.io.IOException) { null } }, { bad() }) { src ->
+            val x = src?.let { caption.photo(it) }; if (x == null || !x.good) { bad(); return@perform }
+            caption.requestFocus(); if (at in 0..caption.length()) caption.setSelection(at); caption.insert(x)
+        }
+    }
+
     // ---- allegati -----------------------------------------------------------------------------------
 
     @Deprecated("") override fun onActivityResult(n: Int, outcome: Int, i: Intent?) {
-        if (n != 1 || outcome != RESULT_OK || i == null) return
+        if (outcome != RESULT_OK || i == null) return
+        if (n == 2) { i.data?.takeIf { it.scheme == "content" && it.authority != packageName }?.let(::putPhoto); return }
+        if (n != 1) return
         val l = i.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(i.data)
         val chosenOnes = ArrayList<Newer>()
         // Solo documenti scelti dall'utente: mai file interni dell'app.

@@ -227,7 +227,8 @@ class Reading : Screen() {
         d.optJSONObject("unsubscribe")?.let { u ->
             val spot = FrameLayout(this).apply { layoutParams = spot() }
             fun putIn(x: View) { spot.removeAllViews(); spot.addView(x, FrameLayout.LayoutParams(FULL, CORRECT).apply { bottomMargin = v.dp(12) }) }
-            putIn(v.note(R.drawable.i_subscriptions, tr("È una newsletter o una lista."), iconButton(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { unsubscribe(q, u) { putIn(v.note(R.drawable.i_done, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } },
+            fun already() = putIn(v.note(R.drawable.i_done, tr("È una newsletter: ti sei già disiscritto.")))
+            if (d.str("unsubscribedAt") != null) already() else putIn(v.note(R.drawable.i_subscriptions, tr("È una newsletter o una lista."), iconButton(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { unsubscribe(q, u) { d.put("unsubscribedAt", java.time.Instant.now().toString()); already(); notice(tr("Richiesta accettata. Può servire qualche giorno perché smettano.")) } },
                 iconButton(tr("Non è una newsletter"), true) { d.people("from").firstOrNull()?.let { p -> perform({ Api.text(this, "POST", "/api/categories", JSONObject().put("address", p.address).put("category", "notification")) }) { news(); readAgain(q, place); notice(tr("Fatto: vale anche per i prossimi messaggi.")) } } }))
             place.addView(spot)
         }

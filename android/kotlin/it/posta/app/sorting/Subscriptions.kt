@@ -32,15 +32,14 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
         fun mailRow(t: String, redOne: Boolean) = c.addView(v.caption(t, 14, hue = if (redOne) v.col.danger else v.col.muted).apply { layoutParams = spot(side = v.dp(8), below = v.dp(10)) })
         mistake?.let { mailRow(it, true) }
         for (m in mailboxes) { val e = m.str("error"); if (e != null) mailRow(label(m.optString("accountId")) + ": " + e, true) else if (m.optBoolean("limited")) mailRow(s.tr("{0}: guardati solo i {1} messaggi più recenti.", label(m.optString("accountId")), num(m.optInt("total"))), false) }
-        var l = store?.optJSONArray("senders").subjects().filter { filterBy.isEmpty() || it.optString("address").contains(filterBy) || it.optString("name").lowercase().contains(filterBy) }
+        var l = store?.optJSONArray("senders").subjects().filter(::stays).filter { filterBy.isEmpty() || it.optString("address").contains(filterBy) || it.optString("name").lowercase().contains(filterBy) }
         if (recents) l = l.sortedByDescending { instant(it.str("last")) }
         if (l.isEmpty() && !reading && mistake == null) c.addView(v.emptyOne(R.drawable.i_subscriptions, if (filterBy.isNotEmpty()) s.tr("Nessun mittente con questo nome.") else s.tr("Nessuna newsletter in arrivo.")))
         for (x in l.take(MAXIMUM)) c.addView(one(x, mailboxes.find { it.optString("accountId") == x.optString("accountId") }?.optBoolean("complete") == true))
     }
     private fun one(x: JSONObject, wholeOne: Boolean): View {
         val mailbox = x.optString("accountId"); val address = x.optString("address"); val who = Person(x); val k = "$mailbox $address"; val n = x.optInt("count"); val u = x.optJSONObject("unsubscribe"); val askedFor = x.str("unsubscribedAt")
-        // Chi manda ha qualche giorno per smettere; se scrive ancora dopo, si può richiedere.
-        val again = askedFor != null && instant(x.str("last")) - instant(askedFor) > 3 * DateUtils.DAY_IN_MILLIS
+        val again = askedFor != null && writesAgain(x)
         val texts = v.stack(0, v.caption(who.viewOf, 16, true, rows = 1))
         if (who.label.isNotBlank()) texts.addView(v.caption(address, 13, hue = v.col.muted, rows = 1))
         val lastOne = When.list(s, instant(x.str("last")))
@@ -48,7 +47,6 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
         if (again) texts.addView(v.caption(s.tr("Scrive ancora, dopo la richiesta del {0}", When.list(s, instant(askedFor))), 13, hue = v.col.danger))
         val free = busy == null
         val deed: View = when {
-            askedFor != null && !again -> v.row(v.figure(R.drawable.i_done, v.col.success, 17), v.caption(s.tr("Disiscritto"), 14.5, true, v.col.success).apply { setPadding(v.dp(7), 0, 0, 0) })
             u == null -> v.caption(s.tr("Non lo permette"), 14, hue = v.col.muted)
             u.optString("kind") == "pagina" -> v.button(s.tr("Sul sito"), false, tall = 40) { s.openInTheBrowser(u.optString("url")) }
             else -> v.button(s.tr("Disiscriviti"), false, tall = 40) { if (u.optString("kind") == "mail") s.startActivity(Intent(s, Compose::class.java).putExtra("mailto", u.optString("mailto")).putExtra("casella", mailbox)) else unsubscribe(x, u, who, k) }.apply { isEnabled = free }
@@ -75,5 +73,11 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
                 undo to moveSteps }) { (undo, moveSteps) -> if (moveSteps > 0) Actions.after(s, if (moveSteps == 1) s.tr("Una mail nel cestino") else s.tr("{0} mail nel cestino", num(moveSteps)), undo) }
         }
     }
-    private companion object { const val MAXIMUM = 300 }
+    internal companion object {
+        private const val MAXIMUM = 300
+        /** Senders have a few days to stop; if they still write after that, one can ask again. */
+        private fun writesAgain(x: JSONObject) = instant(x.str("last")) - instant(x.str("unsubscribedAt")) > 3 * DateUtils.DAY_IN_MILLIS
+        /** Whoever was asked to stop leaves this page; their mail stays where it is. */
+        fun stays(x: JSONObject) = x.str("unsubscribedAt") == null || writesAgain(x)
+    }
 }
