@@ -408,7 +408,7 @@ class SettingsScreen : Screen() {
 
     internal companion object {
         private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "accessi" to R.drawable.i_key)
-        const val FILTERS = 4; const val SIGN_INS = 8
+        const val FILTERS = 4; const val SECURITY = 6; const val SIGN_INS = 8
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }

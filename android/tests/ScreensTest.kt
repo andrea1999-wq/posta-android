@@ -233,7 +233,7 @@ class ScreensTest {
     @Test @Config(shadows = [Fake::class], sdk = [29, 35]) fun o_settings_protected() {
         val label = "Chiedi impronta o volto per aprire Posta"
         withLock(); Store.signIn(c, "__Host-posta=finto"); Mail.io = JSONObject().put("hasPassword", true).put("preferences", JSONObject())
-        val x = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", 3)).setup().get()
+        val x = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SECURITY)).setup().get()
         assertTrue(covered(x, label)); no(); assertTrue(covered(x, label)); touch(x, "Sblocca"); yes(); assertFalse(covered(x, label))
         // L'interruttore cambia solo dopo la verifica, in tutti e due i versi.
         fun takeOff() = lookFor(x, label).first { it is CompoundButton } as CompoundButton
