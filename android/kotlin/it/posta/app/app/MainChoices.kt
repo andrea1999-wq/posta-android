@@ -32,7 +32,7 @@ internal fun MainActivity.everythingRead(d: Where) = ask(tr("Segnare tutto come 
     ask(tr("Confermi di nuovo?"), tr("Vale anche per le mail che non vedi nell'elenco. Se sono migliaia può volerci qualche minuto, e allora non si può annullare."), tr("Sì, segna tutto"), true) { markEverything(d) }
 }
 /** With thousands of messages the server goes on by itself: the page gets an event at the end, here we look at the numbers. */
-internal fun MainActivity.waitForRead(d: Where, before: Int, stillOnes: Int = 0) { THREAD.postDelayed({
+internal fun MainActivity.waitForRead(d: Where, before: Int, stillOnes: Int = 0) { Screen.THREAD.postDelayed({
     if (isDestroyed || listing == null || stillOnes > 11) return@postDelayed
     perform({ if (d.folder == Where.STARS) Mail.stars = Api.obj(this, "GET", "/api/starred/unread", timeSpan = 60_000).optInt("unread"); Api.listing(this, "/api/folders").associateBy { it.getString("accountId") } }, { waitForRead(d, before, stillOnes + 1) }) { f ->
         for (c in Mail.mailboxes) f[c.id]?.let { x -> if (x.str("error") == null) c.folders = x.optJSONArray("folders").subjects().map(::Folder) }
@@ -47,6 +47,6 @@ internal fun MainActivity.markEverything(d: Where) { notice(tr("Segno tutto come
     if (mistake != null) notice(mistake.optString("error"))
     else if (doneAll.isEmpty()) notice(tr("Non c'era niente da leggere"))
     else notice(if (doneAll.size == 1) tr("Un messaggio segnato letto") else tr("{0} messaggi segnati letti", doneAll.size), tr("Annulla")) { s ->
-        s.perform({ doneAll.chunked(1000).forEach { Api.text(s, "POST", "/api/messages/actions", JSONObject().put("messages", org.json.JSONArray(it)).put("action", JSONObject().put("type", "seen").put("value", false)), 60_000) } }) { news() } }
+        s.perform({ doneAll.chunked(1000).forEach { Api.text(s, "POST", "/api/messages/actions", JSONObject().put("messages", org.json.JSONArray(it)).put("action", JSONObject().put("type", "seen").put("value", false)), 60_000) } }) { Screen.news() } }
     newMail()
 } }

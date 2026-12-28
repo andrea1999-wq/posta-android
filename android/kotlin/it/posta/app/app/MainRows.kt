@@ -44,7 +44,7 @@ internal fun MainActivity.act(a: String, r: Row): Boolean {
         "snooze" -> { Actions.snooze(this, listOf(r), java.time.LocalDate.now().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()); true }
         else -> false
     }
-    if (via) redraw() else THREAD.postDelayed({ if (!isDestroyed) redraw() }, 170)
+    if (via) redraw() else Screen.THREAD.postDelayed({ if (!isDestroyed) redraw() }, 170)
     return via
 }
 internal fun MainActivity.readRow(r: Row) {

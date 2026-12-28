@@ -28,7 +28,7 @@ internal fun MainActivity.drawFolders() {
             setOnClickListener { perform() }; if (longOne != null) setOnLongClickListener { longOne(); true }
         }, spot(side = v.dp(4)))
     }
-    fun lette(x: Where): () -> Unit = { choose(null, listOf(Entry(tr("Segna tutto come letto"), R.drawable.i_all_read) { everythingRead(x) })) }
+    fun lette(x: Where): () -> Unit = { choose(null, listOf(Screen.Entry(tr("Segna tutto come letto"), R.drawable.i_all_read) { everythingRead(x) })) }
     fun singleOne(glyph: Int, which: String, n: Int = 0, evident: Boolean = false) = entry(glyph, singleName(which), n, mail && d.mailbox == null && d.folder == which, evident = evident, longOne = if (which == Where.STARS || which == Where.SPAM) lette(Where(folder = which)) else null) { passes(Where(folder = which)) }
     fun shared() {
     newer(v.col.boxOf)
