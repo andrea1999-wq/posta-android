@@ -187,7 +187,7 @@ class Lettura : Schermata() {
         fai({ Api.ogg(this, "POST", "/api/message/check", q.json().put("once", true), 95_000) }, { e -> k.inCorso = false; if (k.mostrato) solo(v.nota(R.drawable.i_attento, tr("Controllo non riuscito: {0}", Api.spiega(this, e)), v.bottone(tr("Riprova"), false, alto = 40) { controlla(q, true) })) }) { j ->
             k.inCorso = false; k.esito = j; val come = j.optString("verdict")
             k.scudo.setImageResource(scudoDi(come)); k.scudo.imageTintList = android.content.res.ColorStateList.valueOf(tintaDi(come)); titoloDi(come).let { k.scudo.contentDescription = it; k.scudo.tooltipText = it }
-            if (come == "danger") k.mostrato = true
+            if (come != "ok") k.mostrato = true
             if (k.mostrato) solo(esito(j, k))
         }
     }
@@ -305,7 +305,7 @@ class Lettura : Schermata() {
             altro.tag = true; altro.visibility = View.VISIBLE
             fun voce(nome: String, solo: Boolean) = Voce(nome, if (soloTesto == solo) R.drawable.i_fatto else 0) { soloTesto = solo; segna(); mostra() }
             altro.setOnClickListener { scegli(null, (if (html != null && testo != null && apriBusta) listOf(voce(tr("Versione HTML"), false), voce(tr("Solo testo"), true)) else emptyList()) +
-                (if (riga?.filo?.last()?.rif == q) comandi() else emptyList()) + listOf(Voce(tr("Stampa"), R.drawable.i_stampa) { carta() }, Voce(tr("Esporta in PDF"), R.drawable.i_pdf) { carta(true) })) }
+                (if (riga?.filo?.last()?.rif == q) comandi() else emptyList()) + listOf(Voce(tr("Crea appuntamento"), R.drawable.i_calendario_piu) { EventForm.daMessaggio(this, q) }, Voce(tr("Stampa"), R.drawable.i_stampa) { carta() }, Voce(tr("Esporta in PDF"), R.drawable.i_pdf) { carta(true) })) }
             segna()
             if (originale != null) interno(q, vero, via(originale), emptyList()) { e, colora -> dentro = e; tinge = colora; colora(chiara); segna() }
         }
@@ -404,12 +404,8 @@ class Lettura : Schermata() {
     private fun aperture(r: JSONObject, tanti: Boolean) = aperture(this, r, tanti)
     /** Di un messaggio grande le immagini interne arrivano a parte. */
     private fun immagini(q: Rif, d: JSONObject, html: String, fatto: (String) -> Unit) {
-        val posti = Regex("data-posta-part=\"([0-9.]+)\""); val parti = posti.findAll(html).map { it.groupValues[1] }.toSet()
-        val l = d.optJSONArray("attachments").oggetti().filter { it.str("part") in parti && it.optString("mimeType").matches(Regex("image/(png|jpe?g|gif|webp|avif|bmp)", RegexOption.IGNORE_CASE)) && it.optLong("size") < 10 shl 20 }
-        if (l.isEmpty()) return
-        fai({ l.mapNotNull { x -> try { x.getString("part") to "data:${x.getString("mimeType")};base64," + Base64.encodeToString(Api.apri(this, "GET", "/api/attachment?${q.chiesta}&part=${Api.q(x.getString("part"))}", tempo = 120_000).inputStream.use { it.readBytes() }, Base64.NO_WRAP) } catch (e: IOException) { null } }.toMap() }) { m ->
-            if (m.isNotEmpty()) fatto(posti.replace(html) { x -> m[x.groupValues[1]]?.let { "src=\"$it\" ${x.value}" } ?: x.value })
-        }
+        if (Pagina.attese(html, d).isEmpty()) return
+        fai({ Pagina.prese(this, q, d, html) }) { m -> if (m.isNotEmpty()) fatto(Pagina.riempita(html, m)) }
     }
     private fun disiscrivi(q: Rif, u: JSONObject, falso: Boolean, fatto: () -> Unit) {
         when (u.optString("kind")) {

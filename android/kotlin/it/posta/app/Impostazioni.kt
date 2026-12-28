@@ -1,9 +1,12 @@
 package it.posta.app
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.NotificationManager
 import android.content.*
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -14,24 +17,25 @@ import android.view.*
 import android.widget.*
 import org.json.JSONObject
 
-/** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse linguette del web. */
+/** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse sezioni del web (`Sections.kt`). */
 class Impostazioni : Schermata() {
     override val motivo get() = tr("Impostazioni di Posta")
-    private lateinit var corpo: LinearLayout; private lateinit var scorre: ScrollView; private lateinit var linguette: FrameLayout
+    private lateinit var corpo: LinearLayout; private lateinit var scorre: ScrollView; private lateinit var linguette: FrameLayout; private lateinit var pagine: FrameLayout
     private var scheda = 0
     /** Certificato mostrato e in attesa di conferma, solo per quell'indirizzo. */
     private var vistoPer: String? = null; private var vistaChiave: String? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        scheda = b?.getInt("scheda") ?: intent.getIntExtra("scheda", 0)
+        scheda = Sezioni.dove(b?.getString("scheda") ?: intent.getStringExtra("scheda"))
         val primo = Dati.base(this) == null
         corpo = v.colonna(0); linguette = FrameLayout(this)
         scorre = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(corpo) }
+        pagine = Pagine(this, scorre, { verso -> vicina(verso)?.let(::accenno) }) { verso, lontano -> vicina(verso)?.let { vai(it.id, lontano) } }
         sotto = { g -> scorre.setPadding(v.dp(16), v.dp(4), v.dp(16), g + v.dp(16)) }
         val testa = v.fila(v.testo(if (primo) tr("Collega il tuo server") else tr("Impostazioni"), 21, true, righe = 1).apply { layoutParams = posto(0, peso = 1f) }).apply { setPadding(v.dp(22), v.dp(12), v.dp(16), v.dp(10)); minimumHeight = v.dp(64) }
         if (!primo) testa.addView(v.icona(R.drawable.i_chiudi, tr("Chiudi"), fondo = v.col.velo) { indietro() })
-        mostra(v.colonna(0, testa, linguette, scorre.apply { layoutParams = posto(PIENO, 0, 1f) }))
+        mostra(v.colonna(0, testa, linguette, pagine.apply { layoutParams = posto(PIENO, 0, 1f) }))
         disegna()
         if (Posta.io == null && Dati.accesso(this) != null) fai({ Api.ogg(this, "GET", "/api/me") }) { Posta.io = it; disegna() }
     }
@@ -53,23 +57,42 @@ class Impostazioni : Schermata() {
         val f = fileLetto; fileLetto = null
         if (quale == 7 && u != null && f != null) fai({ contentResolver.openInputStream(u)!!.use { x -> val b = ByteArray(65_536); var n = 0; while (n < b.size) { val k = x.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }) { f(it) }
     }
-    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", scheda) }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putString("scheda", quale) }
     /** Permessi e batteria si cambiano fuori da qui: al ritorno si rilegge. */
-    override fun onResume() { super.onResume(); if (scheda == 2) disegna() }
+    override fun onResume() { super.onResume(); if (quale == "notifiche") disegna() }
 
     private val conPassword get() = Posta.io?.optBoolean("hasPassword") == true
+    /** The sections there are for whoever signed in. */
+    private val qui get() = Sezioni.TUTTE.filter { it.id != "assistenti" || conPassword }.filter { it.id != "accessi" || gestore }.filter { it.id != "utenti" || gestore && Posta.io?.has("role") == true }
+    /** The section after (1) or before (-1) this one: none at the ends, or while it isn't known yet which there are. */
+    private fun vicina(verso: Int) = if (Posta.io == null || linguette.visibility != View.VISIBLE) null else qui.let { l -> l.getOrNull(l.indexOfFirst { it.id == quale } + verso) }
+    /** What is seen behind the page while the finger pushes it away: where it leads. */
+    private fun accenno(x: Sezione): View = v.colonna(14, v.iconaSezione(x.icona, x.tinta, 46), v.testo(tr(x.nome), 13.5, true, Sezioni.misto(x.tinta, v.col.testo, .62f)).apply { gravity = Gravity.CENTER; maxWidth = v.dp(112); layoutParams = posto(GIUSTO, sopra = v.dp(8)) }).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private fun schede() {
-        val segno = "$conPassword $gestore ${mancano.size}"
+        val segno = "$conPassword $gestore ${Posta.io?.has("role")} ${mancano.size}"
         if (linguette.childCount > 0 && linguette.tag == segno) return
-        linguette.tag = segno; linguette.removeAllViews()
-        val nomi = SCHEDE.filter { it != "assistenti" || conPassword }.filter { it != "accessi" && it != "utenti" || gestore }
-        if (quale !in nomi) scheda = 0
-        val scritte = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "utenti" to tr("Utenti"), "accessi" to tr("Accessi"))
-        val icone = mapOf("aspetto" to R.drawable.i_tavolozza, "posta" to R.drawable.i_non_letto, "notifiche" to R.drawable.i_campana, "sicurezza" to R.drawable.i_scudo, "assistenti" to R.drawable.i_assistente, "utenti" to R.drawable.i_utente, "accessi" to R.drawable.i_chiave)
-        linguette.addView(v.schede(nomi.map { Triple(scritte.getValue(it), icone.getValue(it), it == "accessi" && mancano.isNotEmpty()) }, nomi.indexOf(quale), tr("Da configurare")) { vai(nomi[it]) })
+        val da = linguette.getChildAt(0)?.scrollX ?: 0; linguette.tag = segno; linguette.removeAllViews(); val qui = this.qui
+        if (qui.none { it.id == quale }) scheda = 0
+        linguette.addView(v.striscia(qui, qui.indexOfFirst { it.id == quale }, { tr(it) }, if (mancano.isEmpty()) null else "accessi", tr("Da configurare"), da) { vai(qui[it].id) })
     }
-    private val quale get() = SCHEDE.getOrElse(scheda) { SCHEDE[0] }
-    private fun vai(q: String) { scheda = SCHEDE.indexOf(q); linguette.tag = null; scorre.scrollTo(0, 0); disegna() }
+    private val sezione get() = Sezioni.TUTTE[scheda]
+    private val quale get() = sezione.id
+    /** To another section: the page being left slides away while the new one comes in from the side of the one chosen. `lontano`: how much a finger has already moved it. */
+    private fun vai(q: String, lontano: Float = 0f) {
+        val a = Sezioni.dove(q); if (a == scheda) return
+        val verso = Sezioni.verso(scheda, a); val largo = scorre.width.toFloat()
+        val via = if (largo > 0 && scorre.height > 0 && ValueAnimator.areAnimatorsEnabled()) ImageView(this).apply {
+            setImageBitmap(Bitmap.createBitmap(scorre.width, scorre.height, Bitmap.Config.ARGB_8888).also { b -> scorre.draw(Canvas(b).apply { translate(0f, -scorre.scrollY.toFloat()) }) })
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else null
+        scheda = a; linguette.tag = null; scorre.scrollTo(0, 0); disegna()
+        for (i in pagine.childCount - 1 downTo 1) pagine.removeViewAt(i)
+        if (via == null) { scorre.translationX = 0f; return }
+        pagine.addView(via, FrameLayout.LayoutParams(PIENO, PIENO))
+        fun scivola(x: View) = x.animate().setDuration(280).setInterpolator(Moto.CURVA)
+        via.translationX = lontano; scorre.translationX = lontano + verso * largo; scivola(scorre).translationX(0f)
+        scivola(via).translationX(-verso * largo).withEndAction { pagine.removeView(via) }
+    }
     /** A small picture of the menu with the shared entries above or below the mailboxes: touching it chooses it. */
     private fun anteprimaMenu(sotto: Boolean): View {
         val scelto = Dati.menuSotto(this) == sotto; val nome = if (sotto) tr("Sotto le caselle") else tr("Sopra le caselle")
@@ -84,15 +107,17 @@ class Impostazioni : Schermata() {
         }
     }
     private fun disegna() {
-        corpo.removeAllViews()
+        corpo.removeAllViews(); v.etichette = null
         // Senza essere entrati c'è solo il collegamento al server.
         if (Dati.base(this) == null || Dati.accesso(this) == null) { linguette.visibility = View.GONE; server(); info(); return }
         linguette.visibility = View.VISIBLE
         // Which tabs there are is known only once the server has said who we are.
-        if (Posta.io == null) { corpo.addView(v.gira()); if (scheda < 4) schede(); return }
+        if (Posta.io == null) { corpo.addView(v.gira()); if (quale !in listOf("assistenti", "utenti", "accessi")) schede(); return }
         schede()
+        v.etichette = Sezioni.misto(sezione.tinta, v.col.testo, .62f)
+        corpo.addView(v.testaSezione(tr(sezione.nome), tr(sezione.che), sezione.icona, sezione.tinta))
         if (mancano.isNotEmpty() && quale != "accessi") corpo.addView(v.nota(R.drawable.i_attento, if (mancano.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", DalSito.NOMI[mancano[0]]), v.bottone(tr("Configura"), false, alto = 38) { vai("accessi") }, colore = v.col.notifica, fondo = v.col.velata(v.col.notifica, .14f)))
-        when (quale) { "aspetto" -> aspetto(); "posta" -> posta(); "notifiche" -> notifiche(); "sicurezza" -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; "assistenti" -> Assistenti(this, corpo); "utenti" -> Utenti(this, corpo); else -> Accessi(this, corpo) }
+        when (quale) { "aspetto" -> aspetto(); "elenco" -> elenco(); "lettura" -> lettura(); "scrittura" -> scrittura(); "filtri" -> filtri(); "notifiche" -> notifiche(); "sicurezza" -> { protezione(); if (conPassword) Sicurezza(this, corpo); server(); uscita() }; "assistenti" -> Assistenti(this, corpo); "utenti" -> Utenti(this, corpo, sezione.tinta); else -> Accessi(this, corpo) }
     }
     private fun riquadro(vararg x: View) = v.scheda(*x).also(corpo::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -119,15 +144,17 @@ class Impostazioni : Schermata() {
         riquadro(v.etichetta(tr("Colore")), v.pallini(Colori.TINTE.map { it.key to it.value.first.toInt() }, Posta.preferenze.optString("accent").ifEmpty { "blue" }) { k -> Preferenze.cambia(this, "accent", k, rifai) })
         riquadro(v.etichetta(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Dati.DIMENSIONI.indexOf(Dati.dimensione(this)))) { Dati.di(this).edit().putFloat("dimensione", Dati.DIMENSIONI[it]).commit(); recreate() }, v.spiega(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
         grandezza()
-        riquadro(v.etichetta(tr("Menu")), v.fila(anteprimaMenu(false), anteprimaMenu(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.spiega(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")),
-            v.scelta(tr("Apri il menu scorrendo verso destra"), Dati.menuGesto(this)) { si -> Dati.di(this).edit().putBoolean("menuGesto", si).commit() }.apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = v.dp(10) }, v.spiega(tr("Sull'elenco dei messaggi, da sinistra verso destra. Prende il posto dell'azione «Scorri a destra», solo su questo dispositivo.")))
         riquadro(*fra(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), rifai))
-        riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
+        info()
+    }
+    /** How the list and the menu look. */
+    private fun elenco() {
         riquadro(*si(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))
         val gesti = listOf("none" to tr("Niente"), "archive" to tr("Archivia"), "delete" to tr("Elimina"), "toggleRead" to tr("Letto / da leggere"), "toggleFlag" to tr("Contrassegna"), "snooze" to tr("Posticipa a domani"))
         riquadro(*fra(tr("Scorri a destra"), "swipeRight", gesti), v.colonna(0).apply { layoutParams = posto(1, v.dp(14)) }, *fra(tr("Scorri a sinistra"), "swipeLeft", gesti))
         riquadro(*fra(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
-        cartella(); info()
+        riquadro(v.etichetta(tr("Menu")), v.fila(anteprimaMenu(false), anteprimaMenu(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.spiega(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")),
+            v.scelta(tr("Apri il menu scorrendo verso destra"), Dati.menuGesto(this)) { si -> Dati.di(this).edit().putBoolean("menuGesto", si).commit() }.apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = v.dp(10) }, v.spiega(tr("Sull'elenco dei messaggi, da sinistra verso destra. Prende il posto dell'azione «Scorri a destra», solo su questo dispositivo.")))
     }
     /** Dove finiscono i file scaricati, solo su questo telefono. */
     private fun cartella() {
@@ -197,25 +224,35 @@ class Impostazioni : Schermata() {
 
     // ---- posta ----------------------------------------------------------------------------------------
 
-    private fun posta() {
+    /** Reading what one receives, and keeping it. */
+    private fun lettura() {
         val p = Posta.preferenze; val rileggi = { Posta.letti.clear() }
         riquadro(*si(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
-        scorta()
-        val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
-        riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
         // Un server non ancora aggiornato può non averle.
         if (p.has("alwaysShowImages")) riquadro(*si(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { rileggi(); disegna() })
+        if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
         if (p.has("blockTrackers")) riquadro(*si(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { rileggi(); disegna() })
+        if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
+        cartella()
         if (p.has("inviteTarget")) inviti()
-        if (p.has("spamFilter")) corpo.addView(spam())
+        scorta()
+        corpo.addView(Trasferisci(this).vista)
+    }
+    private fun scrittura() {
+        val p = Posta.preferenze
+        corpo.addView(firme())
+        val attese = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
+        riquadro(*fra(tr("Dopo “Invia” aspetta"), "undoSendSeconds", attese.map { it to nomeAttesa(it) }), v.spiega(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
+        corpo.addView(FileGrandi(this).impostazioni())
+    }
+    private fun filtri() {
+        val p = Posta.preferenze
+        riquadro(*si(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
         val categorie = v.colonna(0); corpo.addView(categorie); Categorie(this, categorie)
         val regole = v.colonna(0); corpo.addView(regole); Contrassegni(this, regole)
+        if (p.has("spamFilter")) corpo.addView(spam())
         // From the starred list one comes here for the rules, from the menu for the categories.
         for ((quale, x0) in listOf("regole" to regole, "categorie" to categorie)) if (intent.getBooleanExtra(quale, false)) { intent.removeExtra(quale); x0.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scorre.post { scorre.scrollTo(0, x.top) } } } }) }
-        if (p.optBoolean("blockTrackers")) corpo.addView(permessi())
-        corpo.addView(firme())
-        if (!p.optBoolean("alwaysShowImages")) corpo.addView(domini())
-        corpo.addView(Trasferisci(this).vista)
     }
     /** The mail kept on this phone, for when the server can't be reached. */
     private fun scorta() {
@@ -237,7 +274,7 @@ class Impostazioni : Schermata() {
             val voci = listOf("" to tr("Chiedi ogni volta dove metterli")) + l.map { it.id to tr("Nel calendario {0}", it.nome) } + ("app" to tr("Aprili con un'altra app"))
             val nome = tr("Appuntamenti ricevuti per posta")
             c.addView(v.etichetta(nome)); c.addView(v.tendina((voci.find { it.first == ora } ?: voci[0]).second.takeIf { letti || ora.isEmpty() || ora == "app" } ?: "…", nome) { scegli(nome, voci.map { (k, n) -> Voce(n, scelta = k == ora) { Preferenze.cambia(this, "inviteTarget", k) { mostra(l, letti) } } }) })
-            c.addView(v.spiega(tr("Vale per gli allegati .ics, come inviti e prenotazioni: li aggiungi con un tocco dal messaggio, e se cambiano si aggiornano lì. A chi li manda non parte nessuna risposta.") + if (letti && l.isEmpty()) " " + tr("Per salvarli in Posta collega prima un calendario in cui si può scrivere.") else ""))
+            c.addView(v.spiega(tr("Vale per gli allegati .ics, come inviti e prenotazioni: li aggiungi con un tocco dal messaggio, e se cambiano si aggiornano lì. La risposta parte solo se la scegli tu.") + if (letti && l.isEmpty()) " " + tr("Per salvarli in Posta collega prima un calendario in cui si può scrivere.") else ""))
         }
         mostra(emptyList(), false)
         fai({ Api.lista(this, "/api/calendars").flatMap { it.optJSONArray("calendars").oggetti() }.map(::Agenda).filter { it.scrive } }, {}) { mostra(it, true) }
@@ -321,6 +358,7 @@ class Impostazioni : Schermata() {
         if (!Dati.avvisi(this)) return
         si(tr("Solo per i messaggi di persone"), "notifyPeopleOnly").forEach(a::addView)
         a.addView(v.spiega(tr("L'app resta collegata al tuo server: gli avvisi non passano da Google.")))
+        if (Posta.preferenze.has("eventReminders")) si(tr("Promemoria degli appuntamenti"), "eventReminders").forEach(a::addView)
         riquadro(*fra(tr("Cosa mostrano"), "notificationContent", listOf("preview" to tr("Mittente, oggetto e inizio del messaggio"), "full" to tr("Mittente e oggetto"), "minimal" to tr("Solo “Nuovo messaggio” e la casella"))))
         fun tasto(n: String, fai: () -> Unit) = v.bottone(n, false, alto = 42, fai = fai).apply { layoutParams = posto(GIUSTO, sopra = v.dp(10)) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -380,8 +418,6 @@ class Impostazioni : Schermata() {
     }
 
     internal companion object {
-        private val SCHEDE = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "utenti", "accessi")
-        const val UTENTI = 5; const val ACCESSI = 6
         fun esci(s: Schermata) = s.chiedi(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.fai({ try { Api.testo(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Dati.accesso(s, null); Avvisi.sveglia(s); s.uscito() }
         }

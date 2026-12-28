@@ -53,10 +53,16 @@ class MainActivity : Schermata() {
         else if (dove != null && dove != "/") vai(Uri.parse("https://x$dove"))
     }
     /** Gli indirizzi degli avvisi: sono quelli della pagina web (web/src/routing.ts). */
+    /** The very message; its subject is only searched for when the mailbox doesn't find it (some servers change the Message-ID). */
+    private fun vediTracciata(m: JSONObject) {
+        val c = m.optString("accountId")
+        fun cerca() = passa(Dove(c, Posta.caselle.find { it.id == c }?.cartelle?.find { it.uso == "sent" }?.percorso ?: "Sent", m.optString("subject")))
+        fai({ Api.ogg(this, "GET", "/api/tracked/open?accountId=" + Api.q(c) + "&messageId=" + Api.q(m.optString("messageId"))).optString("url") }, { cerca() }) { Rete.percorso(it)?.let { u -> vai(Uri.parse("https://x$u")) } ?: cerca() }
+    }
     private fun vai(u: Uri) {
         if (u.getQueryParameter("settings") != null) { startActivity(Intent(this, Impostazioni::class.java)); return }
         val p = u.pathSegments
-        if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pagina(1); return }
+        if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pagina(1); try { u.getQueryParameter("day")?.let { calendario?.mostra(java.time.LocalDate.parse(it)) } } catch (e: java.time.DateTimeException) { }; return }
         val o = Regex("([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(u.getQueryParameter("open") ?: "")?.groupValues ?: return
         val unica = Dove.UNICHE.values.find { p.size == 1 && it.second == p[0] }?.first ?: "topic".takeIf { p.size == 2 && p[0] == "category" }
         // Among the starred ones and in a category the address also says the message's own folder.
@@ -288,7 +294,7 @@ class MainActivity : Schermata() {
         if (molte && Posta.recente) { unica(R.drawable.i_spam, Dove.SPAM, Posta.caselle.sumOf { it.daLeggere("junk") }); unica(R.drawable.i_elimina, Dove.CESTINO) }
         voce(R.drawable.i_calendario, tr("Calendario"), 0, pagina == 1) { chiudiMenu(); pagina(1) }
         if (Posta.caselle.isNotEmpty()) voce(R.drawable.i_iscrizioni, tr("Iscrizioni"), 0, false) { chiudiMenu(); Iscrizioni(this) { c, chi -> passa(Dove(c, cerca = chi)) } }
-        if (Posta.recente && Posta.caselle.isNotEmpty()) voce(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { chiudiMenu(); Tracciate(this) { c, oggetto -> passa(Dove(c, Posta.caselle.find { it.id == c }?.cartelle?.find { it.uso == "sent" }?.percorso ?: "Sent", oggetto)) } }
+        if (Posta.recente && Posta.caselle.isNotEmpty()) voce(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { chiudiMenu(); Tracciate(this, ::vediTracciata) }
         if (Posta.uscita.isNotEmpty()) voce(R.drawable.i_orologio, tr("Posta in uscita"), Posta.uscita.size, false, rosso = Posta.uscita.any { it.optString("state") == "failed" }) { chiudiMenu(); Uscita(this) { disegnaCartelle(); leggi(false) } }
         }
         /** The categories, in a list that opens and closes like a mailbox. */
@@ -297,7 +303,7 @@ class MainActivity : Schermata() {
             val aperte = apertura[Dove.ARGOMENTO] ?: true
             gruppo(null)
             gruppo.addView(v.fila(v.figura(R.drawable.i_categorie, v.col.testo2, 19), v.testo(tr("Categorie"), 15, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(16) } },
-                v.icona(R.drawable.i_scrivi, tr("Aggiungi o cambia le categorie"), dentro = 17) { chiudiMenu(); startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("categorie", true)) },
+                v.icona(R.drawable.i_scrivi, tr("Aggiungi o cambia le categorie"), dentro = 17) { chiudiMenu(); startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", "filtri").putExtra("categorie", true)) },
                 v.figura(if (aperte) R.drawable.i_giu else R.drawable.i_destra, v.col.testo2, 17)).apply {
                 setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(48); background = v.tocco(null, 99); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apertura[Dove.ARGOMENTO] = !aperte; disegnaCartelle() }
             })
@@ -450,7 +456,7 @@ class MainActivity : Schermata() {
         if (Scorta.staccato && Scorta.accesa(this) && Posta.messaggi.isNotEmpty()) { val o = Scorta.ora(this)
             avvisi.addView(v.fila(v.figura(R.drawable.i_attento, v.col.notifica, 18), v.testo(tr("Senza collegamento") + if (o > 0) " · " + tr("aggiornata {0}", Quando.elenco(this, o)) else "", 14, colore = v.col.testo2).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) } }, v.bottone(tr("Riprova"), false, nudo = true, alto = 40) { giro.visibility = View.VISIBLE; leggi(false) }).apply { background = v.tondo(v.col.superficie2, 18); setPadding(v.dp(14), v.dp(3), v.dp(4), v.dp(3)) }, posto(sopra = v.dp(8), sotto = v.dp(4))) }
         if (Posta.io != null && Posta.caselle.isEmpty() && Posta.arrivata) avvisi.addView(v.scheda(v.testo(tr("Collega la prima casella"), 18, true), v.spiega(tr("Aggiungi una casella di posta per cominciare.")), v.bottone(tr("Aggiungi casella"), icona = R.drawable.i_piu) { Caselle(this) { cartelle(); leggi(false) } }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }), posto(sopra = v.dp(12)))
-        if (d.unica && uso == "flagged" && Posta.recente) avvisi.addView(v.bottone(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_stella, nudo = true, alto = 40) { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", 1).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
+        if (d.unica && uso == "flagged" && Posta.recente) avvisi.addView(v.bottone(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_stella, nudo = true, alto = 40) { startActivity(Intent(this, Impostazioni::class.java).putExtra("scheda", "filtri").putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
         val righe = Conversazioni.raggruppa(Posta.messaggi, Posta.altri, uso != "drafts" && d.cerca.isEmpty())
         val smart = uso == "inbox" && d.cerca.isEmpty() && !d.nonLetti && Posta.preferenze.optBoolean("smartInbox")
         vista.text = if (d.nonLetti) tr("Da leggere") else if (smart) tr("Posta smart") else tr("Elenco semplice")
@@ -542,6 +548,7 @@ class MainActivity : Schermata() {
             ricerca.aperta -> ricerca.chiudi()
             scelti.isNotEmpty() && pagina == 0 -> { scelti.clear(); disegna() }
             menuAperto -> chiudiMenu()
+            pagina == 1 && calendario?.indietro() == true -> {}
             pagina != 0 -> pagina(0)
             Posta.dove.cerca.isNotEmpty() -> passa(Posta.dove.copy(cerca = ""))
             Posta.dove != Dove() -> passa(Dove())

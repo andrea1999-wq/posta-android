@@ -4,7 +4,7 @@ import android.view.*
 import org.json.JSONObject
 
 /** The messages sent with the reading pixel, and whether they were opened: as in web/src/components/OpeningsDialog.tsx. */
-internal class Tracciate(private val s: Schermata, private val vedi: (casella: String, oggetto: String) -> Unit) {
+internal class Tracciate(private val s: Schermata, private val vedi: (JSONObject) -> Unit) {
     private val v = s.v; private val f = Foglio(s, s.tr("Pixel di lettura"), intero = true)
     private var tutte: List<JSONObject>? = null; private var errore: String? = null; private var quali = 0
     init { linguette(); disegna(); f.apri(); s.fai({ Api.ogg(s, "GET", "/api/tracked", tempo = 60_000).optJSONArray("messages").oggetti() }, { errore = Api.spiega(s, it); disegna() }) { tutte = it; linguette(); disegna() } }
@@ -30,7 +30,10 @@ internal class Tracciate(private val s: Schermata, private val vedi: (casella: S
             v.testo(esito, 13.5, true, tinta).apply { layoutParams = posto(sopra = v.dp(4)) })
         if (aperta || r.optBoolean("auto")) testi.addView(v.testo(Lettura.aperture(s, r, a.size > 1), 13, colore = v.col.testo2))
         val occhio = v.figura(if (aperta) R.drawable.i_occhio else R.drawable.i_occhio_no, tinta, 40).apply { background = v.tondo(v.col.superficie2, 99); v.dp(11).let { setPadding(it, it, it, it) } }
-        return v.scheda(v.fila(occhio, testi.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }).apply { gravity = Gravity.TOP }).apply { if (oggetto != null) { accessibilityDelegate = Vista.PULSANTE; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.chiudi(); vedi(m.optString("accountId"), oggetto) } } }
+        return v.scheda(v.fila(occhio, testi.apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(12) } }, v.icona(R.drawable.i_chiudi, s.tr("Togli dall'elenco") + ", " + (oggetto ?: ""), v.col.tenue, dentro = 16) { dimentica(m) }).apply { gravity = Gravity.TOP }).apply { if (oggetto != null) { accessibilityDelegate = Vista.PULSANTE; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.chiudi(); vedi(m) } } }
+    }
+    private fun dimentica(m: JSONObject) = s.chiedi(s.tr("Togliere dall'elenco?"), s.tr("Posta non saprà più se questa mail viene aperta. La mail resta dov'è."), s.tr("Togli")) {
+        s.fai({ Api.testo(s, "POST", "/api/tracked/forget", JSONObject().put("accountId", m.optString("accountId")).put("messageId", m.optString("messageId"))) }) { tutte = tutte?.minus(m); linguette(); disegna() }
     }
     companion object {
         /** 0 all, 1 opened, 2 not opened. */

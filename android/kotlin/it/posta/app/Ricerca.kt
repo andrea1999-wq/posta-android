@@ -52,7 +52,10 @@ internal class Ricerca(private val s: Schermata, private val cerca: (String) -> 
         s.fai({ org.json.JSONArray(Api.testo(s, "POST", "/api/searches/remove", JSONObject().apply { if (q != null) put("q", q) })).stringhe() }) { Posta.ricerche = it; if (aperta) disegna() }
     }
     private fun scrivi(q: String) { campo.setText(q); campo.setSelection(campo.text.length) }
+    /** Those one can choose from: none when looking at a single one. */
+    private fun caselle() = if (Posta.dove.casella == null && Posta.caselle.size > 1) Posta.caselle else emptyList()
     private fun suggerisci() {
+        if (Filtro.scegliendo(testo()) != null) { giro++; contatti = emptyList(); disegna(); return }
         val (t, persona) = Filtro.scrivendo(testo()); val g = ++giro
         if (t.isEmpty() || !persona && ':' in t) { contatti = emptyList(); disegna(); return }
         s.fai({ Api.lista(s, "/api/recipients?q=" + Api.q(t)).map(::Persona) }, {}) { if (g == giro && aperta) { contatti = it.take(6); disegna() } }
@@ -64,8 +67,8 @@ internal class Ricerca(private val s: Schermata, private val cerca: (String) -> 
     }
     private fun disegnaFiltri() {
         filtri.removeAllViews(); val q = testo()
-        for ((f, nome) in listOf(Filtro.DA to s.tr("Da"), Filtro.A to s.tr("A"), Filtro.OGGETTO to s.tr("Oggetto"), Filtro.ALLEGATI to s.tr("Con allegati"), Filtro.NON_LETTI to s.tr("Da leggere"), Filtro.STELLA to s.tr("Contrassegnate"), Filtro.DOPO to s.tr("Dal"), Filtro.PRIMA to s.tr("Prima del"))) {
-            val x = f.valore(q); val conValore = f !in listOf(Filtro.ALLEGATI, Filtro.NON_LETTI, Filtro.STELLA)
+        for ((f, nome) in (if (caselle().isEmpty()) emptyList() else listOf(Filtro.CASELLA to s.tr("Casella"))) + listOf(Filtro.DA to s.tr("Da"), Filtro.A to s.tr("A"), Filtro.OGGETTO to s.tr("Oggetto"), Filtro.ALLEGATI to s.tr("Con allegati"), Filtro.NON_LETTI to s.tr("Da leggere"), Filtro.STELLA to s.tr("Contrassegnate"), Filtro.DOPO to s.tr("Dal"), Filtro.PRIMA to s.tr("Prima del"))) {
+            val x = f.valore(q)?.let { x -> if (f == Filtro.CASELLA) caselle().find { it.email.equals(x, true) }?.nome?.ifBlank { null } ?: x else x }; val conValore = f !in listOf(Filtro.ALLEGATI, Filtro.NON_LETTI, Filtro.STELLA)
             filtri.addView(tasto(if (x != null && conValore) "$nome: $x" else nome, x != null) {
                 if (x != null) scrivi(f.senza(testo()))
                 else if (f == Filtro.DOPO || f == Filtro.PRIMA) s.scegliGiorno(java.time.LocalDate.now()) { scrivi(f.con(testo(), lingua, it.toString())) }
@@ -77,8 +80,12 @@ internal class Ricerca(private val s: Schermata, private val cerca: (String) -> 
     private fun disegna(dolce: Boolean = true) {
         disegnaFiltri()
         val q = testo(); val (t, persona) = Filtro.scrivendo(q)
-        val vecchie = if (persona) emptyList() else Filtro.recenti(Posta.ricerche, q, 5); val chi = if (t.isEmpty()) emptyList() else contatti
+        val scegliendo = if (caselle().isEmpty()) null else Filtro.scegliendo(q)
+        val vecchie = if (persona || scegliendo != null) emptyList() else Filtro.recenti(Posta.ricerche, q, 5); val chi = if (t.isEmpty() || scegliendo != null) emptyList() else contatti
         val l = ArrayList<Pair<String, () -> View>>()
+        val sue = if (scegliendo == null) emptyList() else caselle().filter { Filtro.contiene(scegliendo, it.nome, it.email) }
+        if (sue.isNotEmpty()) l += "t:caselle" to { titolo(s.tr("Caselle"), null) }
+        for (x in sue) l += "k:${x.id}" to { voce(Loghi.mono(x), true, x.nome.ifBlank { x.email }, x.email.takeIf { it != x.nome && x.nome.isNotBlank() }, { scrivi(Filtro.conCasella(testo(), x.email)) }, null) }
         if (vecchie.isNotEmpty()) {
             l += "t:recenti:${q.isBlank()}" to { titolo(s.tr("Ricerche recenti"), if (q.isBlank()) v.bottone(s.tr("Cancella tutto"), false, nudo = true, alto = 36) { togli(null) }.apply { textSize = 13.5f } else null) }
             for (x in vecchie) l += "r:$x" to { voce(R.drawable.i_orologio, false, x, null, { vai(x) }) { togli(x) } }

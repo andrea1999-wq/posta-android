@@ -127,9 +127,16 @@ class Avvisi : Service() {
         // Con l'anteprima la prima riga è l'oggetto: in grassetto si distingue dal testo.
         val testo = SpannableString(corpo); val riga = corpo.indexOf('\n')
         if (d.optBoolean("preview") && riga > 0) testo.setSpan(StyleSpan(Typeface.BOLD), 0, riga, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val evento = d.optBoolean("event")
         val i = Intent(this, MainActivity::class.java).setAction("it.posta.app.APRI").setData(Uri.fromParts("posta", tag, null)).putExtra("apri", Rete.percorso(d.optString("url", "/")) ?: "/")
         val p = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        fun base() = Notification.Builder(this, POSTA).setSmallIcon(R.drawable.segno).setColor(Vista.BLU)
+        fun base() = Notification.Builder(this, if (evento) EVENTI else POSTA).setSmallIcon(R.drawable.segno).setColor(Vista.BLU)
+        // The reminder of an event: on its own, with the way into the meeting.
+        if (evento) {
+            val b = base().setContentTitle(d.optString("title")).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EVENT).setContentIntent(p).setAutoCancel(true).setPublicVersion(base().setContentTitle(Testi.di(this, "Appuntamento")).build())
+            d.str("join")?.takeIf { it.startsWith("https://") }?.let { u -> b.addAction(Notification.Action.Builder(null, Testi.di(this, "Partecipa"), PendingIntent.getActivity(this, 2, Intent(Intent.ACTION_VIEW, Uri.parse(u)).addCategory(Intent.CATEGORY_BROWSABLE), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()) }
+            n.notify(tag, N_POSTA, b.build()); return
+        }
         val b = base().setContentTitle(d.optString("title", Testi.di(this, "Nuova posta"))).setContentText(testo).setStyle(Notification.BigTextStyle().bigText(testo)).setCategory(Notification.CATEGORY_EMAIL)
             .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, tutto.optInt("badge"))).setPublicVersion(base().setContentTitle(Testi.di(this, "Posta nuova")).build())
         if (casella != null) b.setSubText(casella).setGroup(GRUPPO + tag.substringBefore(':')).setGroupAlertBehavior(if (zitta) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_CHILDREN)
@@ -157,6 +164,7 @@ class Avvisi : Service() {
         const val CANALE_STATO = "collegamento"
         const val CONTROLLO = "it.posta.app.CONTROLLO"
         private const val POSTA = "posta"
+        private const val EVENTI = "eventi"
         private const val N_STATO = 1
         const val N_POSTA = 2
         private const val N_GRUPPO = 3
@@ -194,6 +202,7 @@ class Avvisi : Service() {
         fun canali(c: Context) {
             val n = c.getSystemService(NotificationManager::class.java)
             n.createNotificationChannel(NotificationChannel(CANALE_STATO, Testi.di(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Testi.di(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
+            n.createNotificationChannel(NotificationChannel(EVENTI, Testi.di(c, "Appuntamenti"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
             n.createNotificationChannel(NotificationChannel(POSTA, Testi.di(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
         }
     }

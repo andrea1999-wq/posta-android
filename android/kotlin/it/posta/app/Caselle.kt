@@ -102,7 +102,7 @@ internal class Caselle(private val s: Schermata, private val cambiate: () -> Uni
             if (x?.chiuso != null) {
                 // The server's manager can turn on Google and Microsoft from here.
                 val si = Posta.io?.optBoolean("manager") == true && Fornitori.tutti { it }.find { it.id == x.id }?.sito != null
-                f.corpo.addView(v.scheda(v.testo(if (si) s.tr("{0} fa entrare solo dal suo sito: prima va configurato su questo server.", x.nome) else x.chiuso, 15, colore = v.col.pericolo)).apply { if (si) addView(v.bottone(s.tr("Configura")) { f.chiudi(); s.startActivity(android.content.Intent(s, Impostazioni::class.java).putExtra("scheda", Impostazioni.ACCESSI)) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }) })
+                f.corpo.addView(v.scheda(v.testo(if (si) s.tr("{0} fa entrare solo dal suo sito: prima va configurato su questo server.", x.nome) else x.chiuso, 15, colore = v.col.pericolo)).apply { if (si) addView(v.bottone(s.tr("Configura")) { f.chiudi(); s.startActivity(android.content.Intent(s, Impostazioni::class.java).putExtra("scheda", "accessi")) }.apply { layoutParams = posto(GIUSTO, sopra = v.dp(12)) }) })
                 return
             }
             val c = v.scheda(); f.corpo.addView(c)

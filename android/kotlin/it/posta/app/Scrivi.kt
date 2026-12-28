@@ -28,6 +28,13 @@ class Scrivi : Schermata() {
     private val vecchi = ArrayList<JSONObject>()
     private class Nuovo(val uri: Uri, val nome: String, val tipo: String, val misura: Long)
     private val nuovi = ArrayList<Nuovo>()
+    /** Files gone to Drive or OneDrive: the message carries their link. The orphans are in no draft and no message sent. */
+    private val collegati = ArrayList<FileGrandi.Link>(); private val orfani = HashSet<String>()
+    /** Bytes of attachments that fit in a message, for each mailbox. */
+    private val limiti = HashMap<String, Long>()
+    private fun limite() = if (caselle.isEmpty()) -1 else limiti[casella().id] ?: -1
+    private fun peso() = vecchi.sumOf { maxOf(0L, it.optLong("size", 0)) } + nuovi.sumOf { maxOf(0L, it.misura) }
+    private fun chiediLimite() { val c = casella().id; if (c !in limiti) fai({ Api.ogg(this, "GET", "/api/send-limit?accountId=" + Api.q(c)) }, { }) { limiti[c] = it.optLong("files", -1); disegnaAllegati() } }
     private var firma = ""; private var pronto = false; private var inviando = false; private var prima = ""
     private var salvataggio = UUID.randomUUID().toString()
 
@@ -84,27 +91,9 @@ class Scrivi : Schermata() {
         }); f.apri()
     }
     private fun nomeCasella(c: Casella) = c.dati.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
-    private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma() } }) }
+    private fun scegliCasella() { if (caselle.size > 1) scegli(tr("Da"), caselle.mapIndexed { i, c -> Voce(nomeCasella(c), scelta = i == scelta) { scelta = i; da.text = nomeCasella(c); cambiaFirma(); chiediLimite(); disegnaAllegati() } }) }
     private fun nudo(tipo: Int) = EditText(this).apply { inputType = tipo; background = null; textSize = 16f; setTextColor(v.col.testo); setHintTextColor(v.col.tenue); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
-    private fun indirizzi() = MultiAutoCompleteTextView(this).apply {
-        // Si cambia solo il pezzo diverso, così il cursore resta dov'è.
-        addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(e: android.text.Editable) {
-                val prima = e.toString(); val dopo = Destinatari.dividi(prima); if (dopo == prima) return
-                val i = prima.commonPrefixWith(dopo).length; val f = prima.substring(i).commonSuffixWith(dopo.substring(i)).length
-                e.replace(i, prima.length - f, dopo.substring(i, dopo.length - f))
-            }
-        })
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.testo); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        setTokenizer(MultiAutoCompleteTextView.CommaTokenizer())
-        setAdapter(object : ArrayAdapter<String>(context, android.R.layout.simple_list_item_1) {
-            override fun getFilter() = object : Filter() {
-                override fun performFiltering(s: CharSequence?): FilterResults { val l = if (s.isNullOrBlank()) emptyList() else try { Api.lista(this@Scrivi, "/api/recipients?q=" + Api.q(s.trim())).map { Persona(it).intero } } catch (e: Exception) { emptyList() }; return FilterResults().apply { values = l; count = l.size } }
-                @Suppress("UNCHECKED_CAST") override fun publishResults(s: CharSequence?, r: FilterResults) { clear(); addAll(r.values as List<String>); if (r.count > 0) notifyDataSetChanged() else notifyDataSetInvalidated() }
-            }
-        })
-    }
+    private fun indirizzi() = campoIndirizzi()
 
     /** Legge ciò che serve dal server, poi riempie i campi. */
     private fun prepara() {
@@ -112,8 +101,8 @@ class Scrivi : Schermata() {
         fai({
             if (Posta.io == null) { val io = Api.ogg(this, "GET", "/api/me"); FILO.post { if (Posta.io == null) Posta.io = io } }
             val c = Posta.caselle.ifEmpty { Api.lista(this, "/api/accounts").map(::Casella) }
-            // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
-            val d = when { ripresa != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(ripresa)); verso != null || vecchia != null -> Api.ogg(this, "GET", "/api/message?" + (verso ?: vecchia)!!.chiesta + "&remote=0", tempo = 75_000); else -> null }
+            // To quote: nothing is downloaded from outside, but the pictures already seen are there and those of a large message are fetched.
+            val d = when { ripresa != null -> Api.ogg(this, "GET", "/api/autosaves/" + Api.q(ripresa)); verso != null || vecchia != null -> Api.ogg(this, "GET", "/api/message?" + (verso ?: vecchia)!!.chiesta + "&remote=0", tempo = 75_000).also { d -> if (d.optBoolean("partial")) d.str("html")?.let { h -> d.put("html", Pagina.daCitare(h, Pagina.prese(this, (verso ?: vecchia)!!, d, h))) } }; else -> null }
             c to d
         }, { e -> aScrivere = false; finish(); dillo(Api.spiega(this, e)) }) { (c, d) ->
             if (c.isEmpty()) { aScrivere = false; finish(); dillo(tr("Aggiungi una casella di posta per cominciare.")); return@fai }
@@ -123,7 +112,7 @@ class Scrivi : Schermata() {
             when { ripresa != null -> { salvataggio = ripresa; riprendi(d!!) }; vecchia != null -> daBozza(d!!); verso != null -> rispondi(modo!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::daIndirizzo); metti(testo.text.toString()) } }
             citazione.visibility = if (citato.isEmpty()) View.GONE else View.VISIBLE
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { altri.visibility = View.VISIBLE; piu.visibility = View.GONE }
-            disegnaAllegati()
+            disegnaAllegati(); chiediLimite()
             pronto = true; accendi(true); prima = impronta()
             if (a.text.isEmpty()) a.requestFocus() else { testo.requestFocus(); testo.setSelection(0) }
         }
@@ -195,13 +184,40 @@ class Scrivi : Schermata() {
     @Deprecated("") override fun onActivityResult(n: Int, esito: Int, i: Intent?) {
         if (n != 1 || esito != RESULT_OK || i == null) return
         val l = i.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(i.data)
+        val scelti = ArrayList<Nuovo>()
         // Solo documenti scelti dall'utente: mai file interni dell'app.
         for (u in l) if (u.scheme == "content" && u.authority != packageName) {
             var nome = "allegato"; var misura = -1L
             try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) { nome = it.getString(0) ?: nome; misura = if (it.isNull(1)) -1 else it.getLong(1) } } } catch (e: RuntimeException) { }
-            nuovi += Nuovo(u, nome, contentResolver.getType(u) ?: "application/octet-stream", misura)
+            scelti += Nuovo(u, nome, contentResolver.getType(u) ?: "application/octet-stream", misura)
         }
+        val max = limite(); val bene = Peso.entra(scelti.map { it.misura }, peso(), max); val fuori = scelti.filterIndexed { n, _ -> !bene[n] }
+        nuovi += scelti.filterIndexed { n, _ -> bene[n] }
         disegnaAllegati()
+        val enorme = fuori.find { it.misura > max }
+        val motivo = if (enorme != null) tr("“{0}” pesa {1}: con questa casella gli allegati possono pesare al massimo {2} in tutto.", enorme.nome, Peso.mega(enorme.misura), Peso.mega(max))
+        else if (fuori.isNotEmpty()) tr("Non c’è più posto per {0}: con questa casella gli allegati possono pesare al massimo {1} in tutto.", fuori.joinToString(", ") { "“${it.nome}”" }, Peso.mega(max)) else return
+        FileGrandi(this).proponi(fuori.map { FileGrandi.File(it.uri, it.nome, it.tipo, it.misura) }, motivo, casella().email) { l -> collegati += l; orfani += l.map { it.id }; mettiLink(l); disegnaAllegati() }
+    }
+    /** One line for each file, above the signature. */
+    private fun mettiLink(l: List<FileGrandi.Link>) {
+        val coda = if (firma.isEmpty()) "" else "\n\n-- \n$firma"
+        val t = testo.text; var qui = if (coda.isNotEmpty() && t.toString().endsWith(coda)) t.length - coda.length else t.length
+        for (f in l) {
+            val capo = if (qui == 0 || t[qui - 1] == '\n') "" else "\n"
+            t.insert(qui, capo + f.nome + " (" + Peso.mega(f.misura) + ", " + f.spazio + ")\n"); qui += capo.length
+            t.setSpan(android.text.style.URLSpan(f.url), qui, qui + f.nome.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            qui = t.indexOf("\n", qui) + 1
+        }
+    }
+    private fun togliLink(f: FileGrandi.Link) {
+        val t = testo.text
+        for (x in t.getSpans(0, t.length, android.text.style.URLSpan::class.java)) if (x.url == f.url) {
+            val a = t.getSpanStart(x); var b = t.getSpanEnd(x); val dopo = " (" + Peso.mega(f.misura) + ", " + f.spazio + ")"
+            t.removeSpan(x); if (t.startsWith(dopo, b)) b += dopo.length; if (b < t.length && t[b] == '\n') b++
+            t.delete(a, b)
+        }
+        collegati -= f; orfani -= f.id; FileGrandi.togli(applicationContext, f.id)
     }
     private fun disegnaAllegati() {
         allegati.removeAllViews()
@@ -209,6 +225,9 @@ class Scrivi : Schermata() {
             .apply { background = v.tondo(v.col.superficie2, 16); setPadding(v.dp(14), 0, v.dp(4), 0); minimumHeight = v.dp(48); layoutParams = posto(sopra = v.dp(8)) })
         for (x in vecchi.toList()) uno(x.optString("filename"), x.optLong("size", -1)) { vecchi -= x }
         for (x in nuovi.toList()) uno(x.nome, x.misura) { nuovi -= x }
+        val max = limite(); val conPeso = max >= 0 && allegati.childCount > 0
+        for (x in collegati.toList()) uno(x.nome + " · " + x.spazio, x.misura) { togliLink(x) }
+        if (conPeso) allegati.addView(v.testo(tr("{0} su {1} al massimo", Peso.mega(peso()), Peso.mega(max)), 12.5, colore = if (peso() > max) v.col.pericolo else v.col.tenue).apply { setPadding(v.dp(14), v.dp(8), 0, 0) })
     }
 
     // ---- salvare e spedire --------------------------------------------------------------------------
@@ -251,12 +270,14 @@ class Scrivi : Schermata() {
     private fun invia(quando: Long?) {
         if (!pronto || inviando) return
         if (listOf(a, cc, ccn).all { pulito(it).isEmpty() }) { avviso(tr("Aggiungi almeno un destinatario")); return }
+        // With another mailbox chosen, what was fine before may be too much.
+        limite().let { if (it >= 0 && peso() > it) { avviso(tr("Gli allegati pesano {0}: con questa casella possono pesare al massimo {1} in tutto.", Peso.mega(peso()), Peso.mega(it))); return } }
         val via = {
             inviando = true; accendi(false); nascondiTastiera(); avviso(tr("Invio…"))
             val c = carico(true, quando).put("track", traccia != "no").put("trackNotice", traccia == "avviso")
             fai({ modulo("/api/send", c) }, { e -> inviando = false; accendi(true); sbaglio(e) }) { r ->
                 // Prima si chiude, poi si dice: altrimenti l'avviso resta su questa schermata, che se ne va.
-                aScrivere = false; pronto = false; finish()
+                aScrivere = false; pronto = false; orfani.clear(); finish()
                 val coda = r.optJSONObject("queued")
                 // L'avviso resta finché si può ancora fermare o anticipare.
                 val subito = coda != null && !coda.optBoolean("scheduled"); val dura = if (subito) (istante(coda!!.str("sendAt")) - System.currentTimeMillis()).coerceIn(1000, 600_000) else 0
@@ -274,7 +295,7 @@ class Scrivi : Schermata() {
         inviando = true; accendi(false); salva.text = tr("Salvo…"); val c = carico(false); val fatta = impronta()
         fun fine() { inviando = false; accendi(true); salva.text = tr("Salva bozza") }
         fai({ val r = modulo("/api/drafts", c).optJSONObject("draft"); r to if (r != null && !esci && (nuovi.isNotEmpty() || vecchi.isNotEmpty())) Api.ogg(this, "GET", "/api/message?" + Rif(r).chiesta + "&remote=0", tempo = 75_000) else null }, { e -> fine(); sbaglio(e) }) { (r, d) ->
-            fine(); scartaSalvataggio(); novita()
+            fine(); scartaSalvataggio(); novita(); orfani.clear()
             if (esci) { pronto = false; aScrivere = false; finish(); dillo(tr("Bozza salvata")); return@fai }
             // Il salvataggio automatico di prima è stato buttato: il prossimo è nuovo.
             salvataggio = UUID.randomUUID().toString()
@@ -287,7 +308,7 @@ class Scrivi : Schermata() {
     }
     private fun impronta() = listOf(a, cc, ccn, oggetto, testo).joinToString("\u0000") { if (it === testo) testo.html() else it.text.toString() } + vecchi.size + "," + nuovi.size
     private fun scartaSalvataggio() { val c = applicationContext; val id = salvataggio; FILI.execute { try { Api.testo(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
-    private fun esci() { scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
+    private fun esci() { orfani.forEach { FileGrandi.togli(applicationContext, it) }; scartaSalvataggio(); pronto = false; aScrivere = false; finish() }
     private fun toccato() = pronto && (impronta() != prima || intent.getStringExtra("ripresa") != null)
     private fun butta() { if (inviando) return; if (!toccato()) indietro() else chiedi(tr("Butta via"), tr("Buttare questo messaggio?"), tr("Butta via"), true, ::esci) }
     override fun indietro() {

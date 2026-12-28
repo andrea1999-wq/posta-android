@@ -142,6 +142,25 @@ private fun calendario() {
     val g = java.time.LocalDate.of(2026, 12, 26); val x = Modulo.nuovo("c", g, g.atTime(23, 40)); ok(x.alleDa.hour == 23 && x.al == g.plusDays(1) && x.alleA.hour == 0, "ultima ora")
     val y = x.copy(titolo = "x").conInizio(g.plusDays(2), java.time.LocalTime.of(8, 30)); ok(y.al == g.plusDays(2) && y.alleA.toString() == "09:30" && y.errore(null) == null, "durata")
     ok(x.errore(null) != null && y.copy(al = g).errore(null) != null && y.copy(ripeti = "daily", finoAl = g).errore(null) != null, "errori")
+    ok(Giorni.luogo("Via Roma 1\n Napoli") == "Via Roma 1, Napoli" && Giorni.luogo("https://meet.example.com/x") == null && Giorni.luogo(" ") == null, "luogo")
+    fun nome(n: Int, intero: Boolean) = Modulo.nomePromemoria(n, intero) { k, v -> v.foldIndexed(k) { i, s, x -> s.replace("{$i}", x.toString()) } }
+    ok(nome(0, false) == "All'inizio" && nome(120, false) == "2 ore prima" && nome(2880, false) == "2 giorni prima" && nome(15, false) == "15 minuti prima", "nomi dei promemoria")
+    ok(nome(-540, true) == "Il giorno stesso alle 09:00" && nome(900, true) == "Il giorno prima alle 09:00" && nome(2340, true) == "2 giorni prima alle 09:00", "promemoria dei giorni interi")
+}
+private fun impostazioni() {
+    val web = File("web/src/components/SettingsDialog.tsx").readText().substringAfter("export const SEZIONI").substringBefore("\n];")
+    val sue = Regex("""id: '(\w+)', nome: tr`([^`]+)`, che: tr`([^`]+)`, colore: '#(\w+)'""").findAll(web).map { it.groupValues.drop(1) }.toList()
+    ok(sue.size == 10 && Sezioni.TUTTE.map { listOf(it.id, it.nome, "%06x".format(it.tinta and 0xFFFFFF)) } == sue.map { listOf(it[0], it[1], it[3]) }, "sezioni come nel web")
+    ok(Sezioni.misto(0xFF000000.toInt(), -1, .5f) == 0xFF808080.toInt() && Sezioni.dove("filtri") == 4 && Sezioni.dove("boh") == 0 && Sezioni.dove(null) == 0, "colori e posti")
+    ok(Giro.diLato(30f, 4f, 10f) == true && Giro.diLato(3f, 30f, 10f) == false && Giro.diLato(4f, 3f, 10f) == null && Giro.fatto(-.4f, 0f) == 1 && Giro.fatto(-.1f, -900f) == 1 && Giro.fatto(.1f, 0f) == 0, "giro di pagina")
+    ok(Regole.azioni("owner", "manager", false).size == 5 && Regole.azioni("manager", "manager", false).isEmpty() && Regole.azioni("manager", "user", false) == listOf("limits", "reset", "delete") && Regole.azioni("owner", "owner", true).isEmpty(), "chi può che cosa")
+    ok(Regole.percento(8.0, 10) == 80 && Regole.percento(8.0, 0) == null && Regole.usato("cache", 104857600) == 100.0, "misure")
+    ok(Peso.entra(listOf(5, 8, 3), 0, 10) == listOf(true, false, true) && Peso.entra(listOf(-1, 99), 0, -1) == listOf(true, true), "peso degli allegati")
+    ok(Pagina.daCitare("<p>a</p><img data-posta-part=\"2\" alt=\"x\"><img data-posta-part=\"3\"><img src=\"data:image/png;base64,QQ\">", mapOf("2" to "data:image/png;base64,QQ")) == "<p>a</p><img src=\"data:image/png;base64,QQ\"  alt=\"x\"><img src=\"data:image/png;base64,QQ\">", "foto nella risposta")
+    var mandati = 0L; val u = Caricamento.manda(10, 4, { false }, { mandati = it }, {}, Exception("fermo")) { da, n -> Caricamento.Punto(da + n, if (da + n == 10L) "https://example.com/x" else null) }; ok(u == "https://example.com/x" && mandati == 8L, "a pezzi")
+    ok(try { Caricamento.manda(10, 4, { false }, {}, {}, java.io.IOException("fermo")) { da, _ -> Caricamento.Punto(da, null) }; false } catch (e: java.io.IOException) { e.message == "fermo" }, "non va avanti")
+    ok(Filtro.scegliendo("casella:li") == "li" && Filtro.scegliendo("casella:li ") == null && Filtro.conCasella("ciao mailbox:li", "a@libero.it") == "ciao mailbox:a@libero.it " && Filtro.CASELLA.valore("casella:a@libero.it x") == "a@libero.it" && Filtro.contiene("LIB", "Libero") , "casella nella ricerca")
+    ok(Filtro.OGGETTO.con("da:", "it") == "oggetto:", "un filtro a metà non inghiotte il nuovo")
 }
 private fun temi() {
     ok(Temi.TUTTI.keys.toList() == listOf("light", "white", "sepia", "dark", "amoled", "gray", "darcula", "dracula", "nord"), "temi ${Temi.TUTTI.keys}")
@@ -200,7 +219,7 @@ private fun nomi() {
 }
 fun main(a: Array<String>) {
     cassa()
-    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
+    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); impostazioni(); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
     val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")

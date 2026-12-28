@@ -130,7 +130,7 @@ internal class Vista(val c: Context) {
 
     /** Un riquadro bianco dagli angoli tondi: uno per argomento. */
     fun scheda(vararg figli: View) = colonna(17, *figli).apply { background = tondo(col.superficie, 24, col.contorno); layoutParams = posto(sotto = dp(12)) }
-    fun etichetta(s: String) = testo(s, 13.5, true, col.testo2).apply { layoutParams = posto(sotto = dp(8)) }
+    fun etichetta(s: String) = testo(s, 13.5, true, etichette ?: col.testo2).apply { layoutParams = posto(sotto = dp(8)) }
     fun spiega(s: CharSequence) = testo(s, 13.5, colore = col.tenue).apply { setLineSpacing(0f, 1.12f); layoutParams = posto(sopra = dp(6)) }
 
     /** Fra due o tre cose, una: capsula grigia con il cursore bianco. */
@@ -147,16 +147,28 @@ internal class Vista(val c: Context) {
         voci.forEachIndexed { i, s -> f.addView(testo(s, 14.5, true, righe = 1).apply { gravity = Gravity.CENTER; minHeight = dp(38); setPadding(dp(15), 0, dp(15), 0); accessibilityDelegate = PULSANTE; setOnClickListener { segna(i); scegli(i) } }, posto(GIUSTO).apply { marginEnd = dp(7) }) }
         segna(ora); return h
     }
-    /** The settings' tabs: icon above, name below, all in sight. `da fare`: a dot on what is still to set up. */
-    fun schede(voci: List<Triple<String, Int, Boolean>>, ora: Int, daFare: String, scegli: (Int) -> Unit) = fila().apply {
-        setPadding(dp(12), 0, dp(12), dp(12))
-        voci.forEachIndexed { i, (nome, icona, manca) -> val si = i == ora; val tinta = if (si) Color.WHITE else col.testo2
-            addView(FrameLayout(c).apply {
-                addView(colonna(0, figura(icona, tinta, 18), testo(nome, 11, true, tinta, 1).apply { gravity = Gravity.CENTER; layoutParams = posto(sopra = dp(3)); if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(8, maxOf(9, (11 * c.resources.configuration.fontScale).roundToInt()), 1, android.util.TypedValue.COMPLEX_UNIT_DIP) }).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(PIENO, PIENO))
-                if (manca) addView(View(c).apply { background = tondo(col.notifica, 99) }, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.TOP or Gravity.END).apply { topMargin = dp(5); rightMargin = dp(7) })
-                background = tocco(if (si) tondo(col.pieno, 18) else null, 18); isSelected = si; contentDescription = if (manca) "$nome. $daFare" else nome; accessibilityDelegate = PULSANTE; setPadding(dp(2), 0, dp(2), 0); setOnClickListener { scegli(i) }
-            }, posto(0, dp(56), 1f).apply { if (i > 0) marginStart = dp(4) })
+    /** The colour of the field names, in the section one is in; null: the usual one. */
+    var etichette: Int? = null
+    /** The sections of the settings, one after the other, each with its colour. */
+    fun striscia(voci: List<Sezione>, ora: Int, nomi: (String) -> String, /** The one with something left to do. */ manca: String?, daFare: String, /** Where the strip was before. */ da: Int, scegli: (Int) -> Unit) = HorizontalScrollView(c).apply {
+        isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(14), 0, dp(14), dp(12)); val linea = fila(); addView(linea)
+        voci.forEachIndexed { i, x -> val si = i == ora; val nome = nomi(x.nome); val fare = x.id == manca
+            linea.addView(fila(iconaSezione(x.icona, x.tinta, 30), testo(nome, 14.5, true, if (si) col.testo else col.testo2, 1).apply { layoutParams = posto(GIUSTO).apply { marginStart = dp(9) } }).apply {
+                if (fare) addView(View(c).apply { background = tondo(col.notifica, 99) }, posto(dp(8), dp(8)).apply { marginStart = dp(7) })
+                background = tocco(tondo(if (si) Sezioni.misto(x.tinta, col.superficie, if (col.scuro) .34f else .2f) else col.superficie, 16, if (si) x.tinta else col.contorno), 16); isSelected = si
+                contentDescription = if (fare) "$nome. $daFare" else nome; accessibilityDelegate = PULSANTE; minimumHeight = dp(44); setPadding(dp(7), 0, dp(14), 0); setOnClickListener { scegli(i) }
+            }, posto(GIUSTO, dp(44)).apply { if (i > 0) marginStart = dp(7) })
         }
+        val h = this
+        h.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, r: Int, d: Int, e: Int, f: Int, g: Int, i: Int) {
+            if (r <= a) return
+            h.removeOnLayoutChangeListener(this); h.scrollTo(da, 0); linea.getChildAt(ora)?.let { y -> h.post { h.smoothScrollTo(maxOf(0, y.left - (h.width - y.width) / 2), 0) } }
+        } })
+    }
+    fun iconaSezione(quale: Int, tinta: Int, grande: Int) = FrameLayout(c).apply { background = tondo(tinta, grande / 3); addView(figura(quale, Color.WHITE), FrameLayout.LayoutParams(dp(grande * .57f), dp(grande * .57f), Gravity.CENTER)); layoutParams = posto(dp(grande), dp(grande)) }
+    /** Which section one is in, and what is there. */
+    fun testaSezione(nome: String, che: String, quale: Int, tinta: Int) = fila(iconaSezione(quale, tinta, 42), colonna(0, testo(nome, 18, true), testo(che, 13.5, colore = col.testo2)).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = dp(13) } }).apply {
+        background = tondo(Sezioni.misto(tinta, col.superficie, if (col.scuro) .3f else .15f), 24); setPadding(dp(16), dp(13), dp(16), dp(13)); layoutParams = posto(sotto = dp(12))
     }
     /** Un campo che apre un elenco di scelte. */
     fun tendina(ora: String, nome: String, apri: (TextView) -> Unit) = testo(ora, 16, righe = 1).apply {
@@ -288,6 +300,8 @@ internal class Avatar(private val v: Vista, private val misura: Number = 44) : V
         if (di.isNotEmpty() && Posta.preferenze.optBoolean("contactPhotos")) { val per = di; Foto.chiedi(v.c, per) { if (di == per) { foto = it; invalidate() } } }
         invalidate()
     }
+    /** Somebody known only by name. */
+    fun chiamato(nome: String) { di = ""; foto = null; lettere = iniziali(Persona(nome, "")); colore = colore(nome); invalidate() }
     override fun onDraw(k: Canvas) {
         val r = width / 2f; val b = foto
         p.shader = null

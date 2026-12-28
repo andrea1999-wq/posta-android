@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.text.TextUtils
 import android.webkit.*
+import org.json.JSONObject
 
 /**
  * Il riquadro isolato con l'HTML di un messaggio, già ripulito dal server: niente programmi, niente rete, niente file.
@@ -68,6 +69,20 @@ internal class Pagina(c: Context, collegamento: (Uri) -> Unit) : WebView(c) {
             return "<!doctype html><html><head><meta charset=\"utf-8\">" + (if (titolo != null) "<title>${TextUtils.htmlEncode(titolo)}</title>" else "") + "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
                 (if (scura) "<meta name=\"color-scheme\" content=\"dark\">" else "") + "<style>$base</style><style>${adatta?.css(css) ?: css}</style><style>$fine</style></head><body>$testata${adatta?.html(html) ?: html}</body></html>"
         }
+        private val POSTI = Regex("data-posta-part=\"([0-9.]+)\"")
+        private val DISEGNATE = Regex("image/(png|jpe?g|gif|webp|avif|bmp)", RegexOption.IGNORE_CASE)
+        /** Which attachments the text of a large message is waiting for: its pictures come apart. */
+        fun attese(html: String, d: JSONObject): List<JSONObject> {
+            val parti = POSTI.findAll(html).map { it.groupValues[1] }.toSet()
+            return d.optJSONArray("attachments").oggetti().filter { it.str("part") in parti && it.optString("mimeType").matches(DISEGNATE) && it.optLong("size") < 25 shl 20 }
+        }
+        /** Part -> ready picture. Those that don't arrive are missing. Not on the main thread. */
+        fun prese(c: Context, q: Rif, d: JSONObject, html: String): Map<String, String> = attese(html, d).mapNotNull { x ->
+            try { x.getString("part") to "data:${x.getString("mimeType")};base64," + android.util.Base64.encodeToString(Api.apri(c, "GET", "/api/attachment?${q.chiesta}&part=${Api.q(x.getString("part"))}", tempo = 120_000).inputStream.use { it.readBytes() }, android.util.Base64.NO_WRAP) } catch (e: java.io.IOException) { null }
+        }.toMap()
+        fun riempita(html: String, m: Map<String, String>) = POSTI.replace(html) { x -> m[x.groupValues[1]]?.let { "src=\"$it\" ${x.value}" } ?: x.value }
+        /** For a reply: a picture that didn't arrive would be sent as an empty box. */
+        fun daCitare(html: String, m: Map<String, String>) = riempita(html, m).replace(Regex("<img\\b[^>]*>")) { if (POSTI.containsMatchIn(it.value) && !it.value.contains(" src=\"data:")) "" else POSTI.replace(it.value, "") }
         /** Testo semplice come HTML, senza che possa contenere altro. */
         fun daTesto(s: String): String = TextUtils.htmlEncode(s).replace(Regex("\r?\n"), "<br>")
     }

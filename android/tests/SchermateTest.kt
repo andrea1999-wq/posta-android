@@ -164,7 +164,7 @@ class SchermateTest {
     }
     @Test fun h_impostazioniETemaScuro() {
         entra(); elenco()
-        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); tocca(i, "Posta"); aspetta("posta") { c(i, "Mostra sempre le immagini") }
+        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); tocca(i, "Lettura"); aspetta("lettura") { c(i, "Mostra sempre le immagini") }
         val s = trova(i, "Mostra sempre le immagini").first { it is CompoundButton } as CompoundButton; val prima = s.isChecked; s.isChecked = !prima
         aspetta("cambiata") { Api.ogg(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !prima }
         preferenza("theme", "dark"); Posta.dimentica(); Dati.di(c).edit().putString("tema", "dark").commit()
@@ -215,7 +215,7 @@ class SchermateTest {
     @Test @Config(shadows = [Finta::class], sdk = [29, 35]) fun o_impostazioniProtette() {
         val nome = "Chiedi impronta o volto per aprire Posta"
         conBlocco(); Dati.accesso(c, "__Host-posta=finto"); Posta.io = JSONObject().put("hasPassword", true).put("preferences", JSONObject())
-        val x = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 3)).setup().get()
+        val x = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "sicurezza")).setup().get()
         assertTrue(coperta(x, nome)); no(); assertTrue(coperta(x, nome)); tocca(x, "Sblocca"); si(); assertFalse(coperta(x, nome))
         // L'interruttore cambia solo dopo la verifica, in tutti e due i versi.
         fun leva() = trova(x, nome).first { it is CompoundButton } as CompoundButton
@@ -226,8 +226,8 @@ class SchermateTest {
     }
     @Test fun q_schedeImpostazioni() {
         entra(); elenco(); preferenza("alwaysShowImages", false); Posta.dimentica()
-        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Posta smart") }
-        tocca(i, "Posta"); aspetta("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-posta")
+        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("aspetto") { c(i, "Dimensione del testo") }
+        tocca(i, "Lettura"); aspetta("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-posta")
         val d = viste(i.window.decorView).first { it.contentDescription == "Dominio da ammettere" } as EditText; d.setText("Negozio.example.com"); scritta(i, "Aggiungi"); aspetta("aggiunto") { c(i, "Togli negozio.example.com") }
         assertEquals("negozio.example.com", Api.lista(c, "/api/image-domains")[0].getString("domain")); tocca(i, "Togli negozio.example.com"); aspetta("tolto") { c(i, "Nessuno: le immagini") }
         tocca(i, "Notifiche"); foto(i, "21-notifiche"); tocca(i, "Sicurezza"); aspetta("sicurezza") { fermo(i) && c(i, "questo") && c(i, "Attività recente") }; assertTrue(c(i, "Non attiva: chi scopre")); foto(i, "22-sicurezza")
@@ -243,6 +243,21 @@ class SchermateTest {
         tocca(x, "Settimana"); aspetta("settimana") { fermo(x) }; foto(x, "32-settimana"); tocca(x, "Elenco"); aspetta("elenco") { c(x, "Dentista") }; foto(x, "33-elenco")
         tocca(x, "Dentista"); filo.idle(); foto(x, "34-dettaglio"); tocca(x, "Elimina"); filo.idle(); scritta(x, "Elimina"); aspetta("tolto") { !c(x, "Dentista") }
         tocca(x, "Mese"); tocca(x, "Gestisci i calendari"); aspetta("fonti") { c(x, "Feste") && c(x, "Ufficio") }; foto(x, "35-calendari")
+    }
+    /** Moving, stretching and the form: what is sent is only what changed. */
+    @Test fun ra_eventi() {
+        fun ok(si: Boolean, che: String) = assertTrue(che, si)
+        val g = java.time.LocalDate.of(2026, 12, 26)
+        val z = java.time.ZoneId.systemDefault()
+        fun ist(d: java.time.LocalDate, h: Int, mi: Int = 0) = d.atTime(h, mi).atZone(z).toInstant().toString()
+        fun evento(da: String, a: String, intero: Boolean = false) = Evento(org.json.JSONObject().put("calendarId", "c").put("title", "x").put("start", da).put("end", a).put("allDay", intero).put("reminders", org.json.JSONArray(listOf(15))).put("guests", org.json.JSONArray(listOf(org.json.JSONObject().put("address", "anna@example.com").put("name", "Anna").put("state", "yes")))))
+        val e = evento(ist(g, 9), ist(g, 10)); ok(Giorni.spostato(e, 1, 30) == (ist(g.plusDays(1), 9, 30) to ist(g.plusDays(1), 10, 30)), "spostato")
+        ok(Giorni.allungato(e, 30).second == ist(g, 10, 30) && Giorni.allungato(e, -300).second == ist(g, 9, 15), "allungato, mai meno di un quarto d'ora")
+        ok(Giorni.spostato(evento("2026-12-26", "2026-12-28", true), 3) == ("2026-12-29" to "2026-12-31"), "spostato intero")
+        val com = Modulo.di(e); ok(com.json(com).let { !it.has("reminders") && !it.has("guests") }, "ciò che non cambia non parte")
+        val j = com.copy(promemoria = listOf(5, 60), invitati = "", da = "k").json(com); ok(j.getJSONArray("reminders").length() == 2 && j.getJSONArray("guests").length() == 0 && j.getString("from") == "k", "promemoria e invitati")
+        val q = Modulo.proposto(org.json.JSONObject().put("title", "Cena").put("start", ist(g, 20)).put("end", ist(g, 22)).put("allDay", false).put("location", "Da Anna"), "c", g.atTime(8, 0), listOf(15)); ok(q.titolo == "Cena" && q.dal == g && q.alleDa.hour == 20 && q.alleA.hour == 22 && q.luogo == "Da Anna" && q.promemoria == listOf(15), "proposto da una mail")
+        ok(Modulo.proposto(org.json.JSONObject().put("title", "x"), "c", g.atTime(8, 0), emptyList()).let { it.dal == g && it.alleDa.hour == 9 }, "proposto senza giorno")
     }
     @Test fun s_uscita() {
         entra(); elenco(); preferenza("signature", "")
@@ -290,17 +305,19 @@ class SchermateTest {
     /** Un appuntamento per posta: si sceglie dove, poi si aggiorna da solo dov'è, e se l'annullano si toglie. */
     @Test fun sg_inviti() {
         entra(); elenco(); preferenza("inviteTarget", ""); fun eventi() = Api.ogg(c, "GET", "/api/events?from=${java.time.Instant.now()}&to=${java.time.Instant.now().plusSeconds(864000)}&tz=UTC").getJSONArray("events").oggetti().filter { it.getString("title") == "Controllo della vista" }
-        val y = viaggio("Appuntamento confermato"); aspetta("invito") { c(y, "Aggiungi al calendario") && fermo(y) }; assertEquals("una volta sola", 1, trova(y, "Aggiungi al calendario").size); assertTrue(c(y, "Controllo della vista") && c(y, "Via Roma 1")); foto(y, "59-invito")
-        aspetta("calendari") { filo.idle(); tocca(y, "Aggiungi al calendario"); filo.idleFor(java.time.Duration.ofSeconds(1)); c(y, "Dove lo metto?") }; assertTrue(c(y, "Un'altra app") && c(y, "Lavoro") && !c(y, "Feste")); foto(y, "60-invito-dove"); tocca(y, "Lavoro")
-        aspetta("aggiunto") { c(y, "✓ Aggiunto al calendario") && !c(y, "Aggiungi al calendario") }; foto(y, "61-invito-fatto"); assertEquals(1, eventi().size); val prima = eventi()[0].getString("start")
+        val y = viaggio("Appuntamento confermato"); aspetta("invito") { c(y, "Aggiungi senza rispondere") && fermo(y) }; assertEquals("una volta sola", 1, trova(y, "Aggiungi senza rispondere").size); assertTrue(c(y, "Controllo della vista") && c(y, "Via Roma 1")); foto(y, "59-invito")
+        aspetta("calendari") { filo.idle(); tocca(y, "Aggiungi senza rispondere"); filo.idleFor(java.time.Duration.ofSeconds(1)); c(y, "Dove lo metto?") }; assertTrue(c(y, "Un'altra app") && c(y, "Lavoro") && !c(y, "Feste")); foto(y, "60-invito-dove"); tocca(y, "Lavoro")
+        aspetta("aggiunto") { c(y, "✓ Aggiunto al calendario") && !c(y, "Aggiungi senza rispondere") }; foto(y, "61-invito-fatto"); assertEquals(1, eventi().size); val prima = eventi()[0].getString("start")
         tocca(y, "Fai sempre così"); aspetta("ricordato") { Posta.preferenze.optString("inviteTarget").length > 5 }
         val z = viaggio("Appuntamento spostato"); aspetta("spostato") { c(z, "Aggiorna nel calendario") }; assertTrue(c(z, "è segnato così")); foto(z, "62-invito-spostato"); tocca(z, "Aggiorna nel calendario"); aspetta("aggiornato") { c(z, "✓ Aggiornato nel calendario") }; assertTrue(eventi().size == 1 && eventi()[0].getString("start") > prima)
         val w = viaggio("Appuntamento annullato"); aspetta("annullato") { c(w, "Togli dal calendario") }; assertTrue(c(w, "Annullato da chi l'ha mandato.")); foto(w, "63-invito-annullato"); tocca(w, "Togli dal calendario"); aspetta("tolto") { c(w, "✓ Tolto dal calendario") }; assertTrue(eventi().isEmpty())
         // Dalle impostazioni si passa a un'altra app: il file si apre subito.
-        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get(); aspetta("impostazioni") { c(i, "Nel calendario Lavoro") }; tocca(i, "Nel calendario Lavoro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Chiedi ogni volta dove metterli")); tocca(i, "Aprili con un'altra app")
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "lettura")).setup().get(); aspetta("impostazioni") { c(i, "Nel calendario Lavoro") }; tocca(i, "Nel calendario Lavoro"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(i, "Chiedi ogni volta dove metterli")); tocca(i, "Aprili con un'altra app")
         aspetta("preferenza") { Posta.preferenze.optString("inviteTarget") == "app" && c(i, "Aprili con un'altra app") }; foto(i, "64-inviti-impostazioni")
         val k = viaggio("Appuntamento confermato"); aspetta("altra app") { c(k, "Apri con un'altra app") && c(k, "Scegli dove") }; val scritto = java.io.ByteArrayOutputStream(); for (n in 1..9) Shadows.shadowOf(k.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), scritto)
         tocca(k, "Apri con un'altra app"); aspetta("aperto") { generateSequence { Shadows.shadowOf(k).nextStartedActivity }.any { it.type == "text/calendar" } }; assertTrue("BEGIN:VEVENT" in scritto.toString()); preferenza("inviteTarget", "")
+        // Answering only: the calendar is left alone, and the answer stays marked.
+        preferenza("inviteTarget", "app"); Posta.dimentica(); elenco(); val r = viaggio("Appuntamento confermato"); aspetta("domanda") { c(r, "Ci sarai?") && c(r, "Forse") }; tocca(r, "Forse"); aspetta("risposto") { trova(r, "Forse").any { it.isSelected } }; foto(r, "64b-invito-risposta"); preferenza("inviteTarget", "")
     }
     /** Una fattura tedesca in XML si legge come un messaggio. */
     @Test fun sh_fattura() {
@@ -330,7 +347,7 @@ class SchermateTest {
         assertEquals(listOf("xrechnung.xml", "Stunden.txt"), r.insertStatements.takeLast(2).map { it.contentValues.getAsString("_display_name") }); assertTrue(r.insertStatements.takeLast(2).all { it.contentValues.getAsString("relative_path") == "Download/Rechnung RE-2026-118" })
         // Con una cartella scelta.
         val finte = Robolectric.buildContentProvider(Cartelle::class.java).create("prova.documenti").get(); val scelta = android.provider.DocumentsContract.buildTreeDocumentUri("prova.documenti", "primary:Documenti/Posta")
-        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 0)).setup().get(); aspetta("impostazioni") { c(i, "Nella cartella Download") }; tocca(i, "Cambia"); val chiesto = Shadows.shadowOf(i).nextStartedActivityForResult; assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, chiesto.intent.action)
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "lettura")).setup().get(); aspetta("impostazioni") { c(i, "Nella cartella Download") }; tocca(i, "Cambia"); val chiesto = Shadows.shadowOf(i).nextStartedActivityForResult; assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, chiesto.intent.action)
         Shadows.shadowOf(i).receiveResult(chiesto.intent, Activity.RESULT_OK, Intent().setData(scelta)); aspetta("scelta") { c(i, "Documenti/Posta") }; foto(i, "28-cartella")
         val nella = "primary:Documenti/Posta/Rechnung RE-2026-118"; val dentro = java.io.ByteArrayOutputStream(); for (n in listOf("xrechnung.xml", "Stunden.txt")) r.registerOutputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(scelta, "$nella/$n"), dentro)
         filo.idleFor(java.time.Duration.ofSeconds(20)); tocca(y, "Scarica tutti (2)"); aspetta("nella scelta") { finte.file.size == 3 && c(y, "Salvati nella cartella") }; assertEquals(setOf(nella, "$nella/xrechnung.xml", "$nella/Stunden.txt"), finte.file.keys.toSet()); assertTrue("zwei Stunden" in dentro.toString())
@@ -338,7 +355,7 @@ class SchermateTest {
     }
     /** Tutta la posta in un file, e un file di nuovo dentro. */
     @Test fun sj_trasferimenti() {
-        fun impostazioni() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get()
+        fun impostazioni() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "lettura")).setup().get()
         fun finito(a: Activity, t: String) = aspetta(t, 40) { filo.idleFor(java.time.Duration.ofSeconds(1)); trova(a, t).any { "% ·" !in (it as TextView).text } && !Trasporto.scarico }
         entra(); elenco(); val i = impostazioni(); aspetta("riquadro") { c(i, "Importa ed esporta la posta") && c(i, "Tutte le cartelle") }
         val zip = java.io.ByteArrayOutputStream(); for (n in 1..40) Shadows.shadowOf(c.contentResolver).registerOutputStream(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, n.toLong()), zip)
@@ -416,7 +433,7 @@ class SchermateTest {
         val x = elenco().get(); val largo = x.window.decorView.width; scorri(x, largo * .2f); assertFalse("di serie spento", aperto(x))
         Dati.di(c).edit().putBoolean("menuGesto", true).commit(); scorri(x, largo * .12f); assertFalse("troppo poco", aperto(x)); scorri(x, largo * .7f); assertTrue(aperto(x)); foto(x, "61-menu-aperto")
         Dati.di(c).edit().remove("menuGesto").commit()
-        val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("voce") { c(i, "Apri il menu scorrendo verso destra") }
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "elenco")).setup().get(); aspetta("voce") { c(i, "Apri il menu scorrendo verso destra") }
     }
     @Test fun t_iscrizioniEVirus() {
         entra(); val x = elenco().get(); tocca(x, "Cartelle"); tocca(x, "Iscrizioni"); aspetta("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && fermo(x) }; foto(x, "50-iscrizioni")
@@ -460,8 +477,7 @@ class SchermateTest {
         // Senza l'elenco delle cartelle il pulsante c'è lo stesso.
         val note = Posta.caselle[0].cartelle; Posta.caselle[0].cartelle = null; assertTrue(c(apri(x, "Messaggio vecchio 6"), "È spam")); Posta.caselle[0].cartelle = note
         tocca(y, "Non è spam"); aspetta("tolto") { fermo(y) && !c(y, "Sembra spam.") && c(y, "Testo di prova") }
-        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "posta")).setup().get()
-        if (!c(i, "Avvisami se un messaggio sembra spam")) { trova(i, "Posta").firstOrNull()?.let { tocca(i, "Posta") } }
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "filtri")).setup().get()
         aspetta("impostazioni") { c(i, "Messaggi imparati: 0 di spam") }; foto(i, "82-impostazioni-spam")
         tocca(i, "Impara dalla posta che ho già"); aspetta("imparato", 40) { c(i, "Messaggi imparati: 1 di spam") }
     }
@@ -486,7 +502,7 @@ class SchermateTest {
         scritta(y, "Categoria"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(y, "98-scegli-categoria"); scritta(y, "Lavoro"); filo.idleFor(java.time.Duration.ofSeconds(1)); scritta(y, "Solo questa")
         fun dove() = Api.ogg(c, "GET", "/api/messages?accountId=${Posta.caselle[0].id}&folder=INBOX").getJSONArray("messages").oggetti().first { it.getString("subject") == "Fattura di dicembre" }.optString("topic")
         aspetta("spostata") { dove() == "work" }
-        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1).putExtra("categorie", true)).setup().get(); aspetta("impostazioni") { c(i, "Dividi le mail in categorie") && c(i, "Aggiungi una categoria") }; foto(i, "98-categorie-impostazioni")
+        val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "filtri").putExtra("categorie", true)).setup().get(); aspetta("impostazioni") { c(i, "Dividi le mail in categorie") && c(i, "Aggiungi una categoria") }; foto(i, "98-categorie-impostazioni")
         tocca(i, "Aggiungi una categoria"); campi(i).first { it.hint?.toString() == "Nome della categoria" }.setText("Casa"); scritta(i, "Salva"); aspetta("aggiunta") { Posta.argomenti.any { it.nome == "Casa" && !it.serie } }
         tocca(i, "Elimina: Casa"); filo.idleFor(java.time.Duration.ofSeconds(1)); scritta(i, "Elimina"); aspetta("eliminata") { Posta.argomenti.none { it.nome == "Casa" } }
     }
@@ -499,7 +515,7 @@ class SchermateTest {
     }
     /** The shared entries go below the mailboxes when chosen in the settings. */
     @Test fun zf_postoDelMenu() {
-        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("menu") { c(i, "Sotto le caselle") }; tocca(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Dati.menuSotto(c))
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "elenco")).setup().get(); aspetta("menu") { c(i, "Sotto le caselle") }; tocca(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Dati.menuSotto(c))
         val x = elenco().get(); tocca(x, "Cartelle"); filo.idle(); val t = viste(x.window.decorView).filter { it is TextView && it.siVede() }.map { (it as TextView).text.toString() }.toList(); foto(x, "102-menu-sotto")
         Dati.di(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
     }
@@ -514,11 +530,11 @@ class SchermateTest {
     }
     /** The manager invites, the guest gets in from the first screen, then comes back in with a link and is finally removed. */
     @Test fun zea_utenti() {
-        entra(); fun apri() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.UTENTI)).setup().get()
+        entra(); fun apri() = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "utenti")).setup().get()
         fun link(x: Activity) = viste(x.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }.first { "#invito=" in it }
-        val i = apri(); aspetta("utenti") { c(i, "anna · tu") }
+        val i = apri(); aspetta("utenti") { c(i, "anna") && c(i, "Proprietario") }
         tocca(i, "Invita qualcuno"); campi(i).last().setText("Bea"); tocca(i, "Crea l'invito"); aspetta("collegamento") { c(i, "Manda questo collegamento a chi vuoi invitare") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(i, "101-invito")
-        val url = link(i); tocca(i, "Fatto"); filo.idleFor(java.time.Duration.ofSeconds(1)); aspetta("in attesa") { c(i, "Inviti in attesa") && c(i, "Bea") }; foto(i, "101b-utenti")
+        val url = link(i); tocca(i, "Fatto"); filo.idleFor(java.time.Duration.ofSeconds(1)); aspetta("in attesa") { c(i, "in attesa, scade il") && c(i, "Bea") }; foto(i, "101b-utenti")
         val anna = Dati.accesso(c); Dati.accesso(c, null)
         // A phone where Posta was just installed: the link is enough, server and code together.
         Dati.di(c).edit().remove("indirizzo").commit(); val p = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); campi(p).first().setText(url); tocca(p, "Collega"); aspetta("impronta") { c(p, "Riconosci questo server?") }
@@ -527,7 +543,7 @@ class SchermateTest {
         campi(m).let { it[0].setText("bea"); it[1].setText("una frase molto lunga"); it[2].setText("una frase molto lunga") }; tocca(m, "Crea utente"); aspetta("dentro") { Dati.accesso(c) != null }
         assertEquals("bea", Api.ogg(c, "GET", "/api/me").getString("name")); Dati.accesso(c, anna); Posta.dimentica()
         // Bea lost her password.
-        val j = apri(); aspetta("bea c'è") { trova(j, "Gestisci bea").isNotEmpty() }; tocca(j, "Gestisci bea"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(j, "103-gestisci"); tocca(j, "Ha perso la password")
+        val j = apri(); aspetta("bea c'è") { c(j, "bea") }; filo.idleFor(java.time.Duration.ofSeconds(1)); foto(j, "101c-persone"); tocca(j, "bea"); filo.idleFor(java.time.Duration.ofSeconds(1)); assertTrue(c(j, "Limiti") && c(j, "Nomina gestore") && c(j, "Cedi il server")); foto(j, "103-gestisci"); tocca(j, "Ha perso la password")
         campi(j).last().setText("una-password-lunga"); tocca(j, "Crea il collegamento"); aspetta("rientro") { c(j, "Manda questo collegamento a bea") }; val ritorno = link(j)
         Dati.accesso(c, null); val n = Robolectric.buildActivity(MainActivity::class.java).setup().get(); aspetta("modi") { c(n, "Crea un utente") }; tocca(n, "Ho un invito"); foto(n, "104-incolla")
         campi(n).single().setText("https://altro.example.com/" + ritorno.substring(ritorno.indexOf('#'))); tocca(n, "Continua"); assertTrue(c(n, "Questo invito è per un altro server: tocca «Cambia server» e incollalo lì."))
@@ -535,8 +551,8 @@ class SchermateTest {
         campi(n).forEach { it.setText("una frase tutta nuova") }; tocca(n, "Entra"); aspetta("rientrata") { Dati.accesso(c) != null }; assertEquals("bea", Api.ogg(c, "GET", "/api/me").getString("name"))
         // Whoever doesn't manage the server doesn't even see the tab.
         Posta.dimentica(); val b = Robolectric.buildActivity(Impostazioni::class.java).setup().get(); aspetta("bea") { Posta.io != null && c(b, "Assistenti") }; assertFalse(c(b, "Utenti"))
-        Dati.accesso(c, anna); Posta.dimentica(); val k = apri(); aspetta("elenco") { trova(k, "Gestisci bea").isNotEmpty() }; tocca(k, "Gestisci bea"); tocca(k, "Elimina utente"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(k, "106-elimina")
-        campi(k).last().setText("una-password-lunga"); trova(k, "Elimina utente").last().performClick(); aspetta("eliminata") { trova(k, "Gestisci bea").isEmpty() && c(k, "anna · tu") }
+        Dati.accesso(c, anna); Posta.dimentica(); val k = apri(); aspetta("elenco") { c(k, "bea") }; filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(k, "bea"); filo.idleFor(java.time.Duration.ofSeconds(1)); tocca(k, "Elimina utente"); filo.idleFor(java.time.Duration.ofSeconds(1)); foto(k, "106-elimina")
+        campi(k).last().setText("una-password-lunga"); trova(k, "Elimina utente").last().performClick(); aspetta("eliminata") { filo.idleFor(java.time.Duration.ofSeconds(1)); !c(k, "bea") && c(k, "anna") && c(k, "tu") && c(k, "Proprietario") }
     }
     /** A new version is proposed when the app opens; from the settings one chooses where updates come from. */
     @Test fun zda_aggiornamenti() {
@@ -562,7 +578,7 @@ class SchermateTest {
             assertEquals("raccogliere non è leggere", nonLetti, Api.ogg(c, "GET", "/api/messages?limit=100").getJSONArray("messages").oggetti().map(::Messaggio).filter { !it.letto }.map { it.rif }.toSet())
             assertFalse(Scorta.corpo(c, m.first { "Offerte" in it.oggetto }.rif)!!.optBoolean("remoteContentLoaded"))
             assertTrue(dove.listFiles()!!.none { f -> f.readBytes().toString(Charsets.ISO_8859_1).let { "alle 20" in it || "example.com" in it } })
-            val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", 1)).setup().get(); aspetta("scheda") { c(i, "Leggi la posta anche senza server") && c(i, "Occupa") }; foto(i, "109-scorta-scelta"); assertTrue(c(i, "30 giorni"))
+            val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "lettura")).setup().get(); aspetta("scheda") { c(i, "Leggi la posta anche senza server") && c(i, "Occupa") }; foto(i, "109-scorta-scelta"); assertTrue(c(i, "30 giorni"))
             // Nobody answers any more at that address.
             Posta.dimentica(); Dati.di(c).edit().putString("indirizzo", "https://127.0.0.1:9").commit()
             val x = Robolectric.buildActivity(MainActivity::class.java).setup().get(); aspetta("elenco dal telefono") { c(x, "Fattura di dicembre") && c(x, "Senza collegamento") && fermo(x) }; foto(x, "110-senza-server")
@@ -576,7 +592,7 @@ class SchermateTest {
     }
     /** The server's manager turns on Google and Microsoft from here. */
     @Test fun ze_accessi() {
-        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", Impostazioni.ACCESSI)).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
+        entra(); val i = Robolectric.buildActivity(Impostazioni::class.java, Intent().putExtra("scheda", "accessi")).setup().get(); aspetta("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
         tocca(i, "Configura"); aspetta("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")
     }
     /** Con due caselle: menu, inviati di tutte, temi. Per ultima, perché la seconda casella resta. */
@@ -620,5 +636,17 @@ class SchermateTest {
     @Test fun p_primoAvvio() {
         Dati.di(c).edit().clear().commit(); val x = Robolectric.buildActivity(MainActivity::class.java).create().get()
         assertTrue(x.isFinishing); assertEquals(Impostazioni::class.java.name, Shadows.shadowOf(x).nextStartedActivity.component!!.className)
+    }
+}
+
+/** Only the tests whose name begins like one of those asked for (POSTA_SOLO, separated by commas); without it, all of them. */
+object Solo {
+    @JvmStatic fun main(a: Array<String>) {
+        val soli = System.getenv("POSTA_SOLO")?.split(",")?.filter { it.isNotBlank() }.orEmpty(); val tutto = org.junit.runner.Request.aClass(SchermateTest::class.java)
+        val scelti = if (soli.isEmpty()) tutto else tutto.filterWith(object : org.junit.runner.manipulation.Filter() {
+            override fun shouldRun(d: org.junit.runner.Description) = d.isSuite || soli.any { d.methodName.startsWith(it) }
+            override fun describe() = soli.joinToString()
+        })
+        val r = org.junit.runner.JUnitCore().apply { addListener(org.junit.internal.TextListener(System.out)) }.run(scelti); System.exit(if (r.wasSuccessful()) 0 else 1)
     }
 }

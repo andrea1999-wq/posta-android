@@ -2,11 +2,9 @@ package it.posta.app
 
 import android.annotation.SuppressLint
 import android.graphics.*
-import android.text.InputType
 import android.view.*
 import android.widget.*
 import java.time.*
-import java.time.temporal.ChronoUnit
 import org.json.*
 
 /** Un calendario collegato. */
@@ -25,9 +23,46 @@ internal class Calendario(private val s: MainActivity) {
     private val capo = v.colonna(0)
     private val dentro = v.colonna(0)
     private val scorre = ScrollView(s).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; isFillViewport = true; addView(dentro) }
-    val vista = v.colonna(0, v.fila(v.icona(R.drawable.i_menu, s.tr("Cartelle"), v.col.testo) { s.apriMenu() }, titolo, giro, v.bottone(s.tr("Oggi"), false, alto = 42) { vai(LocalDate.now()) }.apply { layoutParams = posto(GIUSTO) }, v.icona(R.drawable.i_sinistra, s.tr("Indietro")) { sposta(-1) }, v.icona(R.drawable.i_destra, s.tr("Avanti")) { sposta(1) }).apply { setPadding(v.dp(8), v.dp(8), v.dp(12), v.dp(10)) },
-        v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), vista1) { vista1 = it; Dati.di(s).edit().putInt("vistaCalendario", it).apply(); disegna(true); leggiEventi() }.apply { layoutParams = posto(lato = v.dp(12), sotto = v.dp(12)) }, capo, scorre.apply { layoutParams = posto(PIENO, 0, 1f) })
-    init { disegna(true) }
+    /** Searching among the events: the field takes the place of the views. */
+    private var cercando = false; private var trovati: List<Evento>? = null; private var guasti: List<String> = emptyList(); private var giroCerca = 0
+    private val campo = v.cerca(s.tr("Cerca fra gli appuntamenti"), col.superficie).apply { visibility = View.GONE; layoutParams = posto(0, peso = 1f); filters = arrayOf(android.text.InputFilter.LengthFilter(200)) }
+    private val chiedi = Runnable { trova() }
+    private val lente = v.icona(R.drawable.i_cerca, s.tr("Cerca"), dentro = 19) { cerca(!cercando) }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(4) }
+    private val viste = v.segmenti(listOf(s.tr("Mese"), s.tr("Settimana"), s.tr("Elenco")), vista1) { vista1 = it; Dati.di(s).edit().putInt("vistaCalendario", it).apply(); disegna(true); leggiEventi() }.apply { layoutParams = posto(0, peso = 1f) }
+    val vista = v.colonna(0, v.fila(v.icona(R.drawable.i_menu, s.tr("Cartelle"), v.col.testo) { s.apriMenu() }, titolo, giro, v.bottone(s.tr("Oggi"), false, alto = 42) { if (cercando) cerca(false); vai(LocalDate.now()) }.apply { layoutParams = posto(GIUSTO) }, v.icona(R.drawable.i_sinistra, s.tr("Indietro")) { sposta(-1) }, v.icona(R.drawable.i_destra, s.tr("Avanti")) { sposta(1) }).apply { setPadding(v.dp(8), v.dp(8), v.dp(12), v.dp(10)) },
+        v.fila(viste, campo, lente).apply { layoutParams = posto(lato = v.dp(12), sotto = v.dp(12)) }, capo, scorre.apply { layoutParams = posto(PIENO, 0, 1f) })
+    init {
+        campo.setOnEditorActionListener { _, _, _ -> s.nascondiTastiera(); true }
+        campo.quandoCambia { if (cercando) { Schermata.FILO.removeCallbacks(chiedi); Schermata.FILO.postDelayed(chiedi, 300) } }
+        disegna(true)
+    }
+    /** Where a notice wants to go. */
+    fun mostra(g: LocalDate) { if (cercando) cerca(false); vai(g) }
+    /** True if there was a search to close. */
+    fun indietro(): Boolean { if (!cercando) return false; cerca(false); return true }
+    private fun cerca(si: Boolean) {
+        cercando = si; giroCerca++; trovati = null; guasti = emptyList(); viste.visibility = if (si) View.GONE else View.VISIBLE; campo.visibility = if (si) View.VISIBLE else View.GONE
+        lente.setImageResource(if (si) R.drawable.i_chiudi else R.drawable.i_cerca); s.tr(if (si) "Chiudi la ricerca" else "Cerca").let { lente.contentDescription = it; lente.tooltipText = it }
+        campo.setText(""); if (si) { campo.requestFocus(); s.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(campo, 0) } else { s.nascondiTastiera(); campo.clearFocus() }
+        disegna(false)
+    }
+    private fun trova() {
+        val q = campo.text.toString().trim(); val n = ++giroCerca; if (!cercando) return
+        if (q.length < 2) { trovati = null; guasti = emptyList(); disegna(false); return }
+        giro.visibility = View.VISIBLE; sto++
+        fun fine() { if (--sto == 0) giro.visibility = View.INVISIBLE }
+        s.fai({ Api.ogg(s, "GET", "/api/events/search?q=${Api.q(q)}&tz=${Api.q(ZoneId.systemDefault().id)}", tempo = 75_000) }, { e -> fine(); if (n == giroCerca) { trovati = emptyList(); guasti = listOf(Api.spiega(s, e)); disegna(false) } }) { j ->
+            fine(); if (n == giroCerca) { trovati = j.optJSONArray("events").oggetti().map(::Evento); guasti = j.optJSONArray("errors").oggetti().map { it.optString("name") + ": " + it.optString("error") }; disegna(false) }
+        }
+    }
+    /** What was found, from last year to next: first what is still to come. */
+    private fun mostraTrovati() {
+        for (e in guasti) dentro.addView(v.nota(R.drawable.i_attento, e, colore = col.pericolo, fondo = col.velata(col.pericolo, .1f)), posto(lato = v.dp(12), sotto = v.dp(10)))
+        val l = trovati; val adesso = Instant.now()
+        val (dopo, prima) = l.orEmpty().partition { if (it.intero) it.giorni.second >= oggi else it.a.toInstant() >= adesso }
+        for ((nome, voci) in listOf(s.tr("In arrivo") to dopo, s.tr("Passati") to prima.reversed())) if (voci.isNotEmpty()) dentro.addView(v.scheda(v.testo(nome, 16, true).apply { layoutParams = posto(sotto = v.dp(9)) }).apply { voci.forEach { addView(voce(it, true)) } }, posto(lato = v.dp(12), sotto = v.dp(12)))
+        if (l.isNullOrEmpty() && guasti.isEmpty()) dentro.addView(v.scheda(v.testo(if (l == null) s.tr("Scrivi un titolo, un luogo o una persona.") else s.tr("Nessun appuntamento con queste parole, da un anno fa a fra un anno."), 15, colore = col.tenue)), posto(lato = v.dp(12), sotto = v.dp(12)))
+    }
     fun piede(n: Int) = scorre.setPadding(0, 0, 0, n)
 
     private fun giorni() = when (vista1) { 0 -> Giorni.mese(giorno); 1 -> Giorni.fila(Giorni.lunedi(giorno), 7); else -> Giorni.fila(giorno, 42) }
@@ -62,20 +97,22 @@ internal class Calendario(private val s: MainActivity) {
         val (p, u) = e.giorni; fun h(t: ZonedDateTime) = Quando.ora(s, t.toInstant().toEpochMilli())
         return if (e.intero) (if (p == u) s.tr("Tutto il giorno") else nome(p, "dMMM") + " – " + nome(u, "dMMM")) else if (p == u) h(e.da) + " – " + h(e.a) else nome(p, "dMMM") + " " + h(e.da) + " – " + nome(u, "dMMM") + " " + h(e.a)
     }
-    private fun voce(e: Evento) = v.fila(View(s).apply { background = v.tondo(colore(e), 2); layoutParams = posto(v.dp(4), PIENO) }, v.colonna(0, v.testo(quando(e), 12.5, colore = col.testo2), v.fila(v.testo(senza(e.titolo), 15.5, true).apply { layoutParams = posto(GIUSTO, peso = 0f) }).apply {
+    private fun voce(e: Evento, /** Says the day too: outside a day's list. */ conGiorno: Boolean = false) = v.fila(View(s).apply { background = v.tondo(colore(e), 2); layoutParams = posto(v.dp(4), PIENO) }, v.colonna(0, v.testo((if (conGiorno) nome(e.giorni.first, "EEEdMMMMyyyy") + " · " else "") + quando(e), 12.5, colore = col.testo2), v.fila(v.testo(senza(e.titolo), 15.5, true).apply { layoutParams = posto(GIUSTO, peso = 0f) }).apply {
         if (e.siRipete) addView(v.figura(R.drawable.i_ripeti, col.tenue, 13).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) }); if (!e.cambia) addView(v.figura(R.drawable.i_lucchetto, col.tenue, 13).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(6) })
-    }).apply { if (e.luogo.isNotBlank()) addView(v.testo(v.conIcona(e.luogo, R.drawable.i_luogo, col.testo2, 12), 12.5, colore = col.testo2, righe = 2)); setPadding(v.dp(12), v.dp(9), v.dp(12), v.dp(9)); layoutParams = posto(0, peso = 1f) }).apply {
+    }).apply { if (e.luogo.isNotBlank() && e.luogo != e.riunione) addView(v.testo(v.conIcona(e.luogo, R.drawable.i_luogo, col.testo2, 12), 12.5, colore = col.testo2, righe = 2)); setPadding(v.dp(12), v.dp(9), v.dp(12), v.dp(9)); layoutParams = posto(0, peso = 1f) }).apply {
         background = v.tocco(v.tondo(col.velata(colore(e), if (col.scuro) .18f else .10f), 14)); clipToOutline = true; alpha = if (e.forse) .75f else 1f; layoutParams = posto(sotto = v.dp(6)); accessibilityDelegate = Vista.PULSANTE; setOnClickListener { apri(e) }
+        e.riunione?.let { u -> addView(v.icona(R.drawable.i_video, s.tr("Partecipa"), col.accento, dentro = 19) { s.apriNelBrowser(u) }) }
     }
 
     private fun disegna(daCapo: Boolean) {
         val g = giorni()
         titolo.text = grande(when (vista1) { 0 -> nome(giorno, "MMMMyyyy"); 1 -> nome(g[0], "dMMM") + " – " + nome(g[6], "dMMM"); else -> nome(g.first(), "dMMM") + " – " + nome(g.last(), "dMMM") })
         capo.removeAllViews(); dentro.removeAllViews()
-        for (e in errori) dentro.addView(v.nota(R.drawable.i_attento, e, colore = col.pericolo, fondo = col.velata(col.pericolo, .1f)), posto(lato = v.dp(12), sotto = v.dp(10)))
+        if (!cercando) for (e in errori) dentro.addView(v.nota(R.drawable.i_attento, e, colore = col.pericolo, fondo = col.velata(col.pericolo, .1f)), posto(lato = v.dp(12), sotto = v.dp(10)))
         if (fonti == null) { if (errori.isEmpty()) dentro.addView(v.gira()); return }
         if (agende.isEmpty()) { dentro.gravity = Gravity.CENTER; dentro.addView(v.vuota(R.drawable.i_calendario_piu, s.tr("Ancora nessun calendario."), v.bottone(s.tr("Collega un calendario")) { gestisci() }.apply { layoutParams = posto(GIUSTO) })); return }
         dentro.gravity = Gravity.TOP
+        if (cercando) { mostraTrovati(); return }
         when (vista1) { 0 -> dentro.addView(mese(g), posto(lato = v.dp(12), sotto = v.dp(12))); 1 -> settimana(g, daCapo); else -> elenco(g) }
         if (vista1 != 2) {
             val l = Giorni.eventi(eventi, giorno)
@@ -122,15 +159,48 @@ internal class Calendario(private val s: MainActivity) {
             setWillNotDraw(false); background = v.tondo(col.superficie, 24); clipToOutline = true
             g.forEachIndexed { i, d -> for (q in Giorni.posti(eventi, d)) { val e = q.evento; val t = colore(e)
                 val b = v.testo(senza(e.titolo), 10.5, true).apply { background = v.tocco(android.graphics.drawable.LayerDrawable(arrayOf(v.tondo(col.superficie, 7), v.tondo(col.velata(t, .26f), 7, t)))); setPadding(v.dp(3), v.dp(2), v.dp(2), 0); alpha = if (e.forse) .75f else 1f; contentDescription = quando(e) + " " + senza(e.titolo); setOnClickListener { apri(e) } }
+                if (e.cambia) afferrabile(b, i, q)
                 dove[b] = i to q; addView(b) } }
             setOnTouchListener { _, m -> y = m.y; x0 = m.x; false }
             setOnLongClickListener { val i = ((x0 - v.dp(ORE)) / ((width - v.dp(ORE)) / 7f)).toInt(); if (x0 > v.dp(ORE) && i in 0..6) nuovo(g[i], (y / v.dp(ORA)).toInt().coerceIn(0, 23)); true }
         }
-        private var x0 = 0f
+        private var x0 = 0f; private var allungata: Pair<View, Int>? = null
+        /** Held down, the event comes along with the finger; held by its lower edge, it gets longer. In steps of a quarter of an hour. */
+        @SuppressLint("ClickableViewAccessibility")
+        private fun afferrabile(b: TextView, i: Int, q: Giorni.Posto) {
+            val e = q.evento; val scritta = b.text; var preso = false; var sotto = false; var da = 0f; var ultimaX = 0f; var ultimaY = 0f; var nuovo: Pair<String, String>? = null
+            fun inOre(rawY: Float): Float { val o = IntArray(2); getLocationOnScreen(o); return rawY - o[1] }
+            fun muovi() {
+                val o = IntArray(2); getLocationOnScreen(o); val largo = (width - v.dp(ORE)) / 7f
+                val minuti = Math.round((inOre(ultimaY) - da) / v.dp(ORA) * 60 / 15) * 15; val colonna = ((ultimaX - o[0] - v.dp(ORE)) / largo).toInt().coerceIn(0, 6)
+                val t = if (sotto) Giorni.allungato(e, minuti) else Giorni.spostato(e, colonna - i, minuti); if (t == nuovo) return
+                nuovo = t; b.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                if (sotto) { allungata = b to maxOf(v.dp(ORA) / 4, (q.a - q.da + minuti) * v.dp(ORA) / 60) - v.dp(2); requestLayout() } else { b.translationX = (colonna - i) * largo; b.translationY = minuti * v.dp(ORA) / 60f }
+                fun h(x: String) = Quando.ora(s, Instant.parse(x).toEpochMilli())
+                b.text = h(t.first) + " – " + h(t.second)
+            }
+            // Near the edges the hours scroll by themselves.
+            val scorri = object : Runnable { override fun run() {
+                if (!preso) return
+                val o = IntArray(2); scorre.getLocationOnScreen(o); val passo = if (ultimaY > o[1] + scorre.height - scorre.paddingBottom - v.dp(30)) v.dp(6) else if (ultimaY < o[1] + v.dp(40)) -v.dp(6) else 0
+                if (passo != 0) { val prima = scorre.scrollY; scorre.scrollBy(0, passo); if (scorre.scrollY != prima) muovi() }
+                b.postOnAnimation(this)
+            } }
+            b.setOnLongClickListener { if (sto > 0) return@setOnLongClickListener true; preso = true; b.isPressed = false; b.elevation = v.dp(8).toFloat(); b.bringToFront(); b.alpha = .92f; b.parent.requestDisallowInterceptTouchEvent(true); b.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); b.postOnAnimation(scorri); true }
+            b.setOnTouchListener { _, m ->
+                ultimaX = m.rawX; ultimaY = m.rawY
+                when (m.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { preso = false; nuovo = null; da = inOre(m.rawY); sotto = m.y > b.height - minOf(v.dp(14), b.height / 3) && e.giorni.second == g[i] }
+                    MotionEvent.ACTION_MOVE -> if (preso) muovi()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (preso) { preso = false; val t = nuovo; b.text = scritta; if (m.actionMasked == MotionEvent.ACTION_UP && t != null && t != Giorni.spostato(e, 0)) salvaMosso(e, t) else disegna(false); return@setOnTouchListener true }
+                }
+                preso
+            }
+        }
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), v.dp(24 * ORA))
         override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) {
             val w = (width - v.dp(ORE)) / 7f
-            for ((x, d) in dove) { val (i, q) = d; val largo = (w - v.dp(2)) / q.colonne; val sx = (v.dp(ORE) + w * i + largo * q.colonna).toInt(); val su = q.da * v.dp(ORA) / 60; val alto = (q.a - q.da) * v.dp(ORA) / 60 - v.dp(2)
+            for ((x, d) in dove) { val (i, q) = d; val largo = (w - v.dp(2)) / q.colonne; val sx = (v.dp(ORE) + w * i + largo * q.colonna).toInt(); val su = q.da * v.dp(ORA) / 60; val alto = allungata?.takeIf { it.first === x }?.second ?: ((q.a - q.da) * v.dp(ORA) / 60 - v.dp(2))
                 x.measure(MeasureSpec.makeMeasureSpec(largo.toInt() - 1, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(alto, MeasureSpec.EXACTLY)); x.layout(sx, su, sx + largo.toInt() - 1, su + alto) }
         }
         override fun onDraw(k: Canvas) {
@@ -145,80 +215,19 @@ internal class Calendario(private val s: MainActivity) {
 
     private fun salva(a: Agenda, j: JSONObject) = s.fai({ JSONArray(Api.testo(s, "PUT", "/api/calendars/" + Api.q(a.id), JSONObject().put("name", j.getString("name")).put("color", j.getString("color")).put("visible", j.getBoolean("visible")))).oggetti() }) { fonti = it; disegna(false); rileggi() }
     private fun gestisci() { Calendari(s, fonti.orEmpty()) { fonti = it; disegna(false); rileggi() } }
+    private fun salvaMosso(e: Evento, t: Pair<String, String>) {
+        fun via() { sto++; giro.visibility = View.VISIBLE; fun fine() { if (--sto == 0) giro.visibility = View.INVISIBLE }
+            s.fai({ Api.testo(s, "PUT", "/api/events", JSONObject().put("target", e.bersaglio()).put("event", Giorni.daSpostare(e, t)), 60_000) }, { x -> fine(); s.sbaglio(x); disegna(false); rileggi() }) { fine()
+                s.avviso(s.tr("Spostato: {0}", quando(Evento(JSONObject().put("calendarId", e.calendario).put("start", t.first).put("end", t.second).put("allDay", e.intero))))); rileggi() } }
+        val spiega = listOfNotNull(if (e.siRipete && e.volta == null) s.tr("Fa parte di una serie: si spostano tutte le volte.") else null, if (e.invitati.isNotEmpty()) s.tr("Gli invitati ricevono un avviso.") else null).joinToString(" ")
+        if (spiega.isEmpty()) via() else { disegna(false); s.chiedi(s.tr("Spostare “{0}”?", senza(e.titolo)), spiega, s.tr("Sposta"), fai = ::via) }
+    }
     fun nuovo(g: LocalDate = giorno, alle: Int? = null) {
         val tutte = agende; val l = tutte.filter { it.scrive }
         if (l.isEmpty()) { if (tutte.isEmpty()) gestisci() else s.avviso(s.tr("I calendari collegati si possono solo leggere.")); return }
-        val ultimo = Dati.di(s).getString("ultimoCalendario", null)
-        modulo(null, Modulo.nuovo((l.find { it.id == ultimo } ?: l.find { it.siVede } ?: l[0]).id, g, LocalDateTime.now(), alle), l)
+        EventForm(s, fonti.orEmpty(), ::fatto).nuovo(Modulo.nuovo(EventForm.solito(s, l).id, g, LocalDateTime.now(), alle).copy(promemoria = EventForm.promemoria(s)), l)
     }
-    private fun apri(e: Evento) { val suo = agende.filter { it.id == e.calendario }; if (e.cambia) modulo(e, Modulo.di(e), suo) else leggere(e, suo.firstOrNull()) }
-    private fun Foglio.pezzo(nome: String, x: View) { if (nome.isNotEmpty()) corpo.addView(v.etichetta(nome).apply { layoutParams = posto(sopra = v.dp(14), sotto = v.dp(7)) }); corpo.addView(x) }
-    private fun Foglio.invitati(e: Evento) { if (e.invitati.isNotEmpty()) { pezzo(s.tr("Invitati"), v.testo(e.invitati.joinToString(", "), 15)); e.organizza?.let { corpo.addView(v.spiega(s.tr("Organizza {0}", it))) } } }
-    private fun leggere(e: Evento, a: Agenda?) = Foglio(s, senza(e.titolo)).run {
-        corpo.addView(v.testo(grande(nome(e.giorni.first, "EEEEdMMMMyyyy")) + "\n" + quando(e), 16))
-        if (e.luogo.isNotBlank()) pezzo(s.tr("Luogo"), v.testo(e.luogo, 15.5).apply { setTextIsSelectable(true) })
-        if (e.note.isNotBlank()) pezzo(s.tr("Note"), v.testo(e.note, 15.5).apply { setTextIsSelectable(true) })
-        invitati(e); corpo.addView(v.spiega(s.tr("{0}: questo calendario si può solo leggere.", a?.nome ?: "")).apply { layoutParams = posto(sopra = v.dp(14)) }); apri()
-    }
-    private fun modulo(e: Evento?, iniziale: Modulo, l: List<Agenda>) {
-        val f = Foglio(s, if (e == null) s.tr("Nuovo evento") else s.tr("Modifica evento"), intero = true, grigio = false)
-        var m = iniziale; val serie = e != null && e.siRipete && e.volta == null
-        fun nota(t: String) = f.corpo.addView(v.nota(R.drawable.i_info, t, fondo = col.attivo))
-        if (serie) nota(s.tr("Fa parte di una serie: le modifiche valgono per tutte le volte."))
-        if (e?.volta != null) nota(s.tr("È una volta cambiata a mano: le modifiche valgono solo per questa."))
-        if (e != null && e.invitati.isNotEmpty()) nota(s.tr("Ci sono invitati: Posta non li avvisa dei cambiamenti. Il servizio del calendario potrebbe farlo da solo."))
-        val frasi = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        val nome = v.campo(s.tr("Titolo"), frasi).apply { textSize = 18f; setText(m.titolo); isSingleLine = true }
-        f.corpo.addView(nome)
-        lateinit var rifai: () -> Unit
-        f.corpo.addView(v.scelta(s.tr("Tutto il giorno"), m.intero) { m = m.copy(intero = it); rifai() }.apply { layoutParams = posto(sopra = v.dp(12)) })
-        val date = v.colonna(0); f.corpo.addView(date)
-        val luogo = v.campo(s.tr("Luogo"), frasi).apply { setText(m.luogo); isSingleLine = true }; val note = v.campo(s.tr("Note"), frasi or InputType.TYPE_TEXT_FLAG_MULTI_LINE).apply { setText(m.note); minLines = 3; gravity = Gravity.TOP }
-        fun tasto(t: String, n: String, fai: () -> Unit) = v.testo(t, 15.5, righe = 1).apply { background = v.tocco(v.tondo(col.velo, 14)); gravity = Gravity.CENTER; minHeight = v.dp(46); contentDescription = "$n: $t"; accessibilityDelegate = Vista.PULSANTE; setOnClickListener { s.nascondiTastiera(); fai() } }
-        fun oraDi(h: LocalTime) = Quando.ora(s, LocalDate.now().atTime(h).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
-        val ripetizioni = listOfNotNull("" to s.tr("Mai"), if (iniziale.ripeti == "custom") "custom" to s.tr("Come ora (regola particolare)") else null, "daily" to s.tr("Ogni giorno"), "weekly" to s.tr("Ogni settimana"), "monthly" to s.tr("Ogni mese"), "yearly" to s.tr("Ogni anno"))
-        rifai = {
-            date.removeAllViews()
-            fun riga(n: String, g: LocalDate, h: LocalTime, conGiorno: (LocalDate) -> Unit, conOra: (LocalTime) -> Unit) {
-                date.addView(v.etichetta(n).apply { layoutParams = posto(sopra = v.dp(12), sotto = v.dp(7)) })
-                date.addView(v.fila(tasto(nome(g, "EEEdMMMyyyy"), n) { s.scegliGiorno(g) { conGiorno(it); rifai() } }.apply { layoutParams = posto(0, peso = 1.8f) }).apply { if (!m.intero) addView(tasto(oraDi(h), n) { s.scegliOra(h) { conOra(it); rifai() } }, posto(0, peso = 1f).apply { marginStart = v.dp(8) }) })
-            }
-            riga(s.tr("Inizio"), m.dal, m.alleDa, { m = m.conInizio(it, m.alleDa) }, { m = m.conInizio(m.dal, it) })
-            riga(s.tr("Fine"), m.al, m.alleA, { m = m.copy(al = it) }, { m = m.copy(alleA = it) })
-            if (e?.volta == null) {
-                date.addView(v.etichetta(s.tr("Si ripete")).apply { layoutParams = posto(sopra = v.dp(14), sotto = v.dp(7)) })
-                date.addView(v.tendina(ripetizioni.first { it.first == m.ripeti }.second, s.tr("Si ripete")) { s.scegli(s.tr("Si ripete"), ripetizioni.map { (k, n) -> Schermata.Voce(n, scelta = k == m.ripeti) { m = m.copy(ripeti = k, finoAl = if (k.isEmpty()) null else m.finoAl); rifai() } }) })
-                if (m.ripeti.isNotEmpty() && m.ripeti != "custom") {
-                    date.addView(v.etichetta(s.tr("Fino al (facoltativo)")).apply { layoutParams = posto(sopra = v.dp(14), sotto = v.dp(7)) })
-                    date.addView(v.fila(tasto(m.finoAl?.let { nome(it, "dMMMyyyy") } ?: s.tr("Per sempre"), s.tr("Fino al")) { s.scegliGiorno(m.finoAl ?: m.dal.plusMonths(1)) { m = m.copy(finoAl = it); rifai() } }.apply { layoutParams = posto(0, peso = 1f) }).apply { if (m.finoAl != null) addView(v.icona(R.drawable.i_chiudi, s.tr("Togli")) { m = m.copy(finoAl = null); rifai() }) })
-                }
-                if (serie && m.ripeti.isEmpty()) date.addView(v.testo(s.tr("Resta solo questo appuntamento: le altre volte, anche quelle passate, spariscono."), 13.5, colore = col.pericolo).apply { layoutParams = posto(sopra = v.dp(8)) })
-            }
-        }
-        rifai()
-        if (e == null && l.size > 1) f.pezzo(s.tr("Calendario"), v.tendina(l.first { it.id == m.calendario }.nome, s.tr("Calendario")) { t -> s.scegli(s.tr("Calendario"), l.map { a -> Schermata.Voce(a.nome, R.drawable.i_calendario, a.id == m.calendario, tinta = a.colore) { m = m.copy(calendario = a.id); t.text = a.nome } }) })
-        else f.pezzo(s.tr("Calendario"), v.testo(l.firstOrNull()?.nome ?: "", 16))
-        f.pezzo(s.tr("Luogo"), luogo); f.pezzo(s.tr("Note"), note); if (e != null) f.invitati(e)
-        fun adesso() = m.copy(titolo = nome.text.toString(), luogo = luogo.text.toString(), note = note.text.toString())
-        fun finito(t: String, g: LocalDate? = null) { f.chiudi(); if (g != null) giorno = g; s.avviso(t); disegna(false); rileggi() }
-        lateinit var ok: TextView
-        ok = v.bottone(s.tr("Salva")) {
-            val x = adesso(); val no = x.errore(if (e == null) null else iniziale)
-            if (no != null) s.avviso(s.tr(no)) else {
-                ok.isEnabled = false; ok.alpha = .5f; s.nascondiTastiera(); val j = x.json(if (e == null) null else iniziale)
-                s.fai({ if (e == null) Api.testo(s, "POST", "/api/events", JSONObject().put("calendarId", x.calendario).put("event", j), 60_000) else Api.testo(s, "PUT", "/api/events", JSONObject().put("target", e.bersaglio()).put("event", j), 60_000) }, { ok.isEnabled = true; ok.alpha = 1f; s.sbaglio(it) }) {
-                    if (e == null) Dati.di(s).edit().putString("ultimoCalendario", x.calendario).apply(); finito(if (e == null) s.tr("Evento creato") else s.tr("Evento aggiornato"), x.dal)
-                }
-            }
-        }
-        fun via(una: Boolean) = s.fai({ Api.testo(s, "POST", "/api/events/delete", JSONObject().put("target", e!!.bersaglio()).put("single", una).put("tz", ZoneId.systemDefault().id), 60_000) }) { finito(s.tr("Evento eliminato")) }
-        if (e == null) f.pulsanti(ok) else f.pulsanti(v.bottone(s.tr("Elimina"), false, rosso = true) {
-            if (e.siRipete) s.scegli(s.tr("Eliminare…"), listOf(Schermata.Voce(s.tr("Solo questa volta"), R.drawable.i_elimina, rosso = true) { via(true) }, Schermata.Voce(s.tr("Tutta la serie"), R.drawable.i_ripeti, rosso = true) { via(false) }))
-            else s.chiedi(s.tr("Eliminare questo evento?"), senza(e.titolo), s.tr("Elimina"), true) { via(false) }
-        }, ok)
-        f.primaDiChiudere = { if (adesso() == iniziale) false else { s.chiedi(s.tr("Buttare le modifiche?"), s.tr("Quello che hai cambiato non è salvato."), s.tr("Butta"), true) { f.chiudi() }; true } }
-        f.apri()
-        if (e == null) nome.requestFocus()
-    }
+    private fun fatto(t: String, g: LocalDate?) { if (g != null) giorno = g; s.avviso(t); disegna(false); rileggi(); if (cercando) trova() }
+    private fun apri(e: Evento) = EventForm(s, fonti.orEmpty(), ::fatto).apri(e)
     private companion object { const val ORA = 46; const val ORE = 38 }
 }
