@@ -49,14 +49,16 @@ internal class TextHtml(private val v: Ui, private val room: () -> Int, private 
 
     fun read(html: String): SpannableStringBuilder {
         val o = SpannableStringBuilder(); val open = ArrayList<Open>(); var ink = Ink(); var block = Block()
+        // Put at the end: one that grows with the text would take in what is read after it.
+        val later = ArrayList<() -> Unit>(); fun on(x: Any, a: Int, b: Int, how: Int) { later += { o.setSpan(x, a, b, how) } }
         var start = 0; var here = Block()
         fun ending() {
-            here.row?.let { o.setSpan(mark(it), start, o.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
-            Looks.Shape(v, here.side, here.indent, here.title).let { if (!it.plain) o.setSpan(it, start, o.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
+            here.row?.let { on(mark(it), start, o.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
+            Looks.Shape(v, here.side, here.indent, here.title).let { if (!it.plain) on(it, start, o.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
         }
         fun newLine() { if (o.length == start) here = block; ending(); o.append('\n'); start = o.length; here = block }
         fun edge() { if (o.length > start) newLine() }
-        fun put(t: CharSequence) { if (o.length == start) here = block; val a = o.length; o.append(t); dress(o, ink, a, o.length) }
+        fun put(t: CharSequence) { if (o.length == start) here = block; val a = o.length; o.append(t); dress(ink) { x, how -> on(x, a, a + t.length, how) } }
         fun thing(x: Thing) { val a = o.length; o.append(Thing.PLACE); o.setSpan(x, a, a + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         fun words(t: String) {
             if (t.isEmpty()) return
@@ -89,10 +91,11 @@ internal class TextHtml(private val v: Ui, private val room: () -> Int, private 
             open += Open(t.name, ink, block); ink = inked(ink, t); if (big) block = placed(block, t)
         }
         if (deep == 0 && !silent) words(html.substring(last))
+        if (o.length > start) ending()
+        later.forEach { it() }
         var end = o.length; while (end > 0 && o[end - 1].isWhitespace()) end--
         // Below a table there is always a line to write in.
         if (end in 1 until o.length && o.getSpans(end - 1, end, Thing::class.java).any { it !is Photo }) end++
-        if (o.length > start) ending()
         o.delete(end, o.length); return o
     }
     private fun inked(i: Ink, t: Tag): Ink {
@@ -115,11 +118,11 @@ internal class TextHtml(private val v: Ui, private val room: () -> Int, private 
         val title = when (t.name) { "h1" -> 1; "h2", "h3", "h4" -> 2; else -> b.title }
         return Block(row, side, (b.indent + steps).coerceAtMost(9), title)
     }
-    private fun dress(o: Spannable, i: Ink, a: Int, b: Int) {
-        fun on(x: Any) = o.setSpan(x, a, b, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+    private fun dress(i: Ink, put: (Any, Int) -> Unit) {
+        fun on(x: Any) = put(x, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
         if (i.bold) on(StyleSpan(Typeface.BOLD)); if (i.italic) on(StyleSpan(Typeface.ITALIC)); if (i.under) on(UnderlineSpan()); if (i.struck) on(StrikethroughSpan())
         for (k in Kind.entries.sortedByDescending { it == Kind.MARKER }) Looks.span(k, i.looks[k])?.let(::on)
-        i.link?.let { o.setSpan(URLSpan(it), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+        i.link?.let { put(URLSpan(it), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
     }
 
     /** `rows`: the lines of the text, each with its mark. */
