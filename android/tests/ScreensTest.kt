@@ -443,7 +443,7 @@ class ScreensTest {
         touch(i, "Fatto"); thread.idleFor(java.time.Duration.ofSeconds(1)); waitFor("in attesa") { c(i, "Marco") }
         touch(i, "Cambia"); fields(i).first { it.contentDescription == "Messaggi al giorno" }.setText("150"); foto(i, "103-limiti"); touch(i, "Salva i limiti")
         // On the screen too: until the answer is there, the next touch does nothing on purpose.
-        waitFor("limiti") { Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("sends") == 150 && views(i.window.decorView).any { it is TextView && it !is EditText && it.isSeen() && it.text.toString() == "150" } }; assertEquals(5, Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("accounts"))
+        waitFor("limiti") { Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("sends") == 150 && !c(i, "Salva i limiti") && views(i.window.decorView).any { it is TextView && it !is EditText && it.isSeen() && it.text.toString() == "150" } }; assertEquals(5, Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("accounts"))
         touch(i, "Togli l'invito, Marco"); waitFor("tolto") { !c(i, "Togli l'invito, Marco") }
         // Somebody comes in with an invitation (the session becomes theirs, so one signs in again), and is managed.
         val link = Api.obj(c, "POST", "/api/users/invites", JSONObject().put("note", "")).getString("url")
