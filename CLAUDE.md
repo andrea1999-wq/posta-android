@@ -61,6 +61,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Foto dei mittenti (`Foto` in `Ui.kt`): la versione è in `photo` di `from` e `to` (assente con i server prima dell'1.12), il file sta un mese in `cacheDir/foto` e si cancella uscendo.
 - Allegati (`Attachments.kt`): dove finiscono e quali si aprono da soli sta in `Downloads.kt` (cartella scelta con il permesso del sistema, altrimenti Download; dallo spam niente si apre da solo). La fattura elettronica la legge il server (`/api/attachment/invoice`, campo `invoice` dell'allegato): qui si disegnano solo sezioni e righe.
 - Allegati con un virus (`blocked` nell'esito di `/api/message/check`, dal server 1.17): `safely` in `Attachments.kt` chiede conferma prima di aprirli.
+- Freccia delle caselle nel menu (1.27, chiesta dall'utente): piccola e tenue come sul sito, senza pillola, ma la zona che si tocca resta larga 104 e alta 56 dp. Non rimpicciolirla: la controlla `zz_two_mailboxes`.
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 

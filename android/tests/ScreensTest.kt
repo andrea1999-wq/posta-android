@@ -458,6 +458,18 @@ class ScreensTest {
             preference("theme", themeOf); Mail.forgetIt(c); Store.of(c).edit().putString("tema", themeOf).commit()
             val x = list().get(); waitFor("cartelle") { Mail.mailboxes.size == 2 && Mail.mailboxes.all { it.folders != null } }; foto(x, "90-elenco-$themeOf")
             touch(x, "Cartelle"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "91-menu-$themeOf")
+            // The arrow is small, what answers to the finger is not: its far edge opens the folders, not the mailbox.
+            if (themeOf == "light") {
+                val before = Mail.place; fun arrows(t: String) = views(x.window.decorView).filter { it.isSeen() && it.contentDescription?.toString() == t }.toList()
+                fun onTheEdge(t: String) {
+                    val b = arrows(t).first(); val k = x.resources.displayMetrics.density; assertTrue("stretta: ${b.width / k} x ${b.height / k}", b.width >= 104 * k - 1 && b.height >= 56 * k - 1)
+                    val r = b.parent as View; val at = android.os.SystemClock.uptimeMillis()
+                    for (what in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) { val e = android.view.MotionEvent.obtain(at, at + 50, what, b.left + 4 * k, b.top + 6 * k, 0); r.dispatchTouchEvent(e); e.recycle() }
+                    thread.idleFor(java.time.Duration.ofSeconds(1))
+                }
+                val closed = arrows("Mostra le cartelle").size; onTheEdge("Mostra le cartelle"); assertEquals(closed - 1, arrows("Mostra le cartelle").size); assertEquals(before, Mail.place); foto(x, "91-menu-aperta")
+                onTheEdge("Nascondi le cartelle"); assertEquals(closed, arrows("Mostra le cartelle").size)
+            }
             if (themeOf == "light") { touch(x, "Tutti gli inviati"); waitFor("inviati") { Mail.place.folder == Where.SENT && Mail.place.singleOne && Mail.messages.any { it.mailRef.folder == "Sent" } && still(x) }; assertTrue(Mail.messages.all { it.mailRef.folder == "Sent" }); foto(x, "92-inviati") }
             val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("temi") { c(i, "AMOLED") }; foto(i, "93-aspetto-$themeOf"); whole(i, "AMOLED")
         }

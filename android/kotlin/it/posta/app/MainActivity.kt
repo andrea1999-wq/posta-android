@@ -342,7 +342,7 @@ class MainActivity : Screen() {
             val opened = opening[Where.TOPIC] ?: true
             newer(v.col.boxOf)
             boxOf.addView(v.row(v.figure(R.drawable.i_categories, v.col.text2, 19), v.caption(tr("Categorie"), 15, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(16) } },
-                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), inner = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.FILTERS).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.text2, 22).apply { rotation = if (opened) 90f else 0f }).apply {
+                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), inner = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.FILTERS).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.muted, 18).apply { rotation = if (opened) 90f else 0f }).apply {
                 setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(56); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH; setOnClickListener { opening[Where.TOPIC] = !opened; drawFolders() } }, spot(side = v.dp(4)))
             if (opened && themes.isEmpty()) boxOf.addView(v.caption(tr("Le sto preparando…"), 14, hue = v.col.muted).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(12)) })
             if (opened) for (a in themes) Where(folder = Where.TOPIC + a.id).let { x -> entry(a.glyph, a.label, a.new, mail && d == x.copy(search = d.search, notRead = d.notRead), longOne = lette(x)) { passes(x) } }
@@ -362,9 +362,10 @@ class MainActivity : Screen() {
                 boxOf = before
             }
             val howMany = v.caption("", 13.5, true, v.col.text2)
-            val arrow = v.figure(R.drawable.i_right, v.col.text2, 22).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }
-            // The number and the arrow are one wide button, as tall as the row: a finger aiming at the arrow must not open the mailbox.
-            val dropdown = v.row(howMany, arrow).apply { gravity = Gravity.CENTER; setPadding(v.dp(16), 0, v.dp(16), 0); minimumWidth = v.dp(104); minimumHeight = v.dp(56); background = v.tap(v.rounded(v.col.veil, 99), 99); accessibilityDelegate = Ui.PUSH }
+            val arrow = v.figure(R.drawable.i_right, v.col.muted, 18).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(8) }
+            // Small to look at, as on the site, and wide to touch: the number and the arrow are one button as tall as the row, seen only while pressed.
+            // A finger aiming at the arrow must not open the mailbox.
+            val dropdown = v.row(howMany, arrow).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; setPadding(v.dp(16), 0, v.dp(16), 0); minimumWidth = v.dp(104); minimumHeight = v.dp(56); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH }
             fun status(yes: Boolean) { howMany.text = if (!yes && c.unreadOnly > 0) c.unreadOnly.toString() else ""; dropdown.contentDescription = if (yes) tr("Nascondi le cartelle") else tr("Mostra le cartelle") }
             dropdown.setOnClickListener {
                 val yes = !(opening[c.id] ?: opened); opening[c.id] = yes; status(yes)
