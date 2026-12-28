@@ -277,7 +277,7 @@ fun main(a: Array<String>) {
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tints(File(src, "core/util.ts").takeIf { it.exists() }?.readText())
     users()
-    sections(File(src, "settings/components/SettingsDialog.tsx").takeIf { it.exists() }?.readText())
+    sections(File(src, "settings/components/sections.tsx").takeIf { it.exists() }?.readText())
     val site = File(src, "mailboxes/accountForm.ts"); if (site.exists()) providers(site.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Texts.ALL.size} testi")
 }

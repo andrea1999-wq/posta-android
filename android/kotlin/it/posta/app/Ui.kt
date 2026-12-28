@@ -13,7 +13,7 @@ import android.view.*
 import android.widget.*
 import kotlin.math.roundToInt
 
-/** I colori della schermata, gli stessi di web/src/styles.css: chiaro o scuro, con la tinta scelta in Posta. */
+/** I colori della schermata, gli stessi di web/src/styles/themes.css: chiaro o scuro, con la tinta scelta in Posta. */
 internal class Colors(c: Context, /** For a message seen on dark while the app is light. */ alwaysDark: Boolean = false) {
     private val themeOf = if (alwaysDark) "dark" else Store.of(c).getString("tema", null)
     private val his = Themes.ALL[themeOf]?.palette ?: emptyMap()

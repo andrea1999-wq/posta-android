@@ -14,12 +14,12 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 
 | Nell'app (`android/kotlin/it/posta/app/`) | Copia da `vinciraia99/posta-webui` |
 |---|---|
-| `Sections.kt` | `SEZIONI` in `webui/web/src/settings/components/SettingsDialog.tsx` |
-| `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/appearance/themes.ts`, `[data-tema]` in `styles.css` |
+| `Sections.kt` | `SEZIONI` in `webui/web/src/settings/components/sections.tsx` |
+| `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/appearance/themes.ts`, `[data-tema]` in `styles/themes.css` |
 | `Providers.kt` | `webui/web/src/mailboxes/accountForm.ts` |
 | `Logos.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/mailboxes/monoLogos.ts`, `logos/` |
 | `Texts.kt` | `webui/web/src/core/i18n/en.json`, `de.json` |
-| `Api.kt`, `Models.kt` | `server/src/http/api.rs`, `webui/shared/types.ts` |
+| `Api.kt`, `Models.kt` | `server/src/http/api/`, `webui/shared/types.ts` |
 
 Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
 
