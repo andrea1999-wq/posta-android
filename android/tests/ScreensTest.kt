@@ -41,6 +41,8 @@ class ScreensTest {
     private fun lookFor(a: Activity, t: String) = views(a.window.decorView).filter { it.isSeen() && (it is TextView && t in it.text.toString() || it.contentDescription?.toString() == t) }.toList()
     private fun c(a: Activity, t: String) = lookFor(a, t).isNotEmpty()
     private fun touch(a: Activity, t: String) { lookFor(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); thread.idle() }
+    /** Another section of the settings, once it has finished sliding in. */
+    private fun section(a: Activity, t: String) { touch(a, t); thread.idleFor(java.time.Duration.ofMillis(600)); assertTrue("$t non è la sezione aperta", views(a.window.decorView).any { it.contentDescription == t && it.isSelected }) }
     /** Il riquadro non è rifilato da ciò che lo contiene. */
     private fun whole(a: Activity, label: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = views(a.window.decorView).first { it.contentDescription == label }; assertTrue("$label rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
     private fun foto(a: Activity, label: String) {
@@ -170,7 +172,7 @@ class ScreensTest {
     }
     @Test fun h_settings_e_theme_dark() {
         enter(); list()
-        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); touch(i, "Posta"); waitFor("posta") { c(i, "Mostra sempre le immagini") }
+        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; foto(i, "9-impostazioni"); section(i, "Lettura"); waitFor("lettura") { c(i, "Mostra sempre le immagini") }
         val s = lookFor(i, "Mostra sempre le immagini").first { it is CompoundButton } as CompoundButton; val before = s.isChecked; s.isChecked = !before
         waitFor("cambiata") { Api.obj(c, "GET", "/api/me").getJSONObject("preferences").getBoolean("alwaysShowImages") == !before }
         preference("theme", "dark"); Mail.forgetIt(c); Store.of(c).edit().putString("tema", "dark").commit()
@@ -242,13 +244,14 @@ class ScreensTest {
     }
     @Test fun q_tab_settings() {
         enter(); list(); preference("alwaysShowImages", false); Mail.forgetIt(c)
-        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Posta smart") }
-        touch(i, "Posta"); waitFor("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-posta")
+        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
+        section(i, "Elenco"); assertTrue(c(i, "Foto dei mittenti") && c(i, "Scorri a destra") && !c(i, "AMOLED")); foto(i, "20-elenco"); section(i, "Scrittura"); assertTrue(c(i, "Firma") && c(i, "Dopo “Invia” aspetta")); foto(i, "20-scrittura"); section(i, "Filtri"); assertTrue(c(i, "Posta smart")); foto(i, "20-filtri")
+        section(i, "Lettura"); waitFor("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-lettura")
         val d = views(i.window.decorView).first { it.contentDescription == "Dominio da ammettere" } as EditText; d.setText("Negozio.example.com"); written(i, "Aggiungi"); waitFor("aggiunto") { c(i, "Togli negozio.example.com") }
         assertEquals("negozio.example.com", Api.listing(c, "/api/image-domains")[0].getString("domain")); touch(i, "Togli negozio.example.com"); waitFor("tolto") { c(i, "Nessuno: le immagini") }
-        touch(i, "Notifiche"); foto(i, "21-notifiche"); touch(i, "Sicurezza"); waitFor("sicurezza") { still(i) && c(i, "questo") && c(i, "Attività recente") }; assertTrue(c(i, "Non attiva: chi scopre")); foto(i, "22-sicurezza")
+        section(i, "Notifiche"); foto(i, "21-notifiche"); section(i, "Sicurezza"); waitFor("sicurezza") { still(i) && c(i, "questo") && c(i, "Attività recente") }; assertTrue(c(i, "Non attiva: chi scopre")); foto(i, "22-sicurezza")
         touch(i, "Attiva"); thread.idle(); fields(i).first { it.contentDescription == "La tua password" }.setText("una-password-lunga"); touch(i, "Continua"); waitFor("qr") { c(i, "Oppure copia lì questo codice:") }; foto(i, "23-due-passaggi"); touch(i, "Annulla")
-        touch(i, "Assistenti"); waitFor("assistenti") { c(i, "Collega un assistente") }; touch(i, "Collega un assistente"); foto(i, "24-assistente")
+        section(i, "Assistenti"); waitFor("assistenti") { c(i, "Collega un assistente") }; touch(i, "Collega un assistente"); foto(i, "24-assistente")
         fields(i).first { it.contentDescription == "La tua password di Posta" }.setText("una-password-lunga"); touch(i, "Crea la chiave"); waitFor("chiave") { c(i, "Fatto. Copia la chiave adesso") }; foto(i, "25-chiave"); touch(i, "L'ho copiata"); waitFor("in elenco") { c(i, "Claude") && c(i, "Preparare bozze") }
     }
     @Test fun r_calendar() {
@@ -280,7 +283,7 @@ class ScreensTest {
     @Test fun w_invoice_e_all_the_attachments() {
         enter(); val y = openUp(list().get(), "Documenti: 12/2026"); assertTrue(c(y, "Scarica tutti (2)")); foto(y, "53-allegati")
         touch(y, "IT01234567890_00001.xml"); waitFor("fattura") { c(y, "Chi vende") && still(y) }; assertTrue(c(y, "Totali")); foto(y, "54-fattura"); touch(y, "Chiudi"); thread.idle()
-        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); touch(i, "Posta"); waitFor("scelte") { c(i, "Salva gli allegati in") }
+        val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; section(i, "Lettura"); waitFor("scelte") { c(i, "Salva gli allegati in") }
         fun lit(t: String) = (lookFor(i, t).first { it is CompoundButton } as CompoundButton).isChecked
         assertTrue(lit("PDF")); for (t in listOf("Word, Excel", "Programmi e app", "Archivi (")) assertFalse(t, lit(t)); foto(i, "55-scaricati")
         touch(i, "Download"); assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, Shadows.shadowOf(i).nextStartedActivity.action)
@@ -319,8 +322,7 @@ class ScreensTest {
         // Senza l'elenco delle cartelle il pulsante c'è lo stesso.
         val noteList = Mail.mailboxes[0].folders; Mail.mailboxes[0].folders = null; assertTrue(c(openUp(x, "Messaggio vecchio 6"), "È spam")); Mail.mailboxes[0].folders = noteList
         touch(y, "Non è spam"); waitFor("tolto") { still(y) && !c(y, "Sembra spam.") && c(y, "Testo di prova") }
-        val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", "posta")).setup().get()
-        if (!c(i, "Avvisami se un messaggio sembra spam")) { lookFor(i, "Posta").firstOrNull()?.let { touch(i, "Posta") } }
+        val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.FILTERS)).setup().get()
         waitFor("impostazioni") { c(i, "Messaggi imparati: 0 di spam") }; foto(i, "82-impostazioni-spam")
         touch(i, "Impara dalla posta che ho già"); waitFor("imparato", 40) { c(i, "Messaggi imparati: 1 di spam") }
     }
@@ -346,7 +348,7 @@ class ScreensTest {
     }
     /** The shared entries go below the mailboxes when chosen in the settings. */
     @Test fun zf_spot_del_menu() {
-        enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("menu") { c(i, "Sotto le caselle") }; touch(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Store.menuBelow(c))
+        enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("preferenze") { c(i, "Tema") }; section(i, "Elenco"); waitFor("menu") { c(i, "Sotto le caselle") }; touch(i, "Sotto le caselle"); foto(i, "101-menu"); assertTrue(Store.menuBelow(c))
         val x = list().get(); touch(x, "Cartelle"); thread.idle(); val t = views(x.window.decorView).filter { it is TextView && it.isSeen() }.map { (it as TextView).text.toString() }.toList(); foto(x, "102-menu-sotto")
         Store.of(c).edit().remove("menuSotto").commit(); assertTrue(t.lastIndexOf("Contrassegnate") > t.lastIndexOf("Spam"))
     }

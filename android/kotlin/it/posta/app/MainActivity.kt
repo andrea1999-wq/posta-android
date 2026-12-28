@@ -336,7 +336,7 @@ class MainActivity : Screen() {
             val opened = opening[Where.TOPIC] ?: true
             newer(v.col.boxOf)
             boxOf.addView(v.row(v.figure(R.drawable.i_categories, v.col.text2, 19), v.caption(tr("Categorie"), 15, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(16) } },
-                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), inner = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", 1).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.text2, 22).apply { rotation = if (opened) 90f else 0f }).apply {
+                v.glyph(R.drawable.i_write, tr("Aggiungi o cambia le categorie"), inner = 18) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.FILTERS).putExtra("categorie", true)) } }, v.figure(R.drawable.i_right, v.col.text2, 22).apply { rotation = if (opened) 90f else 0f }).apply {
                 setPadding(v.dp(12), 0, v.dp(16), 0); minimumHeight = v.dp(56); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH; setOnClickListener { opening[Where.TOPIC] = !opened; drawFolders() } }, spot(side = v.dp(4)))
             if (opened && themes.isEmpty()) boxOf.addView(v.caption(tr("Le sto preparando…"), 14, hue = v.col.muted).apply { setPadding(v.dp(22), 0, v.dp(22), v.dp(12)) })
             if (opened) for (a in themes) Where(folder = Where.TOPIC + a.id).let { x -> entry(a.glyph, a.label, a.new, mail && d == x.copy(search = d.search, notRead = d.notRead), longOne = lette(x)) { passes(x) } }
@@ -498,7 +498,7 @@ class MainActivity : Screen() {
         lookup.inputField.hint = if (d.mailbox == null && Mail.mailboxes.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         notices.removeAllViews()
         if (Mail.io != null && Mail.mailboxes.isEmpty() && Mail.arrival) notices.addView(v.tab(v.caption(tr("Collega la prima casella"), 18, true), v.explain(tr("Aggiungi una casella di posta per cominciare.")), v.button(tr("Aggiungi casella"), glyph = R.drawable.i_plus) { Mailboxes(this) { folders(); readFrom(false) } }.apply { layoutParams = spot(CORRECT, above = v.dp(12)) }), spot(above = v.dp(12)))
-        if (d.singleOne && usage == "flagged" && Mail.recent) notices.addView(v.button(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_star, bare = true, tall = 40) { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", 1).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
+        if (d.singleOne && usage == "flagged" && Mail.recent) notices.addView(v.button(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_star, bare = true, tall = 40) { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.FILTERS).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
         val rows = Conversations.groupUp(Mail.messages, Mail.rest, usage != "drafts" && d.search.isEmpty())
         val smart = usage == "inbox" && d.search.isEmpty() && !d.notRead && Mail.prefs.optBoolean("smartInbox")
         viewOf.text = if (d.notRead) tr("Da leggere") else if (smart) tr("Posta smart") else if (usage != "inbox") tr("Tutti i messaggi") else tr("Elenco semplice")

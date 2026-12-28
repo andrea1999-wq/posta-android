@@ -75,6 +75,7 @@ internal class Colors(c: Context, /** For a message seen on dark while the app i
 }
 
 /** Piccoli aiuti per costruire le schermate senza librerie. */
+internal data class SectionTab(val label: String, val glyph: Int, val hue: Int, val lacks: Boolean)
 internal class Ui(val c: Context) {
     val col = Colors(c)
     fun dp(n: Number) = (n.toFloat() * c.resources.displayMetrics.density).roundToInt()
@@ -137,7 +138,9 @@ internal class Ui(val c: Context) {
 
     /** Un riquadro bianco dagli angoli tondi: uno per argomento. */
     fun tab(vararg children: View) = stack(17, *children).apply { background = rounded(col.surface, 24, col.edging); layoutParams = spot(below = dp(12)) }
-    fun labelOf(s: String) = caption(s, 13.5, true, col.text2).apply { layoutParams = spot(below = dp(8)) }
+    /** The colour of the labels, when the page has its own. */
+    var labels: Int? = null
+    fun labelOf(s: String) = caption(s, 13.5, true, labels ?: col.text2).apply { layoutParams = spot(below = dp(8)) }
     fun explain(s: CharSequence) = caption(s, 13.5, hue = col.muted).apply { setLineSpacing(0f, 1.12f); layoutParams = spot(above = dp(6)) }
 
     /** Fra due o tre cose, una: capsula grigia con il cursore bianco. */
@@ -165,16 +168,26 @@ internal class Ui(val c: Context) {
         choices.forEachIndexed { i, s -> f.addView(caption(s, 14.5, true, rows = 1).apply { gravity = Gravity.CENTER; minHeight = dp(38); setPadding(dp(15), 0, dp(15), 0); accessibilityDelegate = PUSH; setOnClickListener { mark(i); choose(i) } }, spot(CORRECT).apply { marginEnd = dp(7) }) }
         mark(rightNow); return h
     }
-    /** The settings' tabs: icon above, name below, all in sight. `da fare`: a dot on what is still to set up. */
-    fun tabCards(choices: List<Triple<String, Int, Boolean>>, rightNow: Int, toDo: String, choose: (Int) -> Unit) = row().apply {
-        setPadding(dp(12), 0, dp(12), dp(12))
-        choices.forEachIndexed { i, (label, glyph, lacks) -> val yes = i == rightNow; val shade = if (yes) Color.WHITE else col.text2
-            addView(FrameLayout(c).apply {
-                addView(stack(0, figure(glyph, shade, 18), caption(label, 11, true, shade, 1).apply { gravity = Gravity.CENTER; layoutParams = spot(above = dp(3)); if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(8, maxOf(9, (11 * c.resources.configuration.fontScale).roundToInt()), 1, android.util.TypedValue.COMPLEX_UNIT_DIP) }).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(FULL, FULL))
-                if (lacks) addView(View(c).apply { background = rounded(col.notificationOf, 99) }, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.TOP or Gravity.END).apply { topMargin = dp(5); rightMargin = dp(7) })
-                background = tap(if (yes) rounded(col.full, 18) else null, 18); isSelected = yes; contentDescription = if (lacks) "$label. $toDo" else label; accessibilityDelegate = PUSH; setPadding(dp(2), 0, dp(2), 0); setOnClickListener { choose(i) }
-            }, spot(0, dp(56), 1f).apply { if (i > 0) marginStart = dp(4) })
+    /** The sections of the settings, in a strip that scrolls: each with its own colour, the chosen one in sight. */
+    fun sectionStrip(choices: List<SectionTab>, rightNow: Int, toDo: String, /** Where the strip was before. */ from: Int, choose: (Int) -> Unit) = HorizontalScrollView(c).apply {
+        isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(14), 0, dp(14), dp(12)); val line = row(); addView(line)
+        choices.forEachIndexed { i, (label, glyph, hue, lacks) -> val yes = i == rightNow
+            line.addView(row(sectionIcon(glyph, hue, 30), caption(label, 14.5, true, if (yes) col.caption else col.text2, 1).apply { layoutParams = spot(CORRECT).apply { marginStart = dp(9) } }).apply {
+                if (lacks) addView(View(c).apply { background = rounded(col.notificationOf, 99) }, spot(dp(8), dp(8)).apply { marginStart = dp(7) })
+                background = tap(rounded(if (yes) Sections.mix(hue, col.surface, if (col.dark) .34f else .2f) else col.surface, 16, if (yes) hue else col.edging), 16); isSelected = yes
+                contentDescription = if (lacks) "$label. $toDo" else label; accessibilityDelegate = PUSH; minimumHeight = dp(44); setPadding(dp(7), 0, dp(14), 0); setOnClickListener { choose(i) }
+            }, spot(CORRECT, dp(44)).apply { if (i > 0) marginStart = dp(7) })
         }
+        val h = this
+        h.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, r: Int, d: Int, e: Int, f: Int, g: Int, i: Int) {
+            if (r <= a) return
+            h.removeOnLayoutChangeListener(this); h.scrollTo(from, 0); line.getChildAt(rightNow)?.let { y -> h.post { h.smoothScrollTo(maxOf(0, y.left - (h.width - y.width) / 2), 0) } }
+        } })
+    }
+    private fun sectionIcon(glyph: Int, hue: Int, big: Int) = FrameLayout(c).apply { background = rounded(hue, big / 3); addView(figure(glyph, Color.WHITE), FrameLayout.LayoutParams(dp(big * .57f), dp(big * .57f), Gravity.CENTER)); layoutParams = spot(dp(big), dp(big)) }
+    /** Which section one is in, and what is there. */
+    fun sectionHead(label: String, about: String, glyph: Int, hue: Int) = row(sectionIcon(glyph, hue, 42), stack(0, caption(label, 18, true), caption(about, 13.5, hue = col.text2)).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = dp(13) } }).apply {
+        background = rounded(Sections.mix(hue, col.surface, if (col.dark) .3f else .15f), 24); setPadding(dp(16), dp(13), dp(16), dp(13)); layoutParams = spot(below = dp(12))
     }
     /** Un campo che apre un elenco di scelte. */
     fun dropdown(rightNow: String, label: String, openUp: (TextView) -> Unit) = caption(rightNow, 16, rows = 1).apply {

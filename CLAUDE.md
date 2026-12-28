@@ -14,6 +14,7 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 
 | Nell'app (`android/kotlin/it/posta/app/`) | Copia da `vinciraia99/posta-webui` |
 |---|---|
+| `Sections.kt` | `SEZIONI` in `webui/web/src/components/SettingsDialog.tsx` |
 | `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/themes.ts`, `[data-tema]` in `styles.css` |
 | `Providers.kt` | `webui/web/src/accountForm.ts` |
 | `Logos.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/monoLogos.ts`, `logos/` |
@@ -59,6 +60,10 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Allegati con un virus (`blocked` nell'esito di `/api/message/check`, dal server 1.17): `safely` in `Attachments.kt` chiede conferma prima di aprirli.
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
+
+## Impostazioni
+
+Nove sezioni (`Sections.kt`), con ordine, nomi e colori identici a sito e PC: si cambiano nelle tre repo insieme, e `Tests.kt` le confronta con il sito se c'è `POSTA_SITO`. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. L'extra `"scheda"` è il posto nell'elenco: usare `FILTERS` e `SIGN_INS`. Cambiando sezione la pagina scorre di lato (`go` in `SettingsScreen.kt`), ferma se le animazioni di Android sono spente.
 
 ## Regole
 

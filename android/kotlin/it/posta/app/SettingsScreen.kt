@@ -1,9 +1,12 @@
 package it.posta.app
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.NotificationManager
 import android.content.*
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -15,10 +18,10 @@ import android.view.*
 import android.widget.*
 import org.json.JSONObject
 
-/** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse linguette del web. */
+/** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse sezioni del web (`Sections.kt`). */
 class SettingsScreen : Screen() {
     override val motivo get() = tr("Impostazioni di Posta")
-    private lateinit var bodyOf: LinearLayout; private lateinit var scrolls: ScrollView; private lateinit var tabs: FrameLayout
+    private lateinit var bodyOf: LinearLayout; private lateinit var scrolls: ScrollView; private lateinit var tabs: FrameLayout; private lateinit var pages: FrameLayout
     private var tab = 0
     /** Certificato mostrato e in attesa di conferma, solo per quell'indirizzo. */
     private var seenFor: String? = null; private var viewKey: String? = null
@@ -29,10 +32,11 @@ class SettingsScreen : Screen() {
         val firstOne = Store.base(this) == null
         bodyOf = v.stack(0); tabs = FrameLayout(this)
         scrolls = ScrollView(this).apply { sideBar(v); clipToPadding = false; addView(bodyOf) }
+        pages = FrameLayout(this).apply { addView(scrolls, FrameLayout.LayoutParams(FULL, FULL)) }
         below = { g -> scrolls.setPadding(v.dp(16), v.dp(4), v.dp(16), g + v.dp(16)) }
         val head = v.row(v.caption(if (firstOne) tr("Collega il tuo server") else tr("Impostazioni"), 21, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }).apply { setPadding(v.dp(22), v.dp(12), v.dp(16), v.dp(10)); minimumHeight = v.dp(64) }
         if (!firstOne) head.addView(v.glyph(R.drawable.i_close, tr("Chiudi"), bottomOf = v.col.veil) { back() })
-        reveal(v.stack(0, head, tabs, scrolls.apply { layoutParams = spot(FULL, 0, 1f) }))
+        reveal(v.stack(0, head, tabs, pages.apply { layoutParams = spot(FULL, 0, 1f) }))
         redraw()
         if (Mail.io == null && Store.signIn(this) != null) perform({ Api.obj(this, "GET", "/api/me") }) { Mail.io = it; redraw() }
     }
@@ -53,21 +57,35 @@ class SettingsScreen : Screen() {
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", tab) }
     /** Permessi e batteria si cambiano fuori da qui: al ritorno si rilegge. */
-    override fun onResume() { super.onResume(); if (tab == 2) redraw() }
+    override fun onResume() { super.onResume(); if (which == "notifiche") redraw() }
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
     private fun tabCards() {
         val tick = "$withPassword $manager ${lacking.size}"
         if (tabs.childCount > 0 && tabs.tag == tick) return
-        tabs.tag = tick; tabs.removeAllViews()
-        val names = TAB.filter { it != "assistenti" || withPassword }.filter { it != "accessi" || manager }
-        if (which !in names) tab = 0
-        val writtenOnes = mapOf("aspetto" to tr("Aspetto"), "posta" to tr("Posta"), "notifiche" to tr("Notifiche"), "sicurezza" to tr("Sicurezza"), "assistenti" to tr("Assistenti"), "accessi" to tr("Accessi"))
-        val icons = mapOf("aspetto" to R.drawable.i_palette, "posta" to R.drawable.i_unread, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "accessi" to R.drawable.i_key)
-        tabs.addView(v.tabCards(names.map { Triple(writtenOnes.getValue(it), icons.getValue(it), it == "accessi" && lacking.isNotEmpty()) }, names.indexOf(which), tr("Da configurare")) { go(names[it]) })
+        val from = tabs.getChildAt(0)?.scrollX ?: 0; tabs.tag = tick; tabs.removeAllViews()
+        val here = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "accessi" || manager }
+        if (here.none { it.id == which }) tab = 0
+        tabs.addView(v.sectionStrip(here.map { x -> SectionTab(tr(x.label), ICONS.getValue(x.id), x.hue, x.id == "accessi" && lacking.isNotEmpty()) }, here.indexOfFirst { it.id == which }, tr("Da configurare"), from) { go(here[it].id) })
     }
-    private val which get() = TAB.getOrElse(tab) { TAB[0] }
-    private fun go(q: String) { tab = TAB.indexOf(q); tabs.tag = null; scrolls.scrollTo(0, 0); redraw() }
+    private val section get() = Sections.ALL.getOrElse(tab) { Sections.ALL[0] }
+    private val which get() = section.id
+    /** To another section: the page being left slides away while the new one comes in from the side of the one chosen. */
+    private fun go(q: String) {
+        val to = Sections.at(q); if (to == tab) return
+        val way = Sections.way(tab, to); val wide = scrolls.width.toFloat()
+        val leaving = if (wide > 0 && scrolls.height > 0 && ValueAnimator.areAnimatorsEnabled()) ImageView(this).apply {
+            setImageBitmap(Bitmap.createBitmap(scrolls.width, scrolls.height, Bitmap.Config.ARGB_8888).also { b -> scrolls.draw(Canvas(b).apply { translate(0f, -scrolls.scrollY.toFloat()) }) })
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else null
+        tab = to; tabs.tag = null; scrolls.scrollTo(0, 0); redraw()
+        for (i in pages.childCount - 1 downTo 1) pages.removeViewAt(i)
+        if (leaving == null) return
+        pages.addView(leaving, FrameLayout.LayoutParams(FULL, FULL))
+        fun slide(x: View) = x.animate().setDuration(280).setInterpolator(Motion.CURVE)
+        scrolls.translationX = way * wide; slide(scrolls).translationX(0f)
+        slide(leaving).translationX(-way * wide).withEndAction { pages.removeView(leaving) }
+    }
     /** A small picture of the menu with the shared entries above or below the mailboxes: touching it chooses it. */
     private fun menuPreview(below: Boolean): View {
         val chosenOne = Store.menuBelow(this) == below; val label = if (below) tr("Sotto le caselle") else tr("Sopra le caselle")
@@ -82,15 +100,17 @@ class SettingsScreen : Screen() {
         }
     }
     private fun redraw() {
-        bodyOf.removeAllViews()
+        bodyOf.removeAllViews(); v.labels = null
         // Senza essere entrati c'è solo il collegamento al server.
         if (Store.base(this) == null || Store.signIn(this) == null) { tabs.visibility = View.GONE; server(); info(); return }
         tabs.visibility = View.VISIBLE
         // Which tabs there are is known only once the server has said who we are.
-        if (Mail.io == null) { bodyOf.addView(v.spin()); if (tab < 4) tabCards(); return }
+        if (Mail.io == null) { bodyOf.addView(v.spin()); if (which != "assistenti" && which != "accessi") tabCards(); return }
         tabCards()
+        v.labels = Sections.mix(section.hue, v.col.caption, .62f)
+        bodyOf.addView(v.sectionHead(tr(section.label), tr(section.about), ICONS.getValue(which), section.hue))
         if (lacking.isNotEmpty() && which != "accessi") bodyOf.addView(v.note(R.drawable.i_warning, if (lacking.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", FromTheSite.NAMES[lacking[0]]), v.button(tr("Configura"), false, tall = 38) { go("accessi") }, hue = v.col.notificationOf, bottomOf = v.col.veiled(v.col.notificationOf, .14f)))
-        when (which) { "aspetto" -> look(); "posta" -> mail(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); else -> ServerSignIns(this, bodyOf) }
+        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); else -> ServerSignIns(this, bodyOf) }
     }
     private fun boxOf(vararg x: View) = v.tab(*x).also(bodyOf::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -117,15 +137,16 @@ class SettingsScreen : Screen() {
         boxOf(v.labelOf(tr("Colore")), v.dots(Colors.TINTS.map { it.key to it.value.first.toInt() }, Mail.prefs.optString("accent").ifEmpty { "blue" }) { k -> Preferences.change(this, "accent", k, redo) })
         boxOf(v.labelOf(tr("Dimensione del testo")), v.segmenti(listOf(tr("Piccolo"), tr("Normale"), tr("Grande"), tr("Massimo")), maxOf(0, Store.SIZES.indexOf(Store.sizeOf(this)))) { Store.of(this).edit().putFloat("dimensione", Store.SIZES[it]).commit(); recreate() }, v.explain(tr("Vale per tutte le schermate e i messaggi, solo su questo dispositivo.")))
         scaleOf()
-        rows()
-        boxOf(v.labelOf(tr("Menu")), v.row(menuPreview(false), menuPreview(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.explain(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
         boxOf(*amid(tr("Lingua"), "language", listOf(JSONObject.NULL to tr("Come il dispositivo"), "it" to "Italiano", "en" to "English", "de" to "Deutsch"), redo))
-        boxOf(*yes(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
+        info()
+    }
+    private fun listLook() {
+        rows()
         boxOf(*yes(tr("Foto dei mittenti"), "contactPhotos", tr("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.")))
+        boxOf(*amid(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
         val gestures = listOf("none" to tr("Niente"), "archive" to tr("Archivia"), "delete" to tr("Elimina"), "toggleRead" to tr("Letto / da leggere"), "toggleFlag" to tr("Contrassegna"), "snooze" to tr("Posticipa a domani"))
         boxOf(*amid(tr("Scorri a destra"), "swipeRight", gestures), v.stack(0).apply { layoutParams = spot(1, v.dp(14)) }, *amid(tr("Scorri a sinistra"), "swipeLeft", gestures))
-        boxOf(*amid(tr("Messaggi per pagina"), "pageSize", listOf(25, 50, 100).map { it to it.toString() }))
-        info()
+        boxOf(v.labelOf(tr("Menu")), v.row(menuPreview(false), menuPreview(true).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = v.dp(10) }), v.explain(tr("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo.")))
     }
     /** Preview lines in the list, with a made-up message that grows and shrinks with the choice. */
     private fun rows() {
@@ -192,25 +213,32 @@ class SettingsScreen : Screen() {
 
     // ---- posta ----------------------------------------------------------------------------------------
 
-    private fun mail() {
+    private fun reading() {
         val p = Mail.prefs; val readAgain = { Mail.forget(this) }
         boxOf(*yes(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
+        // Un server non ancora aggiornato può non averle.
+        if (p.has("alwaysShowImages")) boxOf(*yes(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { readAgain(); redraw() })
+        if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
+        if (p.has("blockTrackers")) boxOf(*yes(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { readAgain(); redraw() })
+        if (p.optBoolean("blockTrackers")) bodyOf.addView(grants())
+        downloads()
+    }
+    private fun writing() {
+        val p = Mail.prefs
+        bodyOf.addView(signatures())
         val waits = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         boxOf(*amid(tr("Dopo “Invia” aspetta"), "undoSendSeconds", waits.map { it to waitName(it) }), v.explain(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
-        downloads()
-        // Un server non ancora aggiornato può non averle.
         if (p.has("askTracking")) boxOf(*yes(tr("“Invia” chiede del pixel di lettura"), "askTracking", tr("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”.")))
-        if (p.has("alwaysShowImages")) boxOf(*yes(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { readAgain(); redraw() })
-        if (p.has("blockTrackers")) boxOf(*yes(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { readAgain(); redraw() })
-        if (p.has("spamFilter")) bodyOf.addView(spam())
+        bodyOf.addView(BigFiles(this).settingsOf())
+    }
+    private fun filters() {
+        val p = Mail.prefs
+        boxOf(*yes(tr("Posta smart"), "smartInbox", tr("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.")))
         val topicList = v.stack(0); bodyOf.addView(topicList); Categories(this, topicList)
         val ruleList = v.stack(0); bodyOf.addView(ruleList); StarRules(this, ruleList)
         // From the starred list one comes here for the rules.
         for ((which, x0) in listOf("regole" to ruleList, "categorie" to topicList)) if (intent.getBooleanExtra(which, false)) { intent.removeExtra(which); x0.addOnLayoutChangeListener(object : View.OnLayoutChangeListener { override fun onLayoutChange(x: View, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int) { if (d - b > 0) { x.removeOnLayoutChangeListener(this); scrolls.post { scrolls.scrollTo(0, x.top) } } } }) }
-        bodyOf.addView(BigFiles(this).settingsOf())
-        if (p.optBoolean("blockTrackers")) bodyOf.addView(grants())
-        bodyOf.addView(signatures())
-        if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
+        if (p.has("spamFilter")) bodyOf.addView(spam())
     }
     /** L'avviso "Sembra spam" e ciò che il filtro ha imparato. */
     /** Where attachments go and which open by themselves: on this phone only. */
@@ -379,8 +407,8 @@ class SettingsScreen : Screen() {
     }
 
     internal companion object {
-        private val TAB = listOf("aspetto", "posta", "notifiche", "sicurezza", "assistenti", "accessi")
-        const val SIGN_INS = 5
+        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "accessi" to R.drawable.i_key)
+        const val FILTERS = 4; const val SIGN_INS = 8
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }
