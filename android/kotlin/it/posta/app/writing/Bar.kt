@@ -11,7 +11,7 @@ import it.posta.app.Looks.Side
 internal class Bar(private val s: Screen, private val e: Editore, private val pickPhoto: () -> Unit) {
     private val v = s.v; private val marks = ArrayList<Pair<ImageButton, () -> Boolean>>()
     private val inner = v.row().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }
-    val view: View = HorizontalScrollView(s).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(inner) }
+    val view: View = HorizontalScrollView(s).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(v.dp(28)); addView(inner) }
     private val font = pick(s.tr("Carattere")) { chooseFont() }
     private val size = pick(s.tr("Grandezza del testo")) { chooseSize() }
 
