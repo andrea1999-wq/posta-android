@@ -92,7 +92,7 @@ private fun texts(folder: String) {
     fun spots(s: String) = Regex("\\{\\d\\}").findAll(s).map { it.value }.sorted().toList()
     val everyone = HashSet<String>()
     for (t in Texts.ALL) { ok(t.size == 3 && everyone.add(t[0]), "riga doppia o incompleta: ${t[0]}"); for (x in t) ok(x.isNotBlank() && spots(x) == spots(t[0]), "${t[0]} -> $x") }
-    val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && it.name != "Texts.kt" }.associate { it.name to it.readText() }
+    val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && !it.name.startsWith("Texts") }.associate { it.name to it.readText() }
     val p = Regex("(?:\\btr\\(|\\bof\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
     for ((f, s) in codeOf) for (m in p.findAll(s)) { val k = m.groupValues[1].replace("\\\"", "\""); ok(k in everyone, "da tradurre in $f: $k") }
     for (k in everyone) ok(codeOf.values.any { "\"" + k.replace("\"", "\\\"") + "\"" in it }, "non serve più: $k")

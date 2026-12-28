@@ -32,7 +32,7 @@ abstract class Screen : Activity() {
     /** Da dire quando ci si sblocca. */
     protected open val motivo get() = tr("Apri Posta")
     /** Al server è arrivato qualcosa di nuovo, e questa schermata è davanti. */
-    protected open fun newMail() {}
+    internal open fun newMail() {}
     /** Le azioni hanno cambiato i messaggi in memoria. */
     internal open fun repaint() {}
     internal fun folderName(f: Folder) = when (f.usage) {

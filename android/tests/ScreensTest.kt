@@ -475,7 +475,7 @@ class ScreensTest {
                 val closed = arrows("Mostra le cartelle").size; onTheEdge("Mostra le cartelle"); assertEquals(closed - 1, arrows("Mostra le cartelle").size); assertEquals(before, Mail.place); foto(x, "91-menu-aperta")
                 onTheEdge("Nascondi le cartelle"); assertEquals(closed, arrows("Mostra le cartelle").size)
                 // The menu drawn again just before the click arrives: the folders open all the same.
-                val old = arrows("Mostra le cartelle").first(); MainActivity::class.java.getDeclaredMethod("drawFolders").run { isAccessible = true; invoke(x) }; assertFalse(old.isAttachedToWindow)
+                val old = arrows("Mostra le cartelle").first(); x.drawFolders(); assertFalse(old.isAttachedToWindow)
                 old.performClick(); thread.idle(); assertEquals(closed - 1, arrows("Mostra le cartelle").size)
                 onTheEdge("Nascondi le cartelle"); assertEquals(closed, arrows("Mostra le cartelle").size)
             }
