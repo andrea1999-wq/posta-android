@@ -17,5 +17,8 @@ internal object Sections {
     /** Which way the page moves: 1 comes in from the right, -1 from the left. */
     fun way(from: Int, to: Int) = if (to > from) 1 else -1
     /** `how` of the first colour in the second one, without transparency. */
-    fun mix(a: Int, b: Int, how: Float): Int { fun c(s: Int) = Math.round((a shr s and 255) * how + (b shr s and 255) * (1 - how)); return (255 shl 24) or (c(16) shl 16) or (c(8) shl 8) or c(0) }
+    fun mix(a: Int, b: Int, how: Float): Int {
+        fun c(s: Int) = Math.round((a shr s and 255) * how + (b shr s and 255) * (1 - how))
+        return (255 shl 24) or (c(16) shl 16) or (c(8) shl 8) or c(0)
+    }
 }
