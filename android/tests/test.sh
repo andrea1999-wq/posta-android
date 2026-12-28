@@ -2,6 +2,7 @@
 # Prove che non hanno bisogno di un telefono. Uso: android/tests/test.sh [server impronta]   (POSTA_ANDROID come in scripts/android.mjs)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+python3 android/tests/folders.py
 T=${POSTA_ANDROID:-${POSTA_STRUMENTI:-../posta-strumenti}/android}; O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
 "$T/bt/aapt2" compile --dir android/res -o "$O/res.zip"
 "$T/bt/aapt2" link -o "$O/x.apk" -I "$T/android.jar" --manifest android/AndroidManifest.xml --java "$O/gen" --auto-add-overlay "$O/res.zip"

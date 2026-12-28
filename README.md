@@ -62,6 +62,27 @@ Some of these need server features that the original server may not have: the ap
 When you open it, the app looks for a new version and asks before downloading it; **Settings → Check for updates** does it at any time. It installs only what is signed with this project's key.
 Hold the button to take updates from another GitHub repo; for a private one, add a token that can only read that repo. The token stays on the phone and is sent only to GitHub.
 
+## How the code is laid out
+
+A folder for each component, with a README that says what every file does. No code file is over 500 lines: `android/tests/folders.py` checks it.
+
+| Folder | What is inside |
+|---|---|
+| [`app/`](android/kotlin/it/posta/app/app/README.md) | What opens first, and what every screen has in common. |
+| [`texts/`](android/kotlin/it/posta/app/texts/README.md) | Every sentence in Italian, English and German. The Italian one is the key used in the code. |
+| [`appearance/`](android/kotlin/it/posta/app/appearance/README.md) | Colours, pieces of the screen and movements used everywhere. |
+| [`core/`](android/kotlin/it/posta/app/core/README.md) | Talking to the server, and what the phone keeps. |
+| [`signin/`](android/kotlin/it/posta/app/signin/README.md) | Getting into Posta, and into the app. |
+| [`mailboxes/`](android/kotlin/it/posta/app/mailboxes/README.md) | The connected mailboxes. |
+| [`list/`](android/kotlin/it/posta/app/list/README.md) | The rows of the messages, searching, and what is done to them. |
+| [`reading/`](android/kotlin/it/posta/app/reading/README.md) | An open conversation. |
+| [`writing/`](android/kotlin/it/posta/app/writing/README.md) | From the empty message to the one that has left. |
+| [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Putting the mail in order. |
+| [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | The calendar and the ones connected. |
+| [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Saying that mail has arrived, without Google’s services. |
+| [`settings/`](android/kotlin/it/posta/app/settings/README.md) | The same sections as the web page and the PC app. |
+| [`updates/`](android/kotlin/it/posta/app/updates/README.md) | New versions, from the GitHub releases. |
+
 ## Build it yourself
 
 On Linux, with Node 22.13 or newer, `python3`, a JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`):
@@ -145,6 +166,27 @@ Alcune di queste cose richiedono funzioni che il server originale potrebbe non a
 
 Quando la apri, l'app guarda se c'è una versione nuova e chiede prima di scaricarla; con **Impostazioni → Cerca aggiornamenti** lo si fa quando si vuole. Installa solo ciò che è firmato con la chiave di questo progetto.
 Tenendo premuto il pulsante si prendono gli aggiornamenti da un'altra repo di GitHub; se è privata si aggiunge un token che legga soltanto quella. Il token resta sul telefono e va solo a GitHub.
+
+## Com’è ordinato il codice
+
+Una cartella per ogni componente, con un README che dice che cosa fa ogni file. Nessun file di codice supera le 500 righe: lo controlla `android/tests/folders.py`.
+
+| Cartella | Che cosa c’è dentro |
+|---|---|
+| [`app/`](android/kotlin/it/posta/app/app/README.md) | Quella che si apre per prima, e ciò che tutte le schermate hanno in comune. |
+| [`texts/`](android/kotlin/it/posta/app/texts/README.md) | Ogni frase in italiano, inglese e tedesco. Quella italiana è la chiave usata nel codice. |
+| [`appearance/`](android/kotlin/it/posta/app/appearance/README.md) | Colori, pezzi di schermata e movimenti usati ovunque. |
+| [`core/`](android/kotlin/it/posta/app/core/README.md) | Il dialogo con il server, e ciò che il telefono conserva. |
+| [`signin/`](android/kotlin/it/posta/app/signin/README.md) | Entrare in Posta, e nell’app. |
+| [`mailboxes/`](android/kotlin/it/posta/app/mailboxes/README.md) | Le caselle collegate. |
+| [`list/`](android/kotlin/it/posta/app/list/README.md) | Le righe dei messaggi, la ricerca e ciò che se ne fa. |
+| [`reading/`](android/kotlin/it/posta/app/reading/README.md) | Una conversazione aperta. |
+| [`writing/`](android/kotlin/it/posta/app/writing/README.md) | Dal messaggio vuoto a quello partito. |
+| [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Mettere in ordine la posta. |
+| [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | Il calendario e quelli collegati. |
+| [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Dire che è arrivata posta, senza i servizi di Google. |
+| [`settings/`](android/kotlin/it/posta/app/settings/README.md) | Le stesse sezioni della pagina web e dell’app per PC. |
+| [`updates/`](android/kotlin/it/posta/app/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
 
 ## Compilarla da sé
 

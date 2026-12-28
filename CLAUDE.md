@@ -18,7 +18,7 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 | `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/appearance/themes.ts`, `[data-tema]` in `styles/themes.css` |
 | `Providers.kt` | `webui/web/src/mailboxes/accountForm.ts` |
 | `Logos.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/mailboxes/monoLogos.ts`, `logos/` |
-| `Texts.kt` | `webui/web/src/core/i18n/en.json`, `de.json` |
+| `texts/` | `webui/web/src/core/i18n/en.json`, `de.json` |
 | `Api.kt`, `Models.kt` | `server/src/http/api/`, `webui/shared/types.ts` |
 
 Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
@@ -30,6 +30,38 @@ Una richiesta nuova al server deve reggere anche un server più vecchio, che ris
 Dal 27/12/2026 nomi, file e commenti nuovi sono in inglese, mentre la madre li ha in italiano: nell'unione i file cambiano nome (`Lettura.kt` → `Reading.kt`, `Impostazioni.kt` → `SettingsScreen.kt`, `Dati.kt` → `Store.kt`, `Vista.kt` → `Ui.kt`, `Schermata.kt` → `Screen.kt`, `Scrivi.kt` → `Compose.kt`, `Elenco.kt` → `MessageList.kt`, `Rete.kt` → `Net.kt`, `Avvisi.kt` → `Notices.kt`) e le novità si riportano a mano. Restano in italiano, perché sono già sui telefoni, le chiavi salvate e i nomi passati fra le schermate (`"avvisi"`, `"rif"`, `"apri"`), i testi in `tr(...)` e le chiavi del formato `ultima.txt`.
 
 Nella mail aperta il tasto indietro è flottante: sta fermo sopra il testo, l'oggetto parte sotto e scorre via con la mail.
+
+## Cartelle, file e README (regola dell'utente, 28/12/2026)
+
+Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **Leggere questa tabella prima di cercare un file o di crearne uno.**
+
+| Cartella | File |
+|---|---|
+| `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `Screen.kt` |
+| `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSettings.kt`, `TextsSite.kt` |
+| `appearance/` | `Ui.kt`, `Themes.kt`, `Motion.kt`, `Sheet.kt`, `PullBox.kt`, `Drawer.kt`, `SidePages.kt` |
+| `core/` | `Net.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Stash.kt` |
+| `signin/` | `SignIn.kt`, `FromTheSite.kt`, `Lock.kt` |
+| `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
+| `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |
+| `reading/` | `Reading.kt`, `Page.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt` |
+| `writing/` | `Compose.kt`, `Styles.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
+| `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
+| `calendar/` | `Calendar.kt`, `Calendars.kt`, `Events.kt` |
+| `notices/` | `Notices.kt`, `NoticeAction.kt`, `Restart.kt` |
+| `settings/` | `SettingsScreen.kt`, `Sections.kt`, `Security.kt`, `ServerSignIns.kt`, `Users.kt` |
+| `updates/` | `Update.kt`, `UpdatePackage.kt` |
+
+- **Nessun file di codice oltre 500 righe**, prove e script compresi: "lo deve poter leggere una persona". Quando un file ci si avvicina si divide **per argomento**, con un nome che dice che cosa c'è dentro; mai `parte1` e `parte2`, mai righe unite per stare nel limite.
+- **Un file nuovo** va nella cartella del suo componente, con una riga nel README di quella cartella (in inglese e in italiano) e nella tabella qui sopra. Un componente nuovo: cartella, README bilingue, riga nel `README.md` principale in tutte e due le lingue e riga qui.
+- **Niente file sciolti** fuori dalle cartelle.
+- Spostato, rinominato o tolto un file, si aggiornano nello stesso commit README, questa tabella e i percorsi scritti altrove (prove, script, commenti, i `CLAUDE.md` delle altre due repo).
+- Lo controlla `android/tests/folders.py` (si prova anche sul Raspberry: `python3 android/tests/folders.py`), che su GitHub ferma la build.
+- **Il pacchetto resta `it.posta.app` in ogni file**, qualunque sia la cartella: i nomi delle classi sono nel manifesto e sui telefoni. Le cartelle servono solo a chi legge.
+- `MainActivity` è divisa in più file: `MainMenu.kt`, `MainRows.kt` e `MainChoices.kt` sono funzioni `internal fun MainActivity.…`, e i campi che usano sono `internal`. Da lì i nomi interni di `Screen` si scrivono per intero (`Screen.THREAD`, `Screen.Entry`).
+- I testi nuovi vanno nel file `Texts….kt` del loro argomento, mai in `Texts.kt`, che sceglie solo la lingua.
+- Nelle unioni con la madre git non segue un file diviso: le modifiche a `Testi.kt` e `MainActivity.kt` si riportano a mano nel pezzo giusto.
+- La stessa regola vale nelle tre repo: `posta-webui` (`folders.test.ts`), `posta-android` e `posta-windows` (`folders.py`).
 
 ## Compilare e provare
 
