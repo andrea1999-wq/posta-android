@@ -136,6 +136,11 @@ internal object Posta {
     /** La conversazione aperta. */
     var aperta: Riga? = null
     val letti = object : LinkedHashMap<Rif, JSONObject>(16, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Rif, JSONObject>) = size > 12 }
+    /** Chiesto a un mittente di smettere: le sue mail già aperte lo sanno subito, senza ricaricarle. */
+    fun disiscritto(casella: String, chi: String?) {
+        val ora = java.time.Instant.now().toString()
+        for ((q, d) in letti) if (q.casella == casella && d.has("unsubscribe") && !d.optBoolean("unsubscribeForged") && d.persone("from").firstOrNull()?.indirizzo.equals(chi, true)) d.put("unsubscribedAt", ora)
+    }
 
     val preferenze: JSONObject get() = io?.optJSONObject("preferences") ?: JSONObject()
     /** I siti da cui si può entrare senza password su questo server: google, microsoft. */

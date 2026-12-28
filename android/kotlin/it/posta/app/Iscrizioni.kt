@@ -60,7 +60,7 @@ internal class Iscrizioni(private val s: Schermata, private val vedi: (casella: 
     private fun disiscrivi(x: JSONObject, u: JSONObject, chi: Persona, k: String) {
         val m = x.optJSONObject("message") ?: return
         s.chiedi(s.tr("Disiscriviti"), s.tr("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", u.optString("host"), chi.vista), s.tr("Disiscriviti")) {
-            fai(k, { Api.testo(s, "POST", "/api/message/unsubscribe", m, 60_000) }) { s.avviso(s.tr("Richiesta accettata. Può servire qualche giorno perché smettano.")) }
+            fai(k, { Api.testo(s, "POST", "/api/message/unsubscribe", m, 60_000) }) { Posta.disiscritto(x.optString("accountId"), x.optString("address")); s.avviso(s.tr("Richiesta accettata. Può servire qualche giorno perché smettano.")) }
         }
     }
     private fun cestina(x: JSONObject, chi: Persona, k: String) {

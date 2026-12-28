@@ -269,7 +269,8 @@ class Lettura : Schermata() {
         d.optJSONObject("unsubscribe")?.let { u ->
             val posto = FrameLayout(this).apply { layoutParams = posto() }
             fun metti(x: View) { posto.removeAllViews(); posto.addView(x, FrameLayout.LayoutParams(PIENO, GIUSTO).apply { bottomMargin = v.dp(12) }) }
-            metti(v.nota(R.drawable.i_iscrizioni, if (d.optBoolean("unsubscribeForged")) tr("È una newsletter, ma il mittente potrebbe essere falso. Disiscriviti solo se lo conosci.") else tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u, d.optBoolean("unsubscribeForged")) { metti(v.nota(R.drawable.i_fatto, tr("Richiesta accettata. Può servire qualche giorno perché smettano."))) } }))
+            fun fatto() = metti(v.nota(R.drawable.i_fatto, tr("Disiscritto: può servire qualche giorno perché smettano."), colore = v.col.successo))
+            if (d.str("unsubscribedAt") != null) fatto() else metti(v.nota(R.drawable.i_iscrizioni, if (d.optBoolean("unsubscribeForged")) tr("È una newsletter, ma il mittente potrebbe essere falso. Disiscriviti solo se lo conosci.") else tr("È una newsletter o una lista."), tasto(if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")) { disiscrivi(q, u, d.optBoolean("unsubscribeForged")) { if (!d.optBoolean("unsubscribeForged")) Posta.disiscritto(q.casella, d.persone("from").firstOrNull()?.indirizzo); fatto() } }))
             dove.addView(posto)
         }
         val allegati = d.optJSONArray("attachments").oggetti().filter { !it.optBoolean("inline") }

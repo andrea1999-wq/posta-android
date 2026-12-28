@@ -408,6 +408,7 @@ internal object Testi {
         listOf("Disiscriviti", "Unsubscribe", "Abmelden"),
         listOf("Tutte le sue mail nel cestino", "All their emails to trash", "Alle E-Mails in den Papierkorb"),
         listOf("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", "Ask {0} to stop sending you messages from {1}? The sender will know the address is in use. If it’s spam, better not.", "{0} bitten, dir keine Nachrichten von {1} mehr zu schicken? Der Absender erfährt, dass die Adresse benutzt wird. Bei Spam lieber nicht."),
+        listOf("Disiscritto: può servire qualche giorno perché smettano.", "Unsubscribed: it may take a few days for them to stop.", "Abgemeldet: Es kann ein paar Tage dauern, bis nichts mehr kommt."),
         listOf("Richiesta accettata. Può servire qualche giorno perché smettano.", "Request accepted. It may take a few days for them to stop.", "Anfrage angenommen. Es kann ein paar Tage dauern, bis nichts mehr kommt."),
         listOf("Spostare nel cestino l’unica mail di {0}?", "Move the only email from {0} to trash?", "Die einzige E-Mail von {0} in den Papierkorb legen?"),
         listOf("Spostare nel cestino tutte le {0} mail di {1}?", "Move all {0} emails from {1} to trash?", "Alle {0} E-Mails von {1} in den Papierkorb legen?"),
