@@ -62,7 +62,10 @@ class ScreensTest {
     private val openedOnes = mutableListOf<Activity>()
     @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(a: Activity, b: android.os.Bundle?) { openedOnes += a }
-        override fun onActivityStarted(a: Activity) {}; override fun onActivityResumed(a: Activity) {}; override fun onActivityPaused(a: Activity) {}; override fun onActivityStopped(a: Activity) {}; override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}; override fun onActivityDestroyed(a: Activity) {} }); inRunning(0); Mail.forgetIt(c); Screen.toTell = null; Screen.toCompose = false }
+        override fun onActivityStarted(a: Activity) {}; override fun onActivityResumed(a: Activity) {}; override fun onActivityPaused(a: Activity) {}; override fun onActivityStopped(a: Activity) {}; override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}; override fun onActivityDestroyed(a: Activity) {} })
+        // What the test before left halfway would otherwise be counted in this one, and take it below zero.
+        val limit = System.currentTimeMillis() + 3000; while (Actions.inRunning > 0 && System.currentTimeMillis() < limit) { thread.idle(); Thread.sleep(30) }
+        inRunning(0); Mail.forgetIt(c); Screen.toTell = null; Screen.toCompose = false }
     private fun list(): org.robolectric.android.controller.ActivityController<MainActivity> { val x = Robolectric.buildActivity(MainActivity::class.java).setup(); waitFor("elenco") { c(x.get(), "Fattura di dicembre") && Mail.io != null && Mail.mailboxes.isNotEmpty() }; return x }
     private fun mailRow(x: MainActivity, subjectLine: String): Int { val l = views(x.window.decorView).first { it is ListView } as ListView; return (0 until l.adapter.count).first { (l.getItemAtPosition(it) as? Row)?.head?.subjectLine?.contains(subjectLine) == true } }
     private fun openUp(x: MainActivity, subjectLine: String): Reading {
@@ -439,7 +442,8 @@ class ScreensTest {
         touch(i, "Invita qualcuno"); fields(i).first { it.contentDescription == "Per chi è (solo per ricordartelo)" }.setText("Marco"); touch(i, "Crea l'invito"); waitFor("invito") { c(i, "Manda questo collegamento a chi vuoi invitare") }; foto(i, "102-invito")
         touch(i, "Fatto"); thread.idleFor(java.time.Duration.ofSeconds(1)); waitFor("in attesa") { c(i, "Marco") }
         touch(i, "Cambia"); fields(i).first { it.contentDescription == "Messaggi al giorno" }.setText("150"); foto(i, "103-limiti"); touch(i, "Salva i limiti")
-        waitFor("limiti") { Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("sends") == 150 }; assertEquals(5, Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("accounts"))
+        // On the screen too: until the answer is there, the next touch does nothing on purpose.
+        waitFor("limiti") { Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("sends") == 150 && views(i.window.decorView).any { it is TextView && it !is EditText && it.isSeen() && it.text.toString() == "150" } }; assertEquals(5, Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("accounts"))
         touch(i, "Togli l'invito, Marco"); waitFor("tolto") { !c(i, "Togli l'invito, Marco") }
         // Somebody comes in with an invitation (the session becomes theirs, so one signs in again), and is managed.
         val link = Api.obj(c, "POST", "/api/users/invites", JSONObject().put("note", "")).getString("url")
@@ -462,12 +466,17 @@ class ScreensTest {
             if (themeOf == "light") {
                 val before = Mail.place; fun arrows(t: String) = views(x.window.decorView).filter { it.isSeen() && it.contentDescription?.toString() == t }.toList()
                 fun onTheEdge(t: String) {
+                    thread.idle()
                     val b = arrows(t).first(); val k = x.resources.displayMetrics.density; assertTrue("stretta: ${b.width / k} x ${b.height / k}", b.width >= 104 * k - 1 && b.height >= 56 * k - 1)
                     val r = b.parent as View; val at = android.os.SystemClock.uptimeMillis()
                     for (what in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) { val e = android.view.MotionEvent.obtain(at, at + 50, what, b.left + 4 * k, b.top + 6 * k, 0); r.dispatchTouchEvent(e); e.recycle() }
                     thread.idleFor(java.time.Duration.ofSeconds(1))
                 }
                 val closed = arrows("Mostra le cartelle").size; onTheEdge("Mostra le cartelle"); assertEquals(closed - 1, arrows("Mostra le cartelle").size); assertEquals(before, Mail.place); foto(x, "91-menu-aperta")
+                onTheEdge("Nascondi le cartelle"); assertEquals(closed, arrows("Mostra le cartelle").size)
+                // The menu drawn again just before the click arrives: the folders open all the same.
+                val old = arrows("Mostra le cartelle").first(); MainActivity::class.java.getDeclaredMethod("drawFolders").run { isAccessible = true; invoke(x) }; assertFalse(old.isAttachedToWindow)
+                old.performClick(); thread.idle(); assertEquals(closed - 1, arrows("Mostra le cartelle").size)
                 onTheEdge("Nascondi le cartelle"); assertEquals(closed, arrows("Mostra le cartelle").size)
             }
             if (themeOf == "light") { touch(x, "Tutti gli inviati"); waitFor("inviati") { Mail.place.folder == Where.SENT && Mail.place.singleOne && Mail.messages.any { it.mailRef.folder == "Sent" } && still(x) }; assertTrue(Mail.messages.all { it.mailRef.folder == "Sent" }); foto(x, "92-inviati") }

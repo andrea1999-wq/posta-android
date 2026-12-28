@@ -369,6 +369,8 @@ class MainActivity : Screen() {
             fun status(yes: Boolean) { howMany.text = if (!yes && c.unreadOnly > 0) c.unreadOnly.toString() else ""; dropdown.contentDescription = if (yes) tr("Nascondi le cartelle") else tr("Mostra le cartelle") }
             dropdown.setOnClickListener {
                 val yes = !(opening[c.id] ?: opened); opening[c.id] = yes; status(yes)
+                // Drawn again between the finger and the click: this one is no longer on the screen, the new one has to show it.
+                if (!dropdown.isAttachedToWindow) { drawFolders(); return@setOnClickListener }
                 arrow.animate().rotation(if (yes) 90f else 0f).setDuration(Motion.DROPDOWN).setInterpolator(Motion.CURVE)
                 if (yes) fill()
                 Motion.dropdown(inner, yes)
