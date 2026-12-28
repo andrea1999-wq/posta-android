@@ -4,7 +4,7 @@ import android.view.*
 import org.json.JSONObject
 
 /** The messages sent with the reading pixel, and whether they were opened: as in web/src/components/OpeningsDialog.tsx. */
-internal class Openings(private val s: Screen, private val see: (mailbox: String, subjectLine: String) -> Unit) {
+internal class Openings(private val s: Screen, private val see: (JSONObject) -> Unit) {
     private val v = s.v; private val f = Sheet(s, s.tr("Pixel di lettura"), whole = true)
     private var all: List<JSONObject>? = null; private var mistake: String? = null; private var whichOnes = 0
     init { tabs(); redraw(); f.openUp(); s.perform({ Api.obj(s, "GET", "/api/tracked", timeSpan = 60_000).optJSONArray("messages").subjects() }, { mistake = Api.explain(s, it); redraw() }) { all = it; tabs(); redraw() } }
@@ -32,7 +32,7 @@ internal class Openings(private val s: Screen, private val see: (mailbox: String
         val eye = v.figure(if (opened) R.drawable.i_eye else R.drawable.i_eye_off, shade, 40).apply { background = v.rounded(v.col.surface2, 99); v.dp(11).let { setPadding(it, it, it, it) } }
         val mailRow = v.row(eye, texts.apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(12) } })
         if (Mail.sa225) mailRow.addView(v.glyph(R.drawable.i_delete, s.tr("Togli dalla lista"), inner = 18) { takeAway(m) })
-        return v.tab(mailRow.apply { gravity = Gravity.TOP }).apply { if (subjectLine != null) { accessibilityDelegate = Ui.PUSH; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.shut(); see(m.optString("accountId"), subjectLine) } } }
+        return v.tab(mailRow.apply { gravity = Gravity.TOP }).apply { if (subjectLine != null) { accessibilityDelegate = Ui.PUSH; tooltipText = s.tr("Apri negli inviati"); setOnClickListener { f.shut(); see(m) } } }
     }
     private fun takeAway(m: JSONObject) = s.ask(s.tr("Non seguire più questa mail?"), s.tr("Non saprai più se viene aperta. La mail resta negli inviati."), s.tr("Togli dalla lista"), redOne = true) {
         s.perform({ Api.text(s, "POST", "/api/tracked/forget", JSONObject().put("accountId", m.optString("accountId")).put("messageId", m.optString("messageId"))) }) { all = all?.minus(m); tabs(); redraw() }

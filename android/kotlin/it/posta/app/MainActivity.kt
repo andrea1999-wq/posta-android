@@ -53,7 +53,7 @@ class MainActivity : Screen() {
         else if (place != null && place != "/") go(Uri.parse("https://x$place"))
     }
     /** Gli indirizzi degli avvisi: sono quelli della pagina web (web/src/routing.ts). */
-    private fun go(u: Uri) {
+    internal fun go(u: Uri) {
         if (u.getQueryParameter("settings") != null) { startActivity(Intent(this, SettingsScreen::class.java)); return }
         val p = u.pathSegments
         if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pageOf(1); return }
@@ -65,6 +65,12 @@ class MainActivity : Screen() {
         startActivity(Intent(this, Reading::class.java).putExtra("rif", MailRef(o[1], folder, o[3].toLong(), o[2]).json().toString()))
     }
 
+    /** That very message in Sent. Its subject is only searched for with an older server, or when the mailbox doesn't find it. */
+    internal fun showSent(m: JSONObject) {
+        val c = m.optString("accountId")
+        perform({ Net.route(Api.obj(this, "GET", "/api/tracked/open?accountId=" + Api.q(c) + "&messageId=" + Api.q(m.optString("messageId"))).optString("url"))!! },
+            { passes(Where(c, Mail.mailboxes.find { it.id == c }?.folders?.find { it.usage == "sent" }?.route ?: "Sent", m.optString("subject"))) }) { go(Uri.parse("https://x$it")) }
+    }
     private fun launch() {
         listing = null; calendar = null; chosenOnes.clear(); closeSheets(); viaStill()
         if (Store.signIn(this) == null) { below = null; pageOf = 0; SignIn(this, ::launch); return }
@@ -327,7 +333,7 @@ class MainActivity : Screen() {
         if (many && Mail.recent) { singleOne(R.drawable.i_spam, Where.SPAM, Mail.mailboxes.sumOf { it.unreadOnly("junk") }); singleOne(R.drawable.i_delete, Where.TRASH) }
         entry(R.drawable.i_calendar, tr("Calendario"), 0, pageOf == 1) { pageOf(1); thenClose() }
         if (Mail.mailboxes.isNotEmpty()) entry(R.drawable.i_subscriptions, tr("Iscrizioni"), 0, false) { closeMenu { Subscriptions(this) { c, who -> passes(Where(c, search = who)) } } }
-        if (Mail.recent && Mail.mailboxes.isNotEmpty()) entry(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { closeMenu { Openings(this) { c, subjectLine -> passes(Where(c, Mail.mailboxes.find { it.id == c }?.folders?.find { it.usage == "sent" }?.route ?: "Sent", subjectLine)) } } }
+        if (Mail.recent && Mail.mailboxes.isNotEmpty()) entry(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { closeMenu { Openings(this, ::showSent) } }
         if (Mail.outbox.isNotEmpty()) entry(R.drawable.i_clock, tr("Posta in uscita"), Mail.outbox.size, false, redOne = Mail.outbox.any { it.optString("state") == "failed" }) { closeMenu { Outbox(this) { drawFolders(); readFrom(false) } } }
         }
         /** The categories, in a box that opens and closes like a mailbox. */

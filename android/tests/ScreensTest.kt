@@ -355,6 +355,14 @@ class ScreensTest {
     @Test fun zc_pixel_sent() {
         enter(); val x = list().get(); touch(x, "Cartelle"); written(x, "Pixel di lettura"); waitFor("pixel") { c(x, "Le mail che hai inviato chiedendo di sapere") && still(x) }; foto(x, "99-pixel")
     }
+    /** The very message opens, from the address the server gives; what the server doesn't find is searched for. */
+    @Test fun zd_pixel_opens_the_message() {
+        enter(); val x = list().get(); val m = Mail.messages.first(); val sent = JSONObject().put("accountId", m.mailRef.mailbox).put("messageId", "<nessuna@example.com>").put("subject", "Mai seguita")
+        x.showSent(sent); waitFor("ricerca") { Mail.place.search == "Mai seguita" }
+        val gone = Shadows.shadowOf(x); while (gone.nextStartedActivity != null) Unit
+        x.go(android.net.Uri.parse("https://x/mail/${m.mailRef.mailbox}/Posta%2FInviata?open=${m.mailRef.mailbox}.12.7"))
+        val r = JSONObject(gone.nextStartedActivity.getStringExtra("rif")!!); assertEquals("Posta/Inviata", r.getString("folder")); assertEquals(7L, r.getLong("uid"))
+    }
     @Test fun zg_search_in_one_mailbox() {
         enter(); val x = list().get(); val own = Mail.mailboxes
         fun field() = fields(x).first()
