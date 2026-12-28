@@ -139,6 +139,9 @@ private fun picks() {
     ok(toEveryone(p("a@example.com"), p(), p("io@example.com", "b@example.com"), own) && toEveryone(p("a@example.com"), p("b@example.com"), p("lista@example.com"), own), "più di un indirizzo")
     ok(!toEveryone(p("io@example.com"), p("io@example.com"), p("a@example.com"), own) && toEveryone(p("io@example.com"), p(), p("a@example.com", "b@example.com"), own) && !toEveryone(p("no-reply@example.com"), p("aiuto@example.com"), p(), own), "scritte da me, o con un altro indirizzo per rispondere")
     ok(Page.whereQuote("<p>Ciao</p><p>---------- Messaggio inoltrato ----------<br>Da: a</p><div>x</div>") == 11 && Page.whereQuote("<p>Ciao</p><blockquote type=\"cite\">x</blockquote>") == 11 && Page.whereQuote("<p>Ciao ---------- a tutti</p>") == -1, "una bozza inoltrata ritrova l'originale")
+    val spots = "<p>a</p><img data-posta-part=\"2\" alt=\"x\"><img data-posta-part=\"3\"><img src=\"data:image/png;base64,BB\">"
+    val quoting = Page.toQuote(spots, mapOf("2" to "data:image/png;base64,AA"))
+    ok(quoting.contains("src=\"data:image/png;base64,AA\"") && quoting.contains("base64,BB") && Regex("<img").findAll(quoting).count() == 2 && !quoting.contains("posta-part"), "da citare restano le foto arrivate: $quoting")
     ok(Page.placeholder("<p><br></p> &nbsp;") && !Page.placeholder("<p>x</p>") && !Page.placeholder("<img alt=x>"), "originale cancellato tutto")
     ok(listOf(80, 100, 130).all { Store.rightOne(it) == it } && listOf(0, 79, 131, -5).all { Store.rightOne(it) == 100 } && (Store.ZOOM_MAX - Store.ZOOM_MIN) % Store.ZOOM_PACE == 0 && (100 - Store.ZOOM_MIN) % Store.ZOOM_PACE == 0, "dimensione dell'interfaccia")
     ok(Notices.lacks(false, false, false) == null && Notices.lacks(true, false, true) == null && Notices.lacks(true, true, true) == null && Notices.lacks(true, false, false) == "permesso" && Notices.lacks(true, true, false) == "canale", "che cosa manca per il Non disturbare")

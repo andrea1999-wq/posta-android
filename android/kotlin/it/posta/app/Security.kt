@@ -90,7 +90,19 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
     private fun event(k: String) = when (k) {
         "login" -> s.tr("Accesso con la password"); "passkey-login" -> s.tr("Accesso con passkey"); "app-login" -> s.tr("Accesso dell'app dal browser"); "recovery-login" -> s.tr("Accesso con un codice di recupero"); "registered" -> s.tr("Utente creato"); "wrong-password" -> s.tr("Password sbagliata")
         "wrong-code-once" -> s.tr("Password giusta, codice sbagliato"); "wrong-code" -> s.tr("Password giusta, codice sbagliato più volte"); "login-blocked" -> s.tr("Troppi tentativi: accesso bloccato per un po'"); "password-changed" -> s.tr("Password cambiata"); "sessions-closed" -> s.tr("Altri dispositivi scollegati"); "2fa-on" -> s.tr("Verifica in due passaggi attivata"); "2fa-off" -> s.tr("Verifica in due passaggi disattivata")
-        "passkey-added" -> s.tr("Passkey aggiunta"); "passkey-removed" -> s.tr("Passkey tolta"); "assistant-added" -> s.tr("Assistente collegato"); "assistant-removed" -> s.tr("Assistente scollegato"); "reset" -> s.tr("Accesso reimpostato dal server"); else -> k
+        "passkey-added" -> s.tr("Passkey aggiunta"); "passkey-removed" -> s.tr("Passkey tolta"); "assistant-added" -> s.tr("Assistente collegato"); "assistant-removed" -> s.tr("Assistente scollegato"); "reset" -> s.tr("Accesso reimpostato dal server")
+        "user-invited" -> s.tr("Invito creato")
+        "user-joined" -> s.tr("Un invitato si è iscritto")
+        "user-deleted" -> s.tr("Utente eliminato")
+        "access-link-made" -> s.tr("Collegamento di rientro creato")
+        "access-link" -> s.tr("Chi gestisce il server ha creato un collegamento per farti rientrare")
+        "manager-made" -> s.tr("Gestore nominato")
+        "manager-removed" -> s.tr("Gestione tolta")
+        "manager-on" -> s.tr("Ora gestisci anche tu il server")
+        "manager-off" -> s.tr("Non gestisci più il server")
+        "owner-given" -> s.tr("Server ceduto")
+        "owner-received" -> s.tr("Il server ora è tuo")
+        else -> k
     }
     private fun events(everyone: Boolean = false): Unit = upload(activity, s.tr("Attività recente"), { Api.listing(s, "/api/security-events") }) { l ->
         heading(activity, s.tr("Attività recente"), s.tr("Accessi e modifiche alla sicurezza. Se una riga non ti torna, cambia la password: scollega tutti gli altri."))

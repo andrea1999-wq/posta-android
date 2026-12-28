@@ -6,10 +6,8 @@ import android.os.*
 import android.provider.MediaStore
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
-import android.util.Base64
 import android.view.*
 import android.widget.*
-import java.io.IOException
 import org.json.*
 
 /** Una conversazione aperta: i messaggi uno sotto l'altro, i più vecchi chiusi. Disposta come web/src/components/Reader.tsx sul telefono. */
@@ -294,12 +292,8 @@ class Reading : Screen() {
     private fun openings(r: JSONObject, lotsOf: Boolean) = openings(this, r, lotsOf)
     /** Di un messaggio grande le immagini interne arrivano a parte. */
     private fun pictures(q: MailRef, d: JSONObject, html: String, done: (String) -> Unit) {
-        val spots = Regex("data-posta-part=\"([0-9.]+)\""); val parts = spots.findAll(html).map { it.groupValues[1] }.toSet()
-        val l = d.optJSONArray("attachments").subjects().filter { it.str("part") in parts && it.optString("mimeType").matches(Regex("image/(png|jpe?g|gif|webp|avif|bmp)", RegexOption.IGNORE_CASE)) && it.optLong("size") < 10 shl 20 }
-        if (l.isEmpty()) return
-        perform({ l.mapNotNull { x -> try { x.getString("part") to "data:${x.getString("mimeType")};base64," + Base64.encodeToString(Api.openUp(this, "GET", "/api/attachment?${q.asked}&part=${Api.q(x.getString("part"))}", timeSpan = 120_000).inputStream.use { it.readBytes() }, Base64.NO_WRAP) } catch (e: IOException) { null } }.toMap() }) { m ->
-            if (m.isNotEmpty()) done(spots.replace(html) { x -> m[x.groupValues[1]]?.let { "src=\"$it\" ${x.value}" } ?: x.value })
-        }
+        if (Page.awaited(html, d).isEmpty()) return
+        perform({ Page.fetched(this, q, d, html) }) { m -> if (m.isNotEmpty()) done(Page.filled(html, m)) }
     }
     private fun unsubscribe(q: MailRef, u: JSONObject, done: () -> Unit) {
         when (u.optString("kind")) {

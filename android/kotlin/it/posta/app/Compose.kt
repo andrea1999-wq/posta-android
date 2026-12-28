@@ -114,8 +114,8 @@ class Compose : Screen() {
         perform({
             if (Mail.io == null) { val io = Api.obj(this, "GET", "/api/me"); THREAD.post { if (Mail.io == null) Mail.io = io } }
             val c = Mail.mailboxes.ifEmpty { Api.listing(this, "/api/accounts").map(::Mailbox) }
-            // Da citare serve la versione senza immagini esterne, così non finiscono nella risposta.
-            val d = when { resumed != null -> Api.obj(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> Api.obj(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000); else -> null }
+            // To quote: nothing is downloaded from outside, but the pictures already seen are there (server 1.20) and those of a large message are fetched.
+            val d = when { resumed != null -> Api.obj(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> Api.obj(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000).also { d -> if (d.optBoolean("partial")) d.str("html")?.let { h -> d.put("html", Page.toQuote(h, Page.fetched(this, (headingTo ?: old)!!, d, h))) } }; else -> null }
             c to d
         }, { e -> toCompose = false; finish(); say(Api.explain(this, e)) }) { (c, d) ->
             if (c.isEmpty()) { toCompose = false; finish(); say(tr("Aggiungi una casella di posta per cominciare.")); return@perform }
