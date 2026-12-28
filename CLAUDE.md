@@ -18,7 +18,7 @@ L'app si adegua agli altri due, mai il contrario. Il `CLAUDE.md` di `vinciraia99
 | `Themes.kt`, `Colors` in `Ui.kt` | `webui/web/src/appearance/themes.ts`, `[data-tema]` in `styles/themes.css` |
 | `Providers.kt` | `webui/web/src/mailboxes/accountForm.ts` |
 | `Logos.kt`, `res/drawable/m_*`, `res/drawable-nodpi/s_*` | `webui/web/src/mailboxes/monoLogos.ts`, `logos/` |
-| `texts/` | `webui/web/src/core/i18n/en.json`, `de.json` |
+| `Texts….kt` | `webui/web/src/core/i18n/en.json`, `de.json` |
 | `Api.kt`, `Models.kt` | `server/src/http/api/`, `webui/shared/types.ts` |
 
 Una richiesta nuova al server deve reggere anche un server più vecchio, che risponde 404.
