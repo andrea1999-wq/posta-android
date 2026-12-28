@@ -12,17 +12,17 @@ internal object Store {
     fun keyName(c: Context): String? = of(c).getString("chiave", null)
     fun notices(c: Context) = of(c).getBoolean("avvisi", true)
     fun lock(c: Context) = of(c).getBoolean("blocco", false)
-    /** Text size on this phone, on top of the system's: as web/src/textSize.ts. */
+    /** Text size on this phone, on top of the system's: as web/src/appearance/textSize.ts. */
     val SIZES = listOf(.9f, 1f, 1.15f, 1.3f)
     fun sizeOf(c: Context) = of(c).getFloat("dimensione", 1f)
-    /** How many lines of each message's text the list shows, on this phone only: as web/src/previewLines.ts. */
+    /** How many lines of each message's text the list shows, on this phone only: as web/src/appearance/previewLines.ts. */
     const val ROWS_MAX = 5
     fun rows(c: Context) = of(c).getInt("righe", 2).coerceIn(0, ROWS_MAX)
     /** Size of the whole interface on this phone, in hundredths: icons, spaces and text together. */
     const val ZOOM_MIN = 80; const val ZOOM_MAX = 130; const val ZOOM_PACE = 5
     fun zoom(c: Context) = rightOne(of(c).getInt("scala", 100)) / 100f
     fun rightOne(n: Int) = if (n in ZOOM_MIN..ZOOM_MAX) n else 100
-    /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/menuPlace.ts. */
+    /** The menu's shared entries (all mailboxes, starred, calendar…) below the mailboxes instead of above: as web/src/appearance/menuPlace.ts. */
     /** Copies a code without the system showing it in its preview. */
     fun copySecret(c: Context, s: String) = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", s).apply {
         description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }

@@ -4,7 +4,7 @@ import kotlin.math.cbrt
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** The colours of mailboxes and calendars, the same as in web/src/util.ts. */
+/** The colours of mailboxes and calendars, the same as in web/src/core/util.ts. */
 internal object Tints {
     val COLORS = listOf(
         "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316",

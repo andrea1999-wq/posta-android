@@ -3,7 +3,7 @@ package it.posta.app
 /** Un tema: parte dal chiaro o dallo scuro di Colori e ne cambia solo i colori elencati. */
 internal class Theme(val label: String, val night: Boolean, val palette: Map<String, Long> = emptyMap())
 
-/** Gli stessi temi di web/src/temi.ts, con i colori di [data-tema] in web/src/styles.css. "system" segue il telefono e non è qui. */
+/** Gli stessi temi di web/src/appearance/themes.ts, con i colori di [data-tema] in web/src/styles.css. "system" segue il telefono e non è qui. */
 internal object Themes {
     val ALL = linkedMapOf(
         "light" to Theme("Chiaro", false),

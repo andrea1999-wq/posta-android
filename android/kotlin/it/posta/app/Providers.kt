@@ -10,7 +10,7 @@ internal class Provider(
     val note: String? = null, val link: String? = null, /** Con i programmi di posta non può funzionare: il motivo. */ val closed: String? = null,
 )
 
-/** Gli stessi di FORNITORI in web/src/accountForm.ts: Prove.kt controlla che restino uguali. */
+/** Gli stessi di FORNITORI in web/src/mailboxes/accountForm.ts: Prove.kt controlla che restino uguali. */
 internal object Providers {
     /** Yahoo's addresses in every country where it still gives them. */
     val YAHOO = listOf("yahoo.com", "yahoo.it", "yahoo.de", "yahoo.fr", "yahoo.es", "yahoo.co.uk", "ymail.com", "rocketmail.com", "myyahoo.com") +

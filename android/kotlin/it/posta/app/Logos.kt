@@ -1,6 +1,6 @@
 package it.posta.app
 
-/** I marchi dei servizi di posta: quelli a un colore per il menu (m_, presi da web/src/loghiMono.ts) e quelli a colori per scegliere (s_, da web/src/loghi). */
+/** I marchi dei servizi di posta: quelli a un colore per il menu (m_, presi da web/src/mailboxes/monoLogos.ts) e quelli a colori per scegliere (s_, da web/src/mailboxes/logos). */
 internal object Logos {
     /** Servizi che usano il logo di un altro, come in Logo.tsx. */
     private val HOW = mapOf("m365" to "microsoft", "alice" to "tim", "ionosde" to "ionos", "zohocom" to "zoho")

@@ -10,7 +10,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** Una conversazione aperta: i messaggi uno sotto l'altro, i più vecchi chiusi. Disposta come web/src/components/Reader.tsx sul telefono. */
+/** Una conversazione aperta: i messaggi uno sotto l'altro, i più vecchi chiusi. Disposta come web/src/reading/components/Reader.tsx sul telefono. */
 class Reading : Screen() {
     private lateinit var mailRef: MailRef
     private var mailRow: Row? = null
@@ -66,7 +66,7 @@ class Reading : Screen() {
         mailRow = Row(newer(r.head), r.thread.map(::newer), r.members.map(::newer))
     }
     override fun repaint() = renew()
-    /** What can be done with the conversation, in "More" next to each open message: as web/src/components/MessageMenu.tsx. */
+    /** What can be done with the conversation, in "More" next to each open message: as web/src/reading/components/MessageMenu.tsx. */
     private fun commands(): List<Entry> {
         val r = mailRow ?: return emptyList(); val usage = Mail.usage(r.head.mailRef.mailbox, r.head.mailRef.folder); val trash = Mail.usage(mailRef.mailbox, mailRef.folder) == "trash"
         return listOfNotNull(
@@ -268,7 +268,7 @@ class Reading : Screen() {
     }
     /** Chi ha scritto sa, o può già sapere, che il messaggio è stato aperto. */
     private fun passes(d: JSONObject, t: JSONObject) = t.optJSONArray("passed").strings().isNotEmpty() || !t.optBoolean("blocked") && d.optBoolean("remoteContentLoaded")
-    /** Chi c'è dietro i pixel di un messaggio e a chi permetterli, come web/src/components/Pixel.tsx. */
+    /** Chi c'è dietro i pixel di un messaggio e a chi permetterli, come web/src/reading/components/Pixel.tsx. */
     private fun pixel(q: MailRef, place: LinearLayout, d: JSONObject, t: JSONObject) {
         val names = t.optJSONArray("names").strings(); val past = t.optJSONArray("passed").strings(); val still = t.optBoolean("blocked"); val howMany = t.optInt("count")
         fun firstOnes(l: List<String>) = l.take(3).joinToString(", ") + if (l.size > 3) "…" else ""
@@ -320,7 +320,7 @@ class Reading : Screen() {
         private const val BACK = 44
         /** Folders with what we wrote. */
         private val MY = listOf("sent", "drafts")
-        /** Come web/src/openings.ts. */
+        /** Come web/src/writing/openings.ts. */
         fun openings(s: Screen, r: JSONObject, lotsOf: Boolean): String {
             val n = r.optInt("opens"); val before = r.str("first"); val lastOne = r.str("last")
             if (n > 0 && before != null) {

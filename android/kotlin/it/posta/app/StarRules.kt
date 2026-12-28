@@ -5,7 +5,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** Words that star a message by themselves when it arrives, as in web/src/components/StarRules.tsx. */
+/** Words that star a message by themselves when it arrives, as in web/src/sorting/components/StarRules.tsx. */
 internal class StarRules(private val s: Screen, private val place: LinearLayout) {
     class Word(var spot: String = "any", var caption: String = "")
     private val v = s.v; private val c = v.tab().apply { visibility = View.GONE }

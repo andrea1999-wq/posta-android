@@ -12,7 +12,7 @@ import android.text.style.*
 import android.view.MotionEvent
 import android.widget.MultiAutoCompleteTextView
 
-/** Addresses in a recipients field, as web/src/recipients.ts. */
+/** Addresses in a recipients field, as web/src/writing/recipients.ts. */
 internal object Addresses {
     /** Where each finished piece starts and ends, separator included: commas inside "quotes" or <angle brackets> don't count. */
     fun finishedAll(s: CharSequence): List<IntRange> {

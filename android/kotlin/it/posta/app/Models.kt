@@ -11,7 +11,7 @@ internal class Person(val label: String, val address: String, /** Version of the
     val whole get() = if (label.isBlank()) address else "\"" + label.replace("\\", "").replace("\"", "") + "\" <" + address + ">"
 }
 internal fun JSONObject.people(k: String) = optJSONArray(k).subjects().map(::Person)
-/** "Reply all" would write to more than one address, ours aside: as `aTutti` in web/src/replies.ts. */
+/** "Reply all" would write to more than one address, ours aside: as `aTutti` in web/src/writing/replies.ts. */
 internal fun toEveryone(d: JSONObject, own: (String) -> Boolean) = toEveryone(d.people("from"), d.people("replyTo"), d.people("to") + d.people("cc"), own)
 internal fun toEveryone(from: List<Person>, reply: List<Person>, rest: List<Person>, own: (String) -> Boolean): Boolean {
     val firstOnes = if (from.any { own(it.address) }) emptyList() else reply.ifEmpty { from }
@@ -108,7 +108,7 @@ internal data class Where(val mailbox: String? = null, val folder: String = "INB
     val together get() = mailbox == null && !singleInbox
     val usage get() = if (mailbox == null) (SINGLE[folder]?.first ?: if (topic != null) "topic" else "inbox") else Mail.usage(mailbox, folder)
     companion object {
-        /** As in web/src/routing.ts: each mailbox has its own name for the folder. */
+        /** As in web/src/core/routing.ts: each mailbox has its own name for the folder. */
         const val SENT = "\\Sent"; const val SPAM = "\\Junk"; const val TRASH = "\\Trash"; const val DRAFTS = "\\Drafts"
         /** The starred messages of every folder: here each message has its own. */
         const val STARS = "\\Flagged"

@@ -107,7 +107,7 @@ internal object Actions {
         choices += Screen.Entry(s.tr("Elimina"), R.drawable.i_delete, redOne = true) { discard(s, r); if (usage != "trash") after() }
         s.choose(null, choices)
     }
-    /** Le stesse scelte di web/src/snooze.ts, più data e ora libere. */
+    /** Le stesse scelte di web/src/list/snooze.ts, più data e ora libere. */
     fun moment(s: Screen, heading: String, done: (Long) -> Unit) {
         val z = java.time.ZoneId.systemDefault(); val rightNow = java.time.ZonedDateTime.now(z)
         fun at(days: Int) = rightNow.plusDays(days.toLong()).withHour(8).withMinute(0).withSecond(0).withNano(0)

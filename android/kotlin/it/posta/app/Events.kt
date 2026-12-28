@@ -21,7 +21,7 @@ internal class Event(j: JSONObject) {
     fun targetSpot(): JSONObject = JSONObject().put("calendarId", calendar).put("href", href).put("etag", etag ?: JSONObject.NULL).put("recurrenceId", time ?: JSONObject.NULL).put("occurrence", startOf)
 }
 
-/** Conti del calendario, gli stessi di web/src/calendario.ts. */
+/** Conti del calendario, gli stessi di web/src/calendar/calendar.ts. */
 internal object Days {
     /** La settimana comincia di lunedì. */
     fun monday(g: LocalDate): LocalDate = g.minusDays(g.dayOfWeek.value - 1L)

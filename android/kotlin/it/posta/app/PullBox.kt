@@ -7,7 +7,7 @@ import android.widget.LinearLayout
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** When a drag takes a sheet, and when it closes it. As in web/src/sheets.ts. */
+/** When a drag takes a sheet, and when it closes it. As in web/src/appearance/sheets.ts. */
 internal object Pulling {
     /** Null: not known yet. Only a movement downwards, more than sideways, takes the sheet. */
     fun down(dx: Float, dy: Float, thresholdOf: Float): Boolean? = if (hypot(dx, dy) < thresholdOf) null else dy > abs(dx) * 1.3f

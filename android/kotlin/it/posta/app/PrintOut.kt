@@ -5,7 +5,7 @@ import android.print.PrintManager
 import android.widget.Toast
 import org.json.JSONObject
 
-/** Printing a message, or making a PDF of it: Android's own print window does both. As web/src/print.ts. */
+/** Printing a message, or making a PDF of it: Android's own print window does both. As web/src/reading/print.ts. */
 internal object PrintOut {
     fun launch(s: Screen, d: JSONObject, html: String?, attachments: List<JSONObject>, pdf: Boolean = false) {
         val label = label(d.optString("subject"))

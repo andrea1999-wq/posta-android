@@ -3,7 +3,7 @@ package it.posta.app
 import android.view.*
 import org.json.JSONObject
 
-/** The messages sent with the reading pixel, and whether they were opened: as in web/src/components/OpeningsDialog.tsx. */
+/** The messages sent with the reading pixel, and whether they were opened: as in web/src/writing/components/OpeningsDialog.tsx. */
 internal class Openings(private val s: Screen, private val see: (JSONObject) -> Unit) {
     private val v = s.v; private val f = Sheet(s, s.tr("Pixel di lettura"), whole = true)
     private var all: List<JSONObject>? = null; private var mistake: String? = null; private var whichOnes = 0

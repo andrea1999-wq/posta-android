@@ -10,7 +10,7 @@ import org.json.JSONObject
 /** The attachments of a message: the rest is downloaded, attached messages (.eml) and electronic invoices are read here, also one inside another. */
 internal class Attachments(private val s: Screen, private val q: MailRef, private val connection: (Uri) -> Unit, /** What the check of the message said, if it's over. */ private val check: () -> JSONObject? = { null }) {
     private val v = s.v
-    /** `radice` hangs from the message itself, `dentro` is the way down from there, as in web/src/api.ts. */
+    /** `radice` hangs from the message itself, `dentro` is the way down from there, as in web/src/core/api.ts. */
     private fun asked(rootOf: JSONObject, inner: List<Int>) = q.asked + "&" + (rootOf.str("part")?.let { "part=" + Api.q(it) } ?: "index=${rootOf.getInt("index")}") + if (inner.isEmpty()) "" else "&inside=" + inner.joinToString(".")
 
     /** With a virus inside, only after a yes. */
@@ -125,7 +125,7 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
     companion object {
         /** Which of these the antivirus has blocked; an older server doesn't say. */
         fun blockedIn(bad: List<String>?, labels: List<String>) = labels.filter { bad != null && it in bad }
-        /** As web/src/components/AttachmentViewer.tsx. */
+        /** As web/src/reading/components/AttachmentViewer.tsx. */
         fun eMessage(label: String, kind: String) = kind == "message/rfc822" || label.endsWith(".eml", ignoreCase = true)
     }
 }

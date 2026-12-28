@@ -7,7 +7,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** Verifica in due passaggi, passkey, dispositivi, attività e password: come web/src/components/SecuritySettings.tsx. */
+/** Verifica in due passaggi, passkey, dispositivi, attività e password: come web/src/settings/components/SecuritySettings.tsx. */
 internal class Security(private val s: Screen, bodyOf: LinearLayout) {
     private val v = s.v
     private val two = v.tab(); private val passkey = v.tab(); private val devices = v.tab(); private val activity = v.tab()
@@ -120,7 +120,7 @@ internal class Security(private val s: Screen, bodyOf: LinearLayout) {
     }
 }
 
-/** Gli assistenti (Claude e altri) che possono usare Posta, ognuno con i suoi permessi: come web/src/components/AssistantSettings.tsx. */
+/** Gli assistenti (Claude e altri) che possono usare Posta, ognuno con i suoi permessi: come web/src/settings/components/AssistantSettings.tsx. */
 internal class Assistants(private val s: Screen, private val bodyOf: LinearLayout) {
     private val v = s.v
     private val grants = listOf(Triple("mail:read", s.tr("Leggere la posta"), null), Triple("mail:organize", s.tr("Riordinarla"), s.tr("segna, archivia, sposta, cestina; mai elimina per sempre")), Triple("mail:draft", s.tr("Preparare bozze"), s.tr("le rileggi e le spedisci tu")),

@@ -230,7 +230,7 @@ internal class Ui(val c: Context) {
             contentDescription = n; accessibilityDelegate = PUSH; everyone += n to this; setOnClickListener { mark(n); choose(n) } }, spot(0, dp(42), 1f)) }) }
         mark(rightNow); return c1
     }
-    /** The colour of a mailbox or a calendar: 24 shades and a free one. `usati`: who already has which; taken ones have a dot, but stay available. As web/src/components/AccountColor.tsx. */
+    /** The colour of a mailbox or a calendar: 24 shades and a free one. `usati`: who already has which; taken ones have a dot, but stay available. As web/src/mailboxes/components/AccountColor.tsx. */
     fun palette(s: Screen, rightNow: String, used: List<Pair<String, String>>, choose: (String) -> Unit): LinearLayout {
         val c1 = stack(0); var chosenOne = rightNow.lowercase()
         fun who(t: String) = used.filter { Tints.isValid(it.first) && Tints.isValid(t) && Tints.distance(it.first, t) < Tints.SIMILAR }.joinToString(", ") { it.second }
@@ -373,7 +373,7 @@ internal class Avatar(private val v: Ui, private val measured: Number = 44) : Vi
         k.drawText(letters, r, r - (t.ascent() + t.descent()) / 2, t)
     }
     companion object {
-        /** Come avatarColor e initials in web/src/util.ts: la stessa persona ha lo stesso cerchio ovunque. */
+        /** Come avatarColor e initials in web/src/core/util.ts: la stessa persona ha lo stesso cerchio ovunque. */
         fun hue(seed: String): Int { var h = 0; for (x in seed) h = (h * 31 + x.code) % 360; return Color.HSVToColor(floatArrayOf(h.toFloat(), .7097f, .744f)) }
         fun initials(x: Person?): String { val l = (x?.viewOf ?: "?").replace(Regex("[\"']"), "").trim().split(Regex("[\\s.@_-]+")).filter { it.isNotEmpty() }; return ((l.getOrNull(0)?.take(1) ?: "?") + (l.getOrNull(1)?.take(1) ?: "")).uppercase() }
     }

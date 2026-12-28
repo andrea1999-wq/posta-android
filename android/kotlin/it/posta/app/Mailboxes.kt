@@ -6,7 +6,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** Le caselle collegate: aggiungerle, cambiarle, toglierle. Stesso giro di web/src/components/AccountsDialog.tsx. */
+/** Le caselle collegate: aggiungerle, cambiarle, toglierle. Stesso giro di web/src/mailboxes/components/AccountsDialog.tsx. */
 internal class Mailboxes(private val s: Screen, private val changedOnes: () -> Unit) {
     private val v = s.v; private val f = Sheet(s, s.tr("Caselle"), whole = true)
     private val providers = Providers.here(s)

@@ -82,7 +82,7 @@ internal class RowView(s: Screen, keep: (RowView) -> Unit) : Card(s) {
     }
 }
 
-/** Date e ore come le scrive la pagina web (web/src/util.ts e snooze.ts), nella lingua di Posta. */
+/** Date e ore come le scrive la pagina web (web/src/core/util.ts e snooze.ts), nella lingua di Posta. */
 internal object When {
     fun languageNow(c: Context): Locale = Locale.forLanguageTag(Texts.languageNow(c))
     fun outlineOf(c: Context, which: String, t: Long): String { val l = languageNow(c); return SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l, which).replace('c', 'E'), l).format(Date(t)) }

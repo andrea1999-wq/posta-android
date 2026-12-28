@@ -1,6 +1,6 @@
 package it.posta.app
 
-/** How much attachments can weigh, as web/src/attachmentLimit.ts. */
+/** How much attachments can weigh, as web/src/writing/attachmentLimit.ts. */
 internal object Weight {
     /** Which of the chosen files fit, in order, with `usati` bytes already taken. Unknown sizes (-1) pass: the server has the last word. */
     fun comeIn(chosenOnes: List<Long>, used: Long, limit: Long): List<Boolean> {

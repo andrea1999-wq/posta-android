@@ -52,7 +52,7 @@ class MainActivity : Screen() {
         if (store != null && "mailto".equals(store.scheme, true)) startActivity(Intent(this, Compose::class.java).putExtra("mailto", store.toString()))
         else if (place != null && place != "/") go(Uri.parse("https://x$place"))
     }
-    /** Gli indirizzi degli avvisi: sono quelli della pagina web (web/src/routing.ts). */
+    /** Gli indirizzi degli avvisi: sono quelli della pagina web (web/src/core/routing.ts). */
     internal fun go(u: Uri) {
         if (u.getQueryParameter("settings") != null) { startActivity(Intent(this, SettingsScreen::class.java)); return }
         val p = u.pathSegments

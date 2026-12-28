@@ -8,7 +8,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** What the server allows (`sotto` in its users.rs), and the sums of the bars: as in web/src/components/UserSettings.tsx. */
+/** What the server allows (`sotto` in its users.rs), and the sums of the bars: as in web/src/settings/components/UserSettings.tsx. */
 internal object UserRules {
     val WHAT = listOf("accounts", "sends", "cache")
     /** What `mine` may do to somebody whose role is `role`. */

@@ -4,7 +4,7 @@ import android.net.Uri
 import android.widget.LinearLayout
 import org.json.JSONObject
 
-/** Uploading in pieces, as web/src/bigFiles.ts: no Android here, so it can be tested. */
+/** Uploading in pieces, as web/src/writing/bigFiles.ts: no Android here, so it can be tested. */
 internal object Uploading {
     class Stopped : Exception()
     /** What the server answers: where to go on from, and the link when it's all there. */

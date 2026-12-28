@@ -8,7 +8,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** Google's and Microsoft's sign-ins, set once by the server's manager: as in web/src/components/ServerSignIns.tsx. */
+/** Google's and Microsoft's sign-ins, set once by the server's manager: as in web/src/settings/components/ServerSignIns.tsx. */
 internal class ServerSignIns(private val s: SettingsScreen, private val place: LinearLayout) {
     private val v = s.v; private val bodyOf = v.stack(0)
     private var everyone: List<JSONObject>? = null; private var sources: List<JSONObject>? = null; /** Drive for big files: ok, off, missing, unknown. */ private var drive: String? = null; private var mistake: String? = null; private var busy = false

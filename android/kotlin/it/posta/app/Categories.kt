@@ -5,7 +5,7 @@ import android.view.*
 import android.widget.*
 import org.json.*
 
-/** A category the received mail is divided into, as in web/src/components/Topics.tsx. The server chooses, here they are shown and changed. */
+/** A category the received mail is divided into, as in web/src/sorting/components/Topics.tsx. The server chooses, here they are shown and changed. */
 internal data class Topic(val id: String, val label: String, /** Not added by hand. */ val serie: Boolean, val everyone: Int, val new: Int, /** Kept, but out of the menu. */ val hidden: Boolean = false) {
     var ruleList: List<JSONObject> = emptyList()
     constructor(j: JSONObject) : this(j.getString("id"), j.optString("name"), j.optBoolean("builtin"), j.optInt("total"), j.optInt("unread"), j.optBoolean("hidden")) { ruleList = j.optJSONArray("rules").subjects() }

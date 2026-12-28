@@ -38,7 +38,7 @@ internal class Calendars(private val s: Screen, private var sources: List<JSONOb
     // ---- collegare ------------------------------------------------------------------------------------
 
     private class ServiceOf(val label: String, val kind: String, val url: String? = null, val domains: List<String> = emptyList(), val note: String? = null, val site: String? = null)
-    /** Gli stessi di SERVIZI in web/src/calendar.ts. */
+    /** Gli stessi di SERVIZI in web/src/calendar/calendar.ts. */
     private val services = listOf(
         ServiceOf("iCloud", "caldav", "https://caldav.icloud.com/", listOf("icloud.com", "me.com", "mac.com"), s.tr("Serve una password specifica per le app, da creare su account.apple.com.")),
         ServiceOf("Google", "ics", null, listOf("gmail.com", "googlemail.com"), s.tr("Sola lettura. In Google Calendar, dal computer: Impostazioni del calendario, «Integra calendario», copia l’«Indirizzo segreto in formato iCal»."), "google"),

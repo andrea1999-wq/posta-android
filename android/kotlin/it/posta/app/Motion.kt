@@ -14,7 +14,7 @@ internal object Motion {
     fun lasting(pathOf: Float, opens: Boolean) = ((if (opens) 320 else 280) * abs(pathOf).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
     /** Where the refresh wheel is while the finger pulls: from hidden above the list down to its place. */
     fun spinner(pulledOne: Float, tall: Int) = -tall * (1 - pulledOne.coerceIn(0f, 1f))
-    /** The rows that have just arrived: above one that was already there. As in web/src/arrivals.ts: many at once are another list. */
+    /** The rows that have just arrived: above one that was already there. As in web/src/list/arrivals.ts: many at once are another list. */
     fun <T> arrivals(before: List<T>, after: List<T>): Set<T> {
         val noteList = before.toHashSet(); val lastOne = after.indexOfLast { it in noteList }
         return after.take(maxOf(0, lastOne)).filter { it !in noteList }.takeIf { it.size <= 12 }.orEmpty().toSet()
