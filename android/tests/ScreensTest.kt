@@ -42,7 +42,7 @@ class ScreensTest {
     private fun c(a: Activity, t: String) = lookFor(a, t).isNotEmpty()
     private fun touch(a: Activity, t: String) { lookFor(a, t).firstNotNullOf { v -> generateSequence(v) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() } }.performClick(); thread.idle() }
     /** Another section of the settings, once it has finished sliding in. */
-    private fun section(a: Activity, t: String) { touch(a, t); thread.idleFor(java.time.Duration.ofMillis(600)); assertTrue("$t non è la sezione aperta", views(a.window.decorView).any { it.contentDescription == t && it.isSelected }) }
+    private fun section(a: Activity, t: String) { touch(a, t); thread.idleFor(java.time.Duration.ofMillis(600)); assertTrue("$t non è la sezione aperta", views(a.window.decorView).any { x -> x.isSelected && x.contentDescription.let { it == t || it?.startsWith("$t. ") == true } }) }
     /** Il riquadro non è rifilato da ciò che lo contiene. */
     private fun whole(a: Activity, label: String) { if (System.getenv("POSTA_FOTO") == null) return; val x = views(a.window.decorView).first { it.contentDescription == label }; assertTrue("$label rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height) }
     private fun foto(a: Activity, label: String) {
@@ -411,7 +411,7 @@ class ScreensTest {
         enter(); list(); val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
         assertFalse(c(i, "Cerca aggiornamenti"))
         val p = views(i.window.decorView).first { it is SidePages } as SidePages; val wide = p.width.toFloat(); assertTrue(wide > 0)
-        fun open(t: String) = views(i.window.decorView).any { it.contentDescription == t && it.isSelected }
+        fun open(t: String) = views(i.window.decorView).any { x -> x.isSelected && x.contentDescription.let { it == t || it?.startsWith("$t. ") == true } }
         var clock = android.os.SystemClock.uptimeMillis()
         /** From x to x, on the head of the page, where nothing else is moved sideways. */
         fun drag(from: Float, to: Float, down: Float = 0f, lift: Boolean = true) {
