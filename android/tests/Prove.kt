@@ -147,10 +147,13 @@ private fun calendario() {
     ok(nome(0, false) == "All'inizio" && nome(120, false) == "2 ore prima" && nome(2880, false) == "2 giorni prima" && nome(15, false) == "15 minuti prima", "nomi dei promemoria")
     ok(nome(-540, true) == "Il giorno stesso alle 09:00" && nome(900, true) == "Il giorno prima alle 09:00" && nome(2340, true) == "2 giorni prima alle 09:00", "promemoria dei giorni interi")
 }
-private fun impostazioni() {
-    val web = File("web/src/components/SettingsDialog.tsx").readText().substringAfter("export const SEZIONI").substringBefore("\n];")
-    val sue = Regex("""id: '(\w+)', nome: tr`([^`]+)`, che: tr`([^`]+)`, colore: '#(\w+)'""").findAll(web).map { it.groupValues.drop(1) }.toList()
-    ok(sue.size == 10 && Sezioni.TUTTE.map { listOf(it.id, it.nome, "%06x".format(it.tinta and 0xFFFFFF)) } == sue.map { listOf(it[0], it[1], it[3]) }, "sezioni come nel web")
+/** `sito`: le impostazioni del web, se ci sono: nel repo pubblico di Android no. */
+private fun impostazioni(sito: String?) {
+    if (sito != null) {
+        val web = sito.substringAfter("export const SEZIONI").substringBefore("\n];")
+        val sue = Regex("""id: '(\w+)', nome: tr`([^`]+)`, che: tr`([^`]+)`, colore: '#(\w+)'""").findAll(web).map { it.groupValues.drop(1) }.toList()
+        ok(sue.size == 10 && Sezioni.TUTTE.map { listOf(it.id, it.nome, "%06x".format(it.tinta and 0xFFFFFF)) } == sue.map { listOf(it[0], it[1], it[3]) }, "sezioni come nel web")
+    }
     ok(Sezioni.misto(0xFF000000.toInt(), -1, .5f) == 0xFF808080.toInt() && Sezioni.dove("filtri") == 4 && Sezioni.dove("boh") == 0 && Sezioni.dove(null) == 0, "colori e posti")
     ok(Giro.diLato(30f, 4f, 10f) == true && Giro.diLato(3f, 30f, 10f) == false && Giro.diLato(4f, 3f, 10f) == null && Giro.fatto(-.4f, 0f) == 1 && Giro.fatto(-.1f, -900f) == 1 && Giro.fatto(.1f, 0f) == 0, "giro di pagina")
     ok(Regole.azioni("owner", "manager", false).size == 5 && Regole.azioni("manager", "manager", false).isEmpty() && Regole.azioni("manager", "user", false) == listOf("limits", "reset", "delete") && Regole.azioni("owner", "owner", true).isEmpty(), "chi può che cosa")
@@ -219,9 +222,10 @@ private fun nomi() {
 }
 fun main(a: Array<String>) {
     cassa()
-    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); impostazioni(); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
+    rete(a.drop(1)); pacchetto(); conversazioni(); scuro(); testi(a[0]); calendario(); temi(); inviatiEPixel(); loghi(); accessi(); nomi()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tinte(File(src, "util.ts").takeIf { it.exists() }?.readText())
+    impostazioni(File(src, "components/SettingsDialog.tsx").takeIf { it.exists() }?.readText())
     val sito = File(src, "accountForm.ts"); if (sito.exists()) fornitori(sito.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Testi.TUTTI.size} testi")
 }
