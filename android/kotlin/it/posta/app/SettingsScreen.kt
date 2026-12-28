@@ -61,10 +61,10 @@ class SettingsScreen : Screen() {
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
     private fun tabCards() {
-        val tick = "$withPassword $manager ${lacking.size}"
+        val tick = "$withPassword $manager ${Mail.io?.has("role")} ${lacking.size}"
         if (tabs.childCount > 0 && tabs.tag == tick) return
         val from = tabs.getChildAt(0)?.scrollX ?: 0; tabs.tag = tick; tabs.removeAllViews()
-        val here = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "accessi" || manager }
+        val here = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "accessi" || manager }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
         if (here.none { it.id == which }) tab = 0
         tabs.addView(v.sectionStrip(here.map { x -> SectionTab(tr(x.label), ICONS.getValue(x.id), x.hue, x.id == "accessi" && lacking.isNotEmpty()) }, here.indexOfFirst { it.id == which }, tr("Da configurare"), from) { go(here[it].id) })
     }
@@ -105,12 +105,12 @@ class SettingsScreen : Screen() {
         if (Store.base(this) == null || Store.signIn(this) == null) { tabs.visibility = View.GONE; server(); info(); return }
         tabs.visibility = View.VISIBLE
         // Which tabs there are is known only once the server has said who we are.
-        if (Mail.io == null) { bodyOf.addView(v.spin()); if (which != "assistenti" && which != "accessi") tabCards(); return }
+        if (Mail.io == null) { bodyOf.addView(v.spin()); if (which !in listOf("assistenti", "utenti", "accessi")) tabCards(); return }
         tabCards()
         v.labels = Sections.mix(section.hue, v.col.caption, .62f)
         bodyOf.addView(v.sectionHead(tr(section.label), tr(section.about), ICONS.getValue(which), section.hue))
         if (lacking.isNotEmpty() && which != "accessi") bodyOf.addView(v.note(R.drawable.i_warning, if (lacking.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", FromTheSite.NAMES[lacking[0]]), v.button(tr("Configura"), false, tall = 38) { go("accessi") }, hue = v.col.notificationOf, bottomOf = v.col.veiled(v.col.notificationOf, .14f)))
-        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); else -> ServerSignIns(this, bodyOf) }
+        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> ServerSignIns(this, bodyOf) }
     }
     private fun boxOf(vararg x: View) = v.tab(*x).also(bodyOf::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -407,8 +407,8 @@ class SettingsScreen : Screen() {
     }
 
     internal companion object {
-        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "accessi" to R.drawable.i_key)
-        const val FILTERS = 4; const val SECURITY = 6; const val SIGN_INS = 8
+        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "utenti" to R.drawable.i_people, "accessi" to R.drawable.i_key)
+        const val FILTERS = 4; const val SECURITY = 6; const val USERS = 8; const val SIGN_INS = 9
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }

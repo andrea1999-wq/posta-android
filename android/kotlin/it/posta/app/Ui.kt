@@ -360,6 +360,8 @@ internal class Avatar(private val v: Ui, private val measured: Number = 44) : Vi
         if (of.isNotEmpty() && Mail.prefs.optBoolean("contactPhotos")) { val forWhom = of; Foto.ask(v.c, forWhom, x?.foto) { if (of == forWhom) { foto = it; invalidate() } } }
         invalidate()
     }
+    /** A user of the server: only a name, no address to look a picture up for. */
+    fun called(name: String) { of = ""; letters = initials(Person(name, name)); hue = hue(name); foto = null; invalidate() }
     override fun onDraw(k: Canvas) {
         val r = width / 2f; val b = foto
         p.shader = null

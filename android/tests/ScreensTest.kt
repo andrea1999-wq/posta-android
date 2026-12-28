@@ -406,6 +406,23 @@ class ScreensTest {
         enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS)).setup().get(); waitFor("accessi") { c(i, "Google (Gmail e calendari)") && c(i, "Da configurare") }
         touch(i, "Configura"); waitFor("passi") { c(i, "Carica il file JSON") }; foto(i, "100-accessi")
     }
+    /** The people on the server: who is there, an invitation, the limits. */
+    @Test fun zf_users() {
+        enter(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.USERS)).setup().get(); waitFor("utenti") { c(i, "Invita qualcuno") && c(i, "Proprietario") && c(i, "1 persona") }
+        thread.idleFor(java.time.Duration.ofSeconds(2)); foto(i, "101-utenti")
+        touch(i, "Invita qualcuno"); fields(i).first { it.contentDescription == "Per chi è (solo per ricordartelo)" }.setText("Marco"); touch(i, "Crea l'invito"); waitFor("invito") { c(i, "Manda questo collegamento a chi vuoi invitare") }; foto(i, "102-invito")
+        touch(i, "Fatto"); thread.idleFor(java.time.Duration.ofSeconds(1)); waitFor("in attesa") { c(i, "Marco") }
+        touch(i, "Cambia"); fields(i).first { it.contentDescription == "Messaggi al giorno" }.setText("150"); foto(i, "103-limiti"); touch(i, "Salva i limiti")
+        waitFor("limiti") { Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("sends") == 150 }; assertEquals(5, Api.obj(c, "GET", "/api/users").getJSONObject("limits").getInt("accounts"))
+        touch(i, "Togli l'invito, Marco"); waitFor("tolto") { !c(i, "Togli l'invito, Marco") }
+        // Somebody comes in with an invitation (the session becomes theirs, so one signs in again), and is managed.
+        val link = Api.obj(c, "POST", "/api/users/invites", JSONObject().put("note", "")).getString("url")
+        Api.text(c, "POST", "/auth/invite/accept", JSONObject().put("code", link.substringAfter("#invito=")).put("username", "bruno").put("password", "un-altra-password-lunga")); enter(); Mail.forgetIt(c)
+        val x = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.USERS)).setup().get(); waitFor("bruno") { c(x, "bruno") && c(x, "2 persone") }
+        thread.idleFor(java.time.Duration.ofSeconds(2)); touch(x, "bruno"); foto(x, "104-azioni"); touch(x, "Nomina gestore"); fields(x).first { it.contentDescription == "La tua password di Posta" }.setText("una-password-lunga"); foto(x, "105-gestore")
+        written(x, "Nomina gestore"); waitFor("gestore") { c(x, "Gestore") }; thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "106-due-utenti")
+        touch(x, "bruno"); touch(x, "Elimina utente"); fields(x).first { it.contentDescription == "La tua password di Posta" }.setText("una-password-lunga"); written(x, "Elimina utente"); waitFor("eliminato") { thread.idleFor(java.time.Duration.ofMillis(400)); c(x, "1 persona") }
+    }
     /** Con due caselle: menu, inviati di tutte, temi. Per ultima, perché la seconda casella resta. */
     @Test fun zz_two_mailboxes() {
         enter(); val una = Api.listing(c, "/api/accounts")[0]; val bring = una.getJSONObject("imap").getInt("port")

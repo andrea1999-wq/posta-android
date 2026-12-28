@@ -64,11 +64,21 @@ private fun conversations() {
     ok(Person("Rossi, \"Anna\"", "a@example.com").whole == "\"Rossi, Anna\" <a@example.com>", "destinatario")
     ok(Store.cookie(listOf("altro=1; Path=/", "__Host-posta=abc; Path=/; HttpOnly")) == "__Host-posta=abc" && Store.cookie(listOf("__Host-posta=; Max-Age=0")) == null && Store.cookie(null) == null, "biscotto")
 }
+/** Who may do what to whom, and the bars: as the server and the web page. */
+private fun users() {
+    fun a(mine: String, role: String, me: Boolean = false) = UserRules.actions(mine, role, me).joinToString(" ")
+    ok(a("owner", "user") == "limits manager owner reset delete" && a("owner", "manager") == a("owner", "user") && a("owner", "owner", true) == "", "il proprietario")
+    ok(a("manager", "user") == "limits reset delete" && a("manager", "manager") == "" && a("manager", "owner") == "" && a("manager", "manager", true) == "", "un gestore")
+    ok(UserRules.used("cache", 13_002_342) == 12.4 && UserRules.used("sends", 7) == 7.0, "spazio in MB")
+    ok(UserRules.percent(4.0, 5) == 80 && UserRules.percent(9.0, 5) == 100 && UserRules.percent(0.0, 5) == 0 && UserRules.percent(9.0, 0) == null, "quanto è pieno")
+    ok(UserRules.left(0, 100, 25) == .75f && UserRules.left(0, 100, 900) == 0f && UserRules.left(50, 100, 0) == 1f && UserRules.left(5, 5, 5) == 0f, "quanto resta a un invito")
+    ok(UserRules.starting("sends", null, 0, 30) == 30L && UserRules.starting("accounts", null) == 5L && UserRules.starting("cache") == 50L && UserRules.most("accounts") == 50L, "da dove si parte")
+}
 /** The sections of the settings are those of the web page, with the same colours. */
 private fun sections(site: String?) {
     val l = Sections.ALL
     ok(l.map { it.id }.toSet().size == l.size && l.map { it.hue }.toSet().size == l.size, "sezioni diverse fra loro")
-    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 4 && Sections.at("accessi") == 8, "verso e posto delle sezioni")
+    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 4 && Sections.at("utenti") == 8 && Sections.at("accessi") == 9, "verso e posto delle sezioni")
     ok(Sections.mix(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), .5f) == 0xFF808080.toInt() && Sections.mix(0xFF123456.toInt(), 0, 1f) == 0xFF123456.toInt(), "colori mescolati")
     if (site == null) return
     val there = Regex("id: '(\\w+)', nome: tr`([^`]+)`, che: tr`[^`]+`, colore: '#(\\w{6})'").findAll(site).map { it.groupValues.drop(1) }.toList()
@@ -263,6 +273,7 @@ fun main(a: Array<String>) {
     network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tints(File(src, "util.ts").takeIf { it.exists() }?.readText())
+    users()
     sections(File(src, "components/SettingsDialog.tsx").takeIf { it.exists() }?.readText())
     val site = File(src, "accountForm.ts"); if (site.exists()) providers(site.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Texts.ALL.size} testi")
