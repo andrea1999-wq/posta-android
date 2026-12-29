@@ -16,6 +16,8 @@ import org.json.JSONObject
 internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
     /** Called once what `mostra` was given is laid out. */
     var readyOne: (() -> Unit)? = null
+    /** The system took the page back, and it's no longer there. */
+    var gone: (() -> Unit)? = null
     init {
         settings.apply {
             javaScriptEnabled = false; blockNetworkLoads = true; allowFileAccess = false; allowContentAccess = false; domStorageEnabled = false
@@ -29,7 +31,7 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
             override fun onPageFinished(w: WebView, u: String?) { readyOne?.invoke() }
             override fun shouldOverrideUrlLoading(w: WebView, r: WebResourceRequest): Boolean { if (r.hasGesture()) connection(r.url); return true }
             override fun shouldInterceptRequest(w: WebView, r: WebResourceRequest): WebResourceResponse? = if (r.url.scheme == "data" || r.url.scheme == "about") null else WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
-            override fun onRenderProcessGone(w: WebView, d: RenderProcessGoneDetail): Boolean { (w.parent as? android.view.ViewGroup)?.removeView(w); w.destroy(); return true }
+            override fun onRenderProcessGone(w: WebView, d: RenderProcessGoneDetail): Boolean { (w.parent as? android.view.ViewGroup)?.removeView(w); w.destroy(); gone?.invoke(); return true }
         }
     }
     /** Two fingers enlarge the message: the page around it, which scrolls, must not take the gesture away. */

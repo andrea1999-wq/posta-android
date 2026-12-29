@@ -48,26 +48,30 @@ class SettingsScreen : Screen() {
     private var fileRead: ((String) -> Unit)? = null
     /** Lets one choose a small text file, and reads it. */
     internal fun chooseFile(done: (String) -> Unit) { fileRead = done; startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 7) }
+    private var picked: ((Uri) -> Unit)? = null
+    /** A file chosen or made with the pages of Android. */
+    internal fun pick(i: Intent, done: (Uri) -> Unit) { picked = done; try { @Suppress("DEPRECATION") startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), 9) } catch (e: android.content.ActivityNotFoundException) { notice(tr("Questo telefono non lascia scegliere i file.")) } }
     @Deprecated("") override fun onActivityResult(which: Int, outcome: Int, i: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(which, outcome, i)
         val u = i?.data
+        if (which == 9) { val f = picked; picked = null; if (outcome == RESULT_OK && u != null) f?.invoke(u); return }
         if (which == 8) { if (outcome == RESULT_OK && u != null) try { Downloads.place(this, u); redraw() } catch (e: SecurityException) { notice(tr("Non posso scrivere in quella cartella.")) }; return }
         val f = fileRead; fileRead = null
         if (which == 7 && u != null && f != null) perform({ contentResolver.openInputStream(u)!!.use { x -> val b = ByteArray(65_536); var n = 0; while (n < b.size) { val k = x.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }) { f(it) }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("scheda", tab) }
     /** Permessi e batteria si cambiano fuori da qui: al ritorno si rilegge. */
-    override fun onResume() { super.onResume(); if (which == "notifiche") redraw() }
+    override fun onResume() { super.onResume(); if (which == "notifiche" || which == "firme") redraw() }
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
     /** The sections there are for whoever signed in. */
-    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
+    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "calendario" || Reminders.alerts != null }.filter { it.id != "firme" || Signatures.known }.filter { it.id != "trasferimenti" || Mail.knows("1.26.0") }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
     /** The section after (1) or before (-1) this one: none at the ends, or while it isn't known yet which there are. */
     private fun beside(way: Int) = if (Mail.io == null || tabs.visibility != View.VISIBLE) null else here.let { l -> l.getOrNull(l.indexOfFirst { it.id == which } + way) }
     /** What is seen behind the page while the finger pushes it away: where it leads. */
     private fun hintOf(x: Section): View = v.stack(14, v.sectionIcon(ICONS.getValue(x.id), x.hue, 46), v.caption(tr(x.label), 13.5, true, Sections.mix(x.hue, v.col.caption, .62f)).apply { gravity = Gravity.CENTER; maxWidth = v.dp(112); layoutParams = spot(CORRECT, above = v.dp(8)) }).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private fun tabCards() {
-        val tick = "$withPassword $manager ${Mail.io?.has("role")} ${lacking.size}"
+        val tick = "$withPassword $manager ${here.size} ${Mail.io?.has("role")} ${lacking.size}"
         if (tabs.childCount > 0 && tabs.tag == tick) return
         val from = tabs.getChildAt(0)?.scrollX ?: 0; tabs.tag = tick; tabs.removeAllViews()
         val here = this.here
@@ -116,7 +120,7 @@ class SettingsScreen : Screen() {
         v.labels = Sections.mix(section.hue, v.col.caption, .62f)
         bodyOf.addView(v.sectionHead(tr(section.label), if (which == "accessi" && !manager) tr("La versione che hai e come aggiornarla") else tr(section.about), ICONS.getValue(which), section.hue))
         if (lacking.isNotEmpty() && which != "accessi") bodyOf.addView(v.note(R.drawable.i_warning, if (lacking.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", FromTheSite.NAMES[lacking[0]]), v.button(tr("Configura"), false, tall = 38) { go("accessi") }, hue = v.col.notificationOf, bottomOf = v.col.veiled(v.col.notificationOf, .14f)))
-        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> { info(); if (manager) ServerSignIns(this, bodyOf) } }
+        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "calendario" -> CalendarSettings(this, bodyOf); "firme" -> SignatureSettings(this, bodyOf); "trasferimenti" -> TransferSettings(this, bodyOf); "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> { info(); if (manager) ServerSignIns(this, bodyOf) } }
     }
     private fun boxOf(vararg x: View) = v.tab(*x).also(bodyOf::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -226,11 +230,12 @@ class SettingsScreen : Screen() {
         if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
         if (p.has("blockTrackers")) boxOf(*yes(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { readAgain(); redraw() })
         if (p.optBoolean("blockTrackers")) bodyOf.addView(grants())
+        if (Mail.knows("1.25.0")) bodyOf.addView(OfflineSettings(this).viewOf)
         downloads()
     }
     private fun writing() {
         val p = Mail.prefs
-        bodyOf.addView(signatures())
+        if (!Signatures.known) bodyOf.addView(signatures())
         val waits = (listOf(0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600) + p.optInt("undoSendSeconds", 10)).distinct().sorted()
         boxOf(*amid(tr("Dopo “Invia” aspetta"), "undoSendSeconds", waits.map { it to waitName(it) }), v.explain(tr("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.")))
         if (p.has("askTracking")) boxOf(*yes(tr("“Invia” chiede del pixel di lettura"), "askTracking", tr("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”.")))
@@ -412,8 +417,8 @@ class SettingsScreen : Screen() {
     }
 
     internal companion object {
-        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "notifiche" to R.drawable.i_bell, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "utenti" to R.drawable.i_people, "accessi" to R.drawable.i_key)
-        const val FILTERS = 4; const val SECURITY = 6; const val USERS = 8; const val SIGN_INS = 9
+        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "firme" to R.drawable.i_signature, "notifiche" to R.drawable.i_bell, "calendario" to R.drawable.i_calendar, "trasferimenti" to R.drawable.i_transfer, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "utenti" to R.drawable.i_people, "accessi" to R.drawable.i_key)
+        val FILTERS = Sections.at("filtri"); val SECURITY = Sections.at("sicurezza"); val USERS = Sections.at("utenti"); val SIGN_INS = Sections.at("accessi")
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }

@@ -78,7 +78,7 @@ private fun users() {
 private fun sections(site: String?) {
     val l = Sections.ALL
     ok(l.map { it.id }.toSet().size == l.size && l.map { it.hue }.toSet().size == l.size, "sezioni diverse fra loro")
-    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 4 && Sections.at("utenti") == 8 && Sections.at("accessi") == 9, "verso e posto delle sezioni")
+    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 5 && Sections.at("calendario") == 7 && Sections.at("utenti") == 11 && Sections.at("accessi") == 12, "verso e posto delle sezioni")
     ok(Sections.mix(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), .5f) == 0xFF808080.toInt() && Sections.mix(0xFF123456.toInt(), 0, 1f) == 0xFF123456.toInt(), "colori mescolati")
     ok(Turning.way(-5f) == 1 && Turning.way(5f) == -1 && Turning.way(0f) == 0, "spingere a sinistra porta avanti")
     ok(Turning.sideways(-3f, 2f, 8f) == null && Turning.sideways(-30f, 4f, 8f) == true && Turning.sideways(10f, 9f, 8f) == null && Turning.sideways(5f, 20f, 8f) == false && Turning.sideways(-20f, 20f, 8f) == false, "di lato solo se è proprio di lato")
@@ -265,15 +265,40 @@ private fun logos() {
 private fun stash() {
     ok(Foto.holds(null) == 86_400_000L && Foto.holds("abc") == 30 * 86_400_000L, "quanto vale una foto salvata")
     val k = javax.crypto.spec.SecretKeySpec(ByteArray(32) { 7 }, "AES"); val g = 86_400_000L
-    val b = Stash.shut(k, "m uno", "{\"a\":\"perché\"}", g)
-    ok("perch" !in String(b, Charsets.ISO_8859_1) && Stash.reopen(k, "m uno", b, g + 1) == "{\"a\":\"perché\"}", "scorta: andata e ritorno")
-    ok(Stash.reopen(k, "m due", b, g + 1) == null && Stash.reopen(k, "m uno", b, 9 * g) == null && Stash.reopen(k, "m uno", b.copyOf(20), g) == null && Stash.reopen(k, "m uno", ByteArray(3), g) == null, "scorta: di altri, vecchia o rotta")
-    ok(Stash.label(k, "a").length == 32 && Stash.label(k, "a") != Stash.label(k, "b"), "scorta: nomi")
-    ok(Stash.via(listOf(Triple("a", 40L, 3L), Triple("b", 40L, 1L), Triple("c", 40L, 2L)), 100) == listOf("b") && Stash.via(listOf(Triple("a", 40L, 1L)), 100).isEmpty(), "scorta: escono le meno usate")
+    val b = Vault.shut(k, "m uno", "{\"a\":\"perché\"}".toByteArray(), g)
+    fun back(whatIs: String, x: ByteArray, at: Long) = Vault.reopen(k, whatIs, x, at, 7 * g)?.let { String(it) }
+    ok("perch" !in String(b, Charsets.ISO_8859_1) && back("m uno", b, g + 1) == "{\"a\":\"perché\"}", "scorta: andata e ritorno")
+    ok(back("m due", b, g + 1) == null && back("m uno", b, 9 * g) == null && back("m uno", b.copyOf(20), g) == null && back("m uno", ByteArray(3), g) == null, "scorta: di altri, vecchia o rotta")
+    ok(Vault.label(k, "a").length == 32 && Vault.label(k, "a") != Vault.label(k, "b"), "scorta: nomi")
+    ok(Vault.via(listOf(Triple("a", 40L, 3L), Triple("b", 40L, 1L), Triple("c", 40L, 2L)), 100) == listOf("b") && Vault.via(listOf(Triple("a", 40L, 1L)), 100).isEmpty(), "scorta: escono le meno usate")
     ok(Stash.list(Where(search = " Ciao")) == Stash.list(Where(search = "ciao")) && Stash.list(Where()) != Stash.list(Where(notRead = true)), "scorta: elenchi diversi")
 }
+/** The bar offers what the page knows how to do, and the words of the page are all translated. */
+private fun page(folder: File) {
+    fun read(n: String) = File(folder, n).readText()
+    val f = read("formatting.js")
+    for (x in Looks.FONTS) ok("'$x'" in f || "$x:" in f, "carattere $x")
+    for (x in Looks.TINTS + Looks.MARKERS) ok(x in f, "colore $x")
+    ok(Looks.number("500", Looks.SMALLEST, Looks.LARGEST) == 120 && Looks.number("12,6", 6, 120) == 13 && Looks.number("", 6, 120) == null, "grandezza scritta a mano")
+    ok(Looks.color("1C7ED6") == "#1c7ed6" && Looks.color("#1c7ed6 ") == "#1c7ed6" && Looks.color("boh") == null, "colore scritto a mano")
+    val said = Regex("\\btr\\('([^']+)'").findAll(read("signature_panels.js")) + Regex("\\btr\\s?`([^`]+)`").findAll(read("signatures.js")) + Regex("\\btr\\('([^']+)'").findAll(read("signatures.js"))
+    val words = said.map { it.groupValues[1] }.toSet()
+    ok(words.size > 20 && words.all { it in SignatureWords.LIST }, "parole della pagina: mancano ${words - SignatureWords.LIST.toSet()}")
+    for (x in SignatureWords.LIST) ok(Texts.ALL.any { it[0] == x }, "parola da tradurre: $x")
+}
+/** Reminders, places, and the days typed in a search of the copy. */
+private fun appointments() {
+    fun r(n: Int, whole: Boolean = false) = Reminders.said(n, whole) { k, x -> x.foldIndexed(k) { i, t, y -> t.replace("{$i}", y.toString()) } }
+    ok(listOf(0, 1, 30, 60, 120, 1440, 2880, -5).map { r(it) } == listOf("All'inizio", "Un minuto prima", "30 minuti prima", "Un'ora prima", "2 ore prima", "Un giorno prima", "2 giorni prima", "5 minuti dopo l'inizio"), "promemoria a ore")
+    ok(listOf(-540, 900, 2340).map { r(it, true) } == listOf("Il giorno stesso alle 09:00", "Il giorno prima alle 09:00", "2 giorni prima alle 09:00"), "promemoria di un giorno intero")
+    ok(Places.map("Via Roma 1\nTorino")?.endsWith("query=Via+Roma+1%2C+Torino") == true && Places.map("https://meet.example.com/x") == null && Places.map(" ") == null, "mappa")
+    ok(Places.worth("Via Roma") && !Places.worth("ab") && !Places.worth("https://example.com"), "luoghi da cercare")
+    ok(Find.dayOf("2026-12-01") == Find.dayOf("1/12/2026") && Find.dayOf("1.12.26") == Find.dayOf("1/12/2026") && Find.dayOf("31/2/2026") == null && Find.dayOf("ieri") == null, "giorni di una ricerca")
+    ok(Days.quarter(607) == 600 && Days.quarter(608) == 615 && Days.quarter(-20) == 0 && Days.quarter(2000) == 1425, "eventi trascinati al quarto d'ora")
+    ok(Invites.isIcs("invito.ICS", "") && Invites.isIcs("x", "text/calendar") && !Invites.isIcs("x.pdf", "application/pdf"), "file di un invito")
+}
 fun main(a: Array<String>) {
-    network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash()
+    network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash(); page(File(a[0], "../assets/writing")); appointments()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tints(File(src, "core/util.ts").takeIf { it.exists() }?.readText())
     users()

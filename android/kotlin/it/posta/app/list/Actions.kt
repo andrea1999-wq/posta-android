@@ -17,7 +17,7 @@ internal object Actions {
         val c = s.applicationContext
         inRunning++; turn++
         Screen.THREADS.execute {
-            val r = try { Result.success(Api.obj(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(mailRef.map { it.json() })).put("action", deed), 60_000)) } catch (e: Exception) { Result.failure(e) }
+            val r = try { Result.success(Api.obj(c, "POST", "/api/messages/actions", JSONObject().put("messages", JSONArray(mailRef.map { it.json() })).put("action", deed), 60_000).also { Kept.acted(c, mailRef, deed) }) } catch (e: Exception) { Result.failure(e) }
             Screen.THREAD.post {
                 inRunning--
                 r.onSuccess { j ->

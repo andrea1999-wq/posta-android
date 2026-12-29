@@ -4,12 +4,16 @@ import java.time.*
 import java.time.temporal.ChronoUnit
 import org.json.*
 
+internal class Guest(val label: String, val address: String, /** accepted, declined, tentative or waiting. */ val state: String)
 /** Una voce del calendario, come la dà il server; quelle che si ripetono arrivano già una per volta. */
 internal class Event(j: JSONObject) {
     val calendar: String = j.getString("calendarId"); val href: String = j.optString("href"); val etag = j.str("etag"); val startOf: String = j.getString("start"); val ending: String = j.getString("end")
     val heading: String = j.optString("title"); val whole = j.optBoolean("allDay"); val locationOf: String = j.optString("location"); val noteList: String = j.optString("description")
     val change = j.optBoolean("editable"); val maybe = j.optBoolean("tentative"); val itRepeats = j.optBoolean("recurring"); val repeatOf = j.str("repeat"); val untilTo = j.str("repeatUntil"); val time = j.str("recurrenceId")
     val organize = j.str("organizer"); val guests = j.optJSONArray("attendees").strings()
+    /** Who is invited and what they answered: older servers only give the addresses. */
+    val answers = j.optJSONArray("guests").subjects().map { Guest(it.optString("name"), it.optString("address"), it.optString("state")) }
+    val reminders = j.optJSONArray("reminders").numbers(); /** The online meeting. */ val join = j.str("join")
     val from: ZonedDateTime get() = Instant.parse(startOf).atZone(ZoneId.systemDefault())
     val a: ZonedDateTime get() = Instant.parse(ending).atZone(ZoneId.systemDefault())
     /** Primo e ultimo giorno occupati. */
@@ -17,6 +21,11 @@ internal class Event(j: JSONObject) {
         if (whole) { val p = LocalDate.parse(startOf.take(10)); val u = LocalDate.parse(ending.take(10)).minusDays(1); p to maxOf(p, u) }
         // Chi finisce a mezzanotte non occupa il giorno dopo.
         else from.toLocalDate() to maxOf(from, a.minusNanos(1_000_000)).toLocalDate()
+    }
+    /** The same event some days and minutes later, by the clock on the wall; one of a whole day only moves by days. */
+    fun moved(d: Long, minutes: Long): EventForm {
+        val m = EventForm.of(this); val at = m.fromThe.atTime(m.atFrom).plusDays(d).plusMinutes(if (whole) 0 else minutes)
+        return m.withStart(at.toLocalDate(), at.toLocalTime())
     }
     fun targetSpot(): JSONObject = JSONObject().put("calendarId", calendar).put("href", href).put("etag", etag ?: JSONObject.NULL).put("recurrenceId", time ?: JSONObject.NULL).put("occurrence", startOf)
 }
@@ -31,6 +40,8 @@ internal object Days {
     /** Gli eventi di un giorno: prima quelli di tutto il giorno, poi per ora. */
     fun events(l: List<Event>, g: LocalDate) = l.filter { g in it.days.first..it.days.second }.sortedWith(compareBy({ !it.whole }, { it.startOf }, { it.heading }))
 
+    /** Where a dragged event lands: every quarter of an hour, within the day. */
+    fun quarter(minutes: Int) = (Math.round(minutes / 15f) * 15).coerceIn(0, 1425)
     class Spot(val event: Event, /** Minuti dall'inizio del giorno. */ val from: Int, val a: Int) { var stack = 0; var columns = 1 }
     /** Eventi a ore di un giorno, affiancati quando si accavallano. */
     fun spots(l: List<Event>, g: LocalDate): List<Spot> {
@@ -53,6 +64,7 @@ internal object Days {
 internal data class EventForm(
     val calendar: String, val heading: String = "", val whole: Boolean = false, val fromThe: LocalDate, val atFrom: LocalTime, val toward: LocalDate, val atA: LocalTime,
     val locationOf: String = "", val noteList: String = "", val repeatOf: String = "", val untilTo: LocalDate? = null,
+    /** Minutes before the start. */ val reminders: List<Int> = emptyList(), /** As written in a message, between commas. */ val guests: String = "", /** The mailbox the invitations leave from; empty: the first. */ val sender: String = "",
 ) {
     /** Spostando l'inizio si sposta anche la fine, così la durata resta. */
     fun withStart(d: LocalDate, h: LocalTime): EventForm {
@@ -72,15 +84,27 @@ internal data class EventForm(
         val ruleOf = repeatOf.takeIf { it.isNotEmpty() && it != "custom" }
         val changed = before != null && repeatOf != "custom" && (repeatOf != before.repeatOf || repeatOf.isNotEmpty() && untilTo != before.untilTo)
         return JSONObject().put("title", heading.trim()).put("start", if (whole) fromThe.toString() else ist(fromThe, atFrom)).put("end", if (whole) toward.plusDays(1).toString() else ist(toward, atA)).put("allDay", whole).put("tz", z.id)
-            .put("location", locationOf.trim()).put("description", noteList.trim()).put("repeat", ruleOf ?: JSONObject.NULL).put("repeatUntil", if (ruleOf != null && untilTo != null) untilTo.toString() else JSONObject.NULL).apply { if (changed) put("changeRepeat", true) }
+            .put("location", locationOf.trim()).put("description", noteList.trim()).put("repeat", ruleOf ?: JSONObject.NULL).put("repeatUntil", if (ruleOf != null && untilTo != null) untilTo.toString() else JSONObject.NULL).apply {
+                if (changed) put("changeRepeat", true)
+                // What wasn't touched isn't sent: the notices and the guests of other programs stay as they are.
+                if (reminders != before?.reminders.orEmpty()) put("reminders", JSONArray(reminders))
+                if (guests != before?.guests.orEmpty()) put("guests", if (guests.isBlank()) JSONArray() else JSONArray().put(guests)).put("from", sender)
+            }
     }
     companion object {
         /** Oggi si propone la prossima ora intera; gli altri giorni, le nove. */
         fun newer(calendar: String, g: LocalDate, atPresent: LocalDateTime, at: Int? = null): EventForm { val h = at ?: if (g == atPresent.toLocalDate()) minOf(23, atPresent.hour + 1) else 9; val f = g.atTime(h, 0).plusHours(1); return EventForm(calendar, fromThe = g, atFrom = LocalTime.of(h, 0), toward = f.toLocalDate(), atA = f.toLocalTime()) }
         fun of(e: Event): EventForm {
             val (p, u) = e.days; val upTo = e.untilTo?.let { try { LocalDate.parse(it.take(10)) } catch (x: DateTimeException) { null } }
-            return if (e.whole) EventForm(e.calendar, e.heading, true, p, LocalTime.of(9, 0), u, LocalTime.of(10, 0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo)
-            else EventForm(e.calendar, e.heading, false, e.from.toLocalDate(), e.from.toLocalTime().withSecond(0).withNano(0), e.a.toLocalDate(), e.a.toLocalTime().withSecond(0).withNano(0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo)
+            return if (e.whole) EventForm(e.calendar, e.heading, true, p, LocalTime.of(9, 0), u, LocalTime.of(10, 0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo, e.reminders, written(e))
+            else EventForm(e.calendar, e.heading, false, e.from.toLocalDate(), e.from.toLocalTime().withSecond(0).withNano(0), e.a.toLocalDate(), e.a.toLocalTime().withSecond(0).withNano(0), e.locationOf, e.noteList, e.repeatOf ?: "", upTo, e.reminders, written(e))
+        }
+        private fun written(e: Event) = e.answers.joinToString(", ") { Person(it.label, it.address).whole }
+        /** With what a message says; without a day, today and the next hour. */
+        fun proposed(j: JSONObject, calendar: String, now: LocalDateTime): EventForm {
+            val base = newer(calendar, now.toLocalDate(), now).copy(heading = j.optString("title"), locationOf = j.optString("location"), noteList = j.optString("description"))
+            val e = try { of(Event(JSONObject(j.toString()).put("calendarId", calendar)).also { it.days }) } catch (x: DateTimeException) { return base } catch (x: JSONException) { return base }
+            return base.copy(whole = e.whole, fromThe = e.fromThe, atFrom = e.atFrom, toward = e.toward, atA = e.atA)
         }
     }
 }

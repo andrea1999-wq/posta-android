@@ -41,7 +41,10 @@ If you have the original app, uninstall it first: the two are signed with differ
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between. Tracking pixels are blocked.
 - **Fast search** with filters, in three languages, and the latest searches on every device; messages already opened are kept encrypted on the phone, so they open at once.
-- **All mailboxes together**, with starred messages, calendar, subscriptions, scheduled send and undo.
+- **All mailboxes together**, with starred messages, subscriptions, scheduled send and undo.
+- **Calendar** with reminders, invitations to answer, places to look up and events to drag.
+- **Writing** with fonts, colours, tables and pictures to resize and move, and signatures of your own for each mailbox.
+- **Even without the server**: a copy of the last days’ mail, encrypted on the phone. Export and import of a mailbox, and Italian certified mail (PEC).
 - **Useful notifications**, grouped by mailbox: mark as read, archive, delete or copy a one-time code from there.
 - **Safe**: virus and fraud check, fingerprint or face lock. A self-made certificate is accepted only after you compare its fingerprint.
 - **Light**: entirely in Kotlin, about half a megabyte, without Gradle or third-party libraries. In English, German and Italian.
@@ -77,9 +80,12 @@ A folder for each component, with a README that says what every file does. No co
 | [`list/`](android/kotlin/it/posta/app/list/README.md) | The rows of the messages, searching, and what is done to them. |
 | [`reading/`](android/kotlin/it/posta/app/reading/README.md) | An open conversation. |
 | [`writing/`](android/kotlin/it/posta/app/writing/README.md) | From the empty message to the one that has left. |
+| [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Signatures with pictures, colours and icons, for every mailbox or just one. |
 | [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Putting the mail in order. |
 | [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | The calendar and the ones connected. |
 | [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Saying that mail has arrived, without Google’s services. |
+| [`offline/`](android/kotlin/it/posta/app/offline/README.md) | A copy of the last days’ mail on the phone, encrypted, for when the server can’t be reached. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | The mail of a mailbox in a file, and back. |
 | [`settings/`](android/kotlin/it/posta/app/settings/README.md) | The same sections as the web page and the PC app. |
 | [`updates/`](android/kotlin/it/posta/app/updates/README.md) | New versions, from the GitHub releases. |
 
@@ -146,7 +152,10 @@ Se hai l'app originale va prima disinstallata: le due hanno firme diverse. Dalla
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal tuo server, senza Google in mezzo. I pixel di tracciamento sono bloccati.
 - **Ricerca veloce** con filtri, in tre lingue, e le ultime ricerche su ogni dispositivo; i messaggi già aperti restano cifrati sul telefono e si riaprono subito.
-- **Tutte le caselle insieme**, con contrassegnate, calendario, iscrizioni, invio programmato e annullabile.
+- **Tutte le caselle insieme**, con contrassegnate, iscrizioni, invio programmato e annullabile.
+- **Calendario** con promemoria, inviti a cui rispondere, luoghi da cercare ed eventi da trascinare.
+- **Scrivere** con caratteri, colori, tabelle e foto da ingrandire e spostare, e firme tue per ogni casella.
+- **Anche senza server**: una copia della posta degli ultimi giorni, cifrata sul telefono. Esporta e importa una casella, e le PEC.
 - **Avvisi utili**, raggruppati per casella: da lì si segna letto, si archivia, si elimina e si copiano i codici monouso.
 - **Sicura**: controllo di virus e truffe, blocco con impronta o volto. Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
 - **Leggera**: tutta in Kotlin, circa mezzo megabyte, senza Gradle né librerie di altri. In italiano, inglese e tedesco.
@@ -182,9 +191,12 @@ Una cartella per ogni componente, con un README che dice che cosa fa ogni file. 
 | [`list/`](android/kotlin/it/posta/app/list/README.md) | Le righe dei messaggi, la ricerca e ciò che se ne fa. |
 | [`reading/`](android/kotlin/it/posta/app/reading/README.md) | Una conversazione aperta. |
 | [`writing/`](android/kotlin/it/posta/app/writing/README.md) | Dal messaggio vuoto a quello partito. |
+| [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Firme con foto, colori e icone, per tutte le caselle o per una. |
 | [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Mettere in ordine la posta. |
 | [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | Il calendario e quelli collegati. |
 | [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Dire che è arrivata posta, senza i servizi di Google. |
+| [`offline/`](android/kotlin/it/posta/app/offline/README.md) | Una copia della posta degli ultimi giorni sul telefono, cifrata, per quando il server non si raggiunge. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | La posta di una casella in un file, e viceversa. |
 | [`settings/`](android/kotlin/it/posta/app/settings/README.md) | Le stesse sezioni della pagina web e dell’app per PC. |
 | [`updates/`](android/kotlin/it/posta/app/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
 

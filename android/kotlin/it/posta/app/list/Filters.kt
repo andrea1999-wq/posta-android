@@ -34,7 +34,8 @@ internal enum class MailFilter(keyNames: String, valuesOf: String?, private val 
         fun typing(q: String): Pair<String, Boolean> = PERSON.find(q)?.let { it.groupValues[4] to true } ?: (q.trim() to false)
         /** A contact was chosen: it completes the filter being typed, or becomes the search. */
         fun withPerson(q: String, address: String) = PERSON.find(q)?.let { q.substring(0, it.range.first) + it.groupValues[1] + it.groupValues[2] + ":" + address } ?: address
-        private fun flat(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+        /** Without accents and capitals. */
+        fun flat(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
         /** Latest searches matching what is typed, those that start like it first; all of them when nothing is. */
         fun recents(l: List<String>, q: String, howManyOf: Int): List<String> {
             val t = flat(q.trim()); if (t.isEmpty()) return l

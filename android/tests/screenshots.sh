@@ -6,11 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 T=${POSTA_ANDROID:-${POSTA_STRUMENTI:-../posta-strumenti}/android}; T=$(cd "$T" && pwd); O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
 "$T/bt/aapt2" compile --dir android/res -o "$O/res.zip"
-"$T/bt/aapt2" link -o "$O/x.apk" -I "$T/android.jar" --manifest android/AndroidManifest.xml --java "$O/gen" --auto-add-overlay "$O/res.zip"
+"$T/bt/aapt2" link -o "$O/x.apk" -I "$T/android.jar" --manifest android/AndroidManifest.xml -A android/assets --java "$O/gen" --auto-add-overlay "$O/res.zip"
 echo 'package it.posta.app; final class Channel { static final String BASE = "", SIGNATURE = ""; }' > "$O/gen/Channel.java"
 "$T/jdk/bin/javac" -nowarn -Xlint:-options -encoding UTF-8 -cp "$T/android.jar" -d "$O/classi" "$O/gen/it/posta/app/R.java" "$O/gen/Channel.java"
 R=$(paste -sd: "$T/robolectric/lista.txt")
-"$T/jdk/bin/java" -Xmx1500m -cp "$T/kotlinc/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-jdk -no-stdlib -no-reflect -jvm-target 17 -cp "$T/android.jar:$T/kotlinc/lib/kotlin-stdlib.jar:$O/classi:$R" -d "$O/classi" android/kotlin android/tests/OnScreen.kt android/tests/ScreensTest.kt android/tests/WritingTest.kt
+"$T/jdk/bin/java" -Xmx1500m -cp "$T/kotlinc/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-jdk -no-stdlib -no-reflect -jvm-target 17 -cp "$T/android.jar:$T/kotlinc/lib/kotlin-stdlib.jar:$O/classi:$R" -d "$O/classi" android/kotlin android/tests/OnScreen.kt android/tests/ScreensTest.kt android/tests/WritingTest.kt android/tests/NewsTest.kt
 mkdir -p "$O/classi/com/android/tools"
 printf 'android_resource_apk=%s\nandroid_merged_manifest=%s\nandroid_custom_package=it.posta.app\n' "$O/x.apk" "$PWD/android/AndroidManifest.xml" > "$O/classi/com/android/tools/test_config.properties"
-"$T/jdk/bin/java" -Xmx2g ${POSTA_ROBOLECTRIC_RETE:+-Drobolectric.offline=false} $([ -n "${POSTA_ROBOLECTRIC_RETE:-}" ] || printf %s "-Drobolectric.offline=true -Drobolectric.dependency.dir=$T/robolectric/jar") -cp "$O/classi:$T/kotlinc/lib/kotlin-stdlib.jar:$R:$T/android.jar" org.junit.runner.JUnitCore it.posta.app.WritingTest it.posta.app.ScreensTest
+"$T/jdk/bin/java" -Xmx2g ${POSTA_ROBOLECTRIC_RETE:+-Drobolectric.offline=false} $([ -n "${POSTA_ROBOLECTRIC_RETE:-}" ] || printf %s "-Drobolectric.offline=true -Drobolectric.dependency.dir=$T/robolectric/jar") -cp "$O/classi:$T/kotlinc/lib/kotlin-stdlib.jar:$R:$T/android.jar" org.junit.runner.JUnitCore it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.ScreensTest

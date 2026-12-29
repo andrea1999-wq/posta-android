@@ -34,11 +34,13 @@ class Compose : Screen() {
     private var answers: String? = null; private var chain = JSONArray()
     private var answerA: JSONObject? = null; private var draft: JSONObject? = null; private var forwarded: JSONObject? = null
     private val oldOnes = ArrayList<JSONObject>()
+    /** What another app wants written. */
+    private var typed = ""
     private class Newer(val uri: Uri, val label: String, val kind: String, val measured: Long)
     private val new = ArrayList<Newer>()
     /** Files gone to Drive or OneDrive: the message carries their link. The orphans are in no draft and no message sent. */
     private val linked = ArrayList<BigFiles.Link>(); private val orphans = HashSet<String>()
-    private var signature = ""; private var ready = false; private var sending = false; private var before = ""
+    private var ready = false; private var sending = false; private var before = ""
     private var saving = UUID.randomUUID().toString()
 
     override fun onCreate(b: Bundle?) {
@@ -48,7 +50,7 @@ class Compose : Screen() {
             setCompoundDrawablesRelative(null, null, getDrawable(R.drawable.i_down)!!.mutate().apply { setTint(v.col.text2); setBounds(0, 0, v.dp(17), v.dp(17)) }, null) }
         a = addresses(); cc = addresses(); ccn = addresses()
         subjectLine = bare(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        caption = Editore(v).apply { background = null; textSize = 16f; setTextColor(v.col.caption); setHintTextColor(v.col.muted); setLinkTextColor(v.col.accent); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO; gravity = Gravity.TOP; minLines = 8; setLineSpacing(0f, 1.15f); setPadding(0, v.dp(10), 0, v.dp(14)); hint = tr("Scrivi qui…"); layoutParams = spot() }
+        caption = Editore(this).apply { heard = ::heard }
         rest = v.stack(0, mailRow("Cc", cc), v.line(), mailRow(tr("Ccn"), ccn), v.line()).apply { visibility = View.GONE }
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }
@@ -57,7 +59,7 @@ class Compose : Screen() {
         val heading = v.caption(tr("Nuovo messaggio"), 22, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }
         subjectLine.whenChanged { heading.text = it.ifBlank { tr("Nuovo messaggio") } }
         val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
-        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), Bar(this, caption, ::pickPhoto).view, caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), Bar(this, caption, ::pickPhoto, ::chooseSignature).view, caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         submit = v.button(tr("Invia"), glyph = R.drawable.i_send, tall = 44) { send(null) }.apply { background = v.tap(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, inner = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         save = v.button(tr("Salva bozza"), false, tall = 44) { saveDraft(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = spot(CORRECT).apply { marginStart = v.dp(7) } }
@@ -74,7 +76,7 @@ class Compose : Screen() {
     private fun meta(leftSide: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.full); cornerRadii = if (leftSide) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
     private fun turnOn(yes: Boolean) { for (x in listOf(submit, clock, save)) { x.isEnabled = yes; x.alpha = if (yes) 1f else .55f } }
     private fun mailboxName(c: Mailbox) = c.store.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
-    private fun chooseMailbox() { if (mailboxes.size > 1) choose(tr("Da"), mailboxes.mapIndexed { i, c -> Entry(mailboxName(c), chosen = i == chosen) { chosen = i; from.text = mailboxName(c); changeSignature(); drawAttachments(); askLimit() } }) }
+    private fun chooseMailbox() { if (mailboxes.size > 1) choose(tr("Da"), mailboxes.mapIndexed { i, c -> Entry(mailboxName(c), chosen = i == chosen) { chosen = i; from.text = mailboxName(c); renewSignature(); drawAttachments(); askLimit() } }) }
     private fun bare(kind: Int) = EditText(this).apply { inputType = kind; background = null; textSize = 16f; setTextColor(v.col.caption); setHintTextColor(v.col.muted); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
     private fun addresses() = AddressField(v, this).apply {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.caption); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
@@ -100,7 +102,7 @@ class Compose : Screen() {
             mailboxes = c
             val which = d?.str("accountId") ?: intent.getStringExtra("casella") ?: Mail.place.mailbox
             chosen = maxOf(0, c.indexOfFirst { it.id == which }); from.text = mailboxName(mailbox())
-            when { resumed != null -> { saving = resumed; resumeIt(d!!) }; old != null -> fromDraft(d!!); headingTo != null -> reply(way!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::fromAddress); putIn(caption.text.toString()) } }
+            when { resumed != null -> { saving = resumed; resumeIt(d!!) }; old != null -> fromDraft(d!!); headingTo != null -> reply(way!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::fromAddress); putIn(typed) } }
             for (x in listOf(a, cc, ccn)) x.shut()
             eye.visibility = if (asksPixel()) View.GONE else View.VISIBLE
             showOriginal(true)
@@ -108,25 +110,33 @@ class Compose : Screen() {
             drawAttachments()
             askLimit()
             ready = true; turnOn(true); before = fingerprint()
-            if (a.text.isEmpty()) a.requestFocus() else { caption.requestFocus(); caption.setSelection(0) }
+            perform({ Signatures.load(this) }, {}) { renewSignature() }
+            if (a.text.isEmpty()) a.requestFocus() else caption.keyboard()
         }
     }
     private fun mailbox() = mailboxes[chosen]
-    private fun signatureOf(id: String) = (Mail.prefs.optJSONObject("signatures")?.str(id) ?: Mail.prefs.optString("signature")).trim()
-    /** Il testo con sotto la firma della casella. */
-    private fun putIn(t: String) { signature = signatureOf(mailbox().id); caption.setText(t + if (signature.isEmpty()) "" else "\n\n-- \n$signature") }
-    private fun changeSignature() {
-        if (draft != null) return
-        val after = signatureOf(mailbox().id); if (after == signature) return
-        val queue = if (signature.isEmpty()) "" else "\n\n-- \n$signature"
-        // Ritoccata a mano: si lascia com'è.
-        if (!caption.text.endsWith(queue)) return
-        val n = caption.text.length; caption.text.replace(n - queue.length, n, if (after.isEmpty()) "" else "\n\n-- \n$after"); signature = after
+    private val replying get() = answerA != null || forwarded != null
+    /** The text with the mailbox's signature below. */
+    private fun putIn(t: String) = caption.start((if (t.isBlank()) "<p><br></p>" else "<p>" + Page.fromText(t) + "</p>") + Signatures.under(mailbox().id, replying))
+    /** The mailbox changed, or the signatures were read again: changed by hand, it stays. A draft has its own already. */
+    private fun renewSignature() { if (draft == null && intent.getStringExtra("ripresa") == null) caption.call("firma", Signatures.under(mailbox().id, replying), false) }
+    private fun chooseSignature() {
+        hideKeyboard(); val l = Signatures.usable(Signatures.all, mailbox().id)
+        fun put(x: JSONObject?) = caption.call("firma", if (x == null && !Signatures.known) "" else Signatures.block(x, Signatures.using().optBoolean("line", true)), true)
+        choose(tr("Quale firma?"), l.map { x -> Entry(x.optString("name"), R.drawable.i_signature, note = Signatures.said(x)) { put(x) } } + Entry(tr("Nessuna firma"), R.drawable.i_close) { put(null) }, if (l.isEmpty() && Signatures.known) tr("Le firme si fanno nelle impostazioni, in “Firme”.") else null)
+    }
+    /** What the page of the text says. */
+    private fun heard(t: String, x: Any?) {
+        when (t) {
+            // The page writes the same text in its own way, and the signature can arrive later: nobody has touched anything.
+            "pronto", "firmata" -> { if (ready && fingerprint(caption.past) == before) before = fingerprint(); if (t == "pronto") renewSignature() }
+            "illeggibile" -> notice(tr("Immagine non leggibile"))
+        }
     }
     private fun List<Person>.writtenOnes() = joinToString("") { it.whole + ", " }
     private fun fromAddress(s: String) {
         val m = try { android.net.MailTo.parse(s) } catch (e: RuntimeException) { return }
-        a.setText(m.to?.let { if (it.isBlank()) "" else "$it, " }); subjectLine.setText(m.subject?.replace(Regex("[\r\n]+"), " ")); caption.setText(m.body)
+        a.setText(m.to?.let { if (it.isBlank()) "" else "$it, " }); subjectLine.setText(m.subject?.replace(Regex("[\r\n]+"), " ")); typed = m.body.orEmpty()
         val h = m.headers.mapKeys { it.key.lowercase() }; cc.setText(h["cc"]); ccn.setText(h["bcc"])
     }
     private fun reply(way: String, d: JSONObject) {
@@ -164,7 +174,7 @@ class Compose : Screen() {
     private fun openHtml(html: String) {
         val n = Page.whereQuote(html)
         quoted = if (n >= 0) html.substring(n) else ""
-        caption.openUp(if (n >= 0) html.substring(0, n) else html)
+        caption.start(if (n >= 0) html.substring(0, n) else html)
     }
     private fun showOriginal(newer: Boolean) {
         val yes = quoted.isNotEmpty() && quotation.isChecked
@@ -203,13 +213,7 @@ class Compose : Screen() {
     }
 
     private fun pickPhoto() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 2)
-    private fun putPhoto(u: Uri) {
-        val at = caption.selectionStart; val bad = { notice(tr("Immagine non leggibile")) }
-        perform({ try { Photo.read(this, u) } catch (e: java.io.IOException) { null } }, { bad() }) { src ->
-            val x = src?.let { caption.photo(it) }; if (x == null || !x.good) { bad(); return@perform }
-            caption.requestFocus(); if (at in 0..caption.length()) caption.setSelection(at); caption.insert(x)
-        }
-    }
+    private fun putPhoto(u: Uri) = perform({ Photo.read(this, u) }) { src -> if (src == null) notice(tr("Immagine non leggibile")) else { caption.inText(); caption.call("immagine", src, 0, 0) } }
 
     // ---- allegati -----------------------------------------------------------------------------------
 
@@ -237,24 +241,10 @@ class Compose : Screen() {
     }
     /** One line for each file, above the signature. */
     private fun putLink(l: List<BigFiles.Link>) {
-        val queue = if (signature.isEmpty()) "" else "\n\n-- \n$signature"
-        val t = caption.text; var here = if (queue.isNotEmpty() && t.toString().endsWith(queue)) t.length - queue.length else t.length
-        for (f in l) {
-            val headOf = if (here == 0 || t[here - 1] == '\n') "" else "\n"
-            t.insert(here, headOf + f.label + " (" + Weight.mega(f.measured) + ", " + f.cloudDrive + ")\n"); here += headOf.length
-            t.setSpan(android.text.style.URLSpan(f.url), here, here + f.label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            here = t.indexOf("\n", here) + 1
-        }
+        fun h(x: String) = TextUtils.htmlEncode(x)
+        for (f in l) caption.call("metti", "<div data-file=\"\"><a href=\"${h(f.url)}\">${h(f.label)}</a> (${h(Weight.mega(f.measured))}, ${h(f.cloudDrive)})</div>")
     }
-    private fun removeLink(f: BigFiles.Link) {
-        val t = caption.text
-        for (x in t.getSpans(0, t.length, android.text.style.URLSpan::class.java)) if (x.url == f.url) {
-            val a = t.getSpanStart(x); var b = t.getSpanEnd(x); val after = " (" + Weight.mega(f.measured) + ", " + f.cloudDrive + ")"
-            t.removeSpan(x); if (t.startsWith(after, b)) b += after.length; if (b < t.length && t[b] == '\n') b++
-            t.delete(a, b)
-        }
-        linked -= f; orphans -= f.id; BigFiles.takeAway(applicationContext, f.id)
-    }
+    private fun removeLink(f: BigFiles.Link) { caption.call("togliLink", f.url); linked -= f; orphans -= f.id; BigFiles.takeAway(applicationContext, f.id) }
     private fun drawAttachments() {
         attachments.removeAllViews()
         fun one(label: String, measured: Long, takeAway: () -> Unit) = attachments.addView(v.row(v.figure(R.drawable.i_attachment, v.col.text2, 18), v.caption(label, 14, rows = 1).apply { layoutParams = spot(0, bulk = 1f).apply { marginStart = v.dp(10) } }, v.caption(if (measured >= 0) android.text.format.Formatter.formatShortFileSize(this, measured) else "", 12, hue = v.col.muted), v.glyph(R.drawable.i_close, tr("Togli {0}", label)) { takeAway(); drawAttachments() })
@@ -269,8 +259,7 @@ class Compose : Screen() {
     // ---- salvare e spedire --------------------------------------------------------------------------
 
     private fun html(): String {
-        val typed = caption.html()
-        return typed + if (quoted.isNotEmpty() && quotation.isChecked) "<br>$quoted" else ""
+        return caption.html + if (quoted.isNotEmpty() && quotation.isChecked) "<br>$quoted" else ""
     }
     private fun clean(e: EditText) = e.text.toString().trim().trimEnd(',').trim()
     private fun sharedOne() = JSONObject().put("accountId", mailbox().id).put("to", clean(a)).put("cc", clean(cc)).put("bcc", clean(ccn)).put("subject", subjectLine.text.toString()).put("html", html()).put("inReplyTo", answers ?: JSONObject.NULL).put("references", chain)
@@ -292,7 +281,8 @@ class Compose : Screen() {
         }.inputStream.use { JSONObject(Net.readFrom(it, 1 shl 20)) }
     }
     /** `quando` null: parte dopo l'attesa scelta nelle impostazioni. */
-    private fun send(moment: Long?) {
+    private fun send(moment: Long?) { if (ready && !sending) caption.read { leaveNow(moment) } }
+    private fun leaveNow(moment: Long?) {
         if (!ready || sending) return
         if (listOf(a, cc, ccn).all { clean(it).isEmpty() }) { notice(tr("Aggiungi almeno un destinatario")); return }
         // With another mailbox chosen, what was fine before may be too much.
@@ -333,7 +323,8 @@ class Compose : Screen() {
         eye.contentDescription = tr(when (pixel) { 0 -> "Pixel di lettura: spento"; 1 -> "Pixel di lettura: acceso, nascosto"; else -> "Pixel di lettura: acceso, con avviso" })
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
-    private fun saveDraft(leave: Boolean) {
+    private fun saveDraft(leave: Boolean) { if (ready && !sending) caption.read { keepDraft(leave) } }
+    private fun keepDraft(leave: Boolean) {
         if (!ready || sending) return
         sending = true; turnOn(false); save.text = tr("Salvo…"); val c = uploadingState(false); val doneOne = fingerprint()
         fun ending() { sending = false; turnOn(true); save.text = tr("Salva bozza") }
@@ -349,7 +340,7 @@ class Compose : Screen() {
             notice(tr("Bozza salvata"))
         }
     }
-    private fun fingerprint() = listOf(a, cc, ccn, subjectLine, caption).joinToString("\u0000") { if (it === caption) caption.html() else it.text.toString() } + oldOnes.size + "," + new.size + "\u0000" + quotation.isChecked + quoted
+    private fun fingerprint(html: String = caption.html) = listOf(a, cc, ccn, subjectLine).joinToString("\u0000") { it.text.toString() } + "\u0000" + html + oldOnes.size + "," + new.size + "\u0000" + quotation.isChecked + quoted
     private fun dropSaving() { val c = applicationContext; val id = saving; THREADS.execute { try { Api.text(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
     // Nobody will get these links: the files must not stay there for nothing.
     private fun leave() { orphans.forEach { BigFiles.takeAway(applicationContext, it) }; dropSaving(); ready = false; toCompose = false; finish() }
@@ -357,7 +348,10 @@ class Compose : Screen() {
     private fun throwAway() { if (sending) return; if (!touched()) back() else ask(tr("Butta via"), tr("Buttare questo messaggio?"), tr("Butta via"), true, ::leave) }
     override fun back() {
         if (isOpen != null) { closeOriginal(); return }
-        if (sending) return
+        if (!sending) caption.read(::askBeforeLeaving)
+    }
+    private fun askBeforeLeaving(html: String) {
+        if (isDestroyed || sending) return
         if (!touched()) { if (ready) leave() else { toCompose = false; finish() }; return }
         choose(tr("Salvare la bozza?"), listOf(Entry(tr("Salva bozza"), R.drawable.i_drafts) { saveDraft(true) }, Entry(tr("Continua a scrivere"), R.drawable.i_write) {}, Entry(tr("Butta via"), R.drawable.i_delete, redOne = true, perform = ::leave)))
     }
@@ -370,5 +364,5 @@ class Compose : Screen() {
         THREADS.execute { try { Api.text(c, "PUT", "/api/autosaves/" + Api.q(id), s) } catch (e: Exception) { android.util.Log.i("Posta", "salvataggio: $e") } }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); if (ready && fingerprint() != before) b.putString("salvataggio", saving) }
-    override fun onDestroy() { if (isFinishing) toCompose = false; super.onDestroy() }
+    override fun onDestroy() { if (isFinishing) toCompose = false; caption.destroy(); super.onDestroy() }
 }

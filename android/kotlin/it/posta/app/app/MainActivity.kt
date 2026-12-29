@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.*
 import android.view.*
 import android.widget.*
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Le pagine dell'app: posta, calendario e cartelle; se non si è entrati, l'accesso. */
@@ -56,7 +57,7 @@ class MainActivity : Screen() {
     internal fun go(u: Uri) {
         if (u.getQueryParameter("settings") != null) { startActivity(Intent(this, SettingsScreen::class.java)); return }
         val p = u.pathSegments
-        if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pageOf(1); return }
+        if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pageOf(1); try { u.getQueryParameter("day")?.let(java.time.LocalDate::parse)?.let { calendar?.showDay(it) } } catch (e: java.time.DateTimeException) { }; return }
         val o = Regex("([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(u.getQueryParameter("open") ?: "")?.groupValues ?: return
         val singleOne = Where.SINGLE.values.find { p.size == 1 && it.second == p[0] }?.first
         // Among the starred ones the address also says the message's own folder.
@@ -76,7 +77,7 @@ class MainActivity : Screen() {
         if (Store.signIn(this) == null) { below = null; pageOf = 0; SignIn(this, ::launch); return }
         construct(); redraw()
         if (Mail.io == null) inizia() else { readFrom(false); if (Mail.mailboxes.isEmpty()) folders() }
-        if (Build.VERSION.SDK_INT >= 33 && Store.notices(this) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+        if (Build.VERSION.SDK_INT >= 33 && (Store.notices(this) || Store.appointments(this)) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
     }
     /** Without the server there are no mailboxes and no settings: a page of its own says so, and starts over once it answers. */
     internal var still: View? = null
@@ -96,7 +97,7 @@ class MainActivity : Screen() {
     }
     private fun inizia() {
         readFrom(true)
-        perform({ Api.obj(this, "GET", "/api/me") }, { e -> if (Mail.io == null && Api.unreachable(e)) withoutServer() else slip(e) }) { io ->
+        perform({ JSONObject(Kept.text(this, "/api/me")) }, { e -> if (Mail.io == null && Api.unreachable(e)) withoutServer() else slip(e) }) { io ->
             Mail.io = io
             val change = follow(this)
             if (change) { recreate(); return@perform }
@@ -108,10 +109,10 @@ class MainActivity : Screen() {
     }
     /** Le caselle con le loro cartelle, i numeri da leggere e la posta in uscita. */
     internal fun folders() {
-        perform({ Api.listing(this, "/api/accounts").map(::Mailbox) }, {}) { l ->
+        perform({ JSONArray(Kept.text(this, "/api/accounts")).subjects().map(::Mailbox) }, {}) { l ->
             Mail.mailboxes = l.onEach { c -> Mail.mailboxes.find { it.id == c.id }?.let { c.folders = it.folders; c.mistake = it.mistake } }
             drawFolders(); redraw()
-            perform({ Api.listing(this, "/api/folders").associateBy { it.getString("accountId") } }, {}) { f ->
+            perform({ JSONArray(Kept.text(this, "/api/folders")).subjects().associateBy { it.getString("accountId") } }, {}) { f ->
                 for (c in Mail.mailboxes) f[c.id]?.let { x -> c.folders = x.optJSONArray("folders").subjects().map(::Folder); c.mistake = x.str("error") }
                 drawFolders(); redraw()
             }
@@ -278,7 +279,15 @@ class MainActivity : Screen() {
         // Searching, the slower mailboxes don't hold up the others: they come with the next pages.
         if (d.search.isNotEmpty() && !together) p += "fast=1"
         if (fresh) p += "fresh=1"
-        return Api.obj(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000)
+        if (caret != null && caret.startsWith(Kept.HERE)) return Kept.list(this, d, caret) ?: JSONObject()
+        val app = applicationContext
+        return try { Api.obj(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000).also { j -> Kept.away(app, false); if (Kept.on(app)) THREADS.execute { Kept.remember(app, j) } } }
+        catch (e: java.io.IOException) { if (!Kept.lost(e)) throw e; if (Api.unreachable(e)) Kept.away(app, true); Kept.list(app, d, null)?.takeIf { caret == null } ?: throw e }
+    }
+    /** The server is slow: the copy, while it goes on waiting. */
+    private fun copyMeanwhile(d: Where) = perform({ Kept.list(this, d, null)?.let { it to messages(it, "messages") } }, {}) { x ->
+        if (x == null || d != Mail.place || !uploading || Mail.arrival && Mail.messages.isNotEmpty()) return@perform
+        Mail.messages = x.second; Mail.rest = messages(x.first, "related"); Mail.caret = x.first.str("cursor"); lette = 1; Mail.arrival = true; redraw()
     }
     internal fun messages(j: JSONObject, k: String) = j.optJSONArray(k).subjects().map(::Message)
     /** La prima pagina. `svelta`: prima ciò che il server ricorda già, poi quella vera. */
@@ -289,11 +298,12 @@ class MainActivity : Screen() {
         // A refresh nobody asked for shows only if it takes a while.
         if (Mail.messages.isEmpty() || fresh) showRound(true) else THREAD.postDelayed(lateTurn, 700)
         fun ending() { if (d != Mail.place) return; uploading = false; renew = false; redraw(); if (toReload) { toReload = false; readFrom(false) } else showRound(false) }
+        if (Kept.on(this) && Mail.messages.isEmpty() && !fresh) THREAD.postDelayed({ if (uploading && d == Mail.place && !isDestroyed) copyMeanwhile(d) }, Kept.wait(this) * 1000L)
         val app = applicationContext; val from = Stash.turn; val fullOne = Mail.messages.isNotEmpty()
         perform({
             // The list as it was last time, from the phone; the real one is asked for right after.
             val ready = if (quick) Stash.readFrom(app, Stash.list(d))?.put("stale", true) else null
-            val j = ready ?: asked(d, null, quick, fresh, fullOne).also { if (Stash.wholeOne(it)) THREADS.execute { Stash.writeOut(app, Stash.list(d), it, from) } }
+            val j = ready ?: asked(d, null, quick, fresh, fullOne).also { if (Stash.wholeOne(it) && !it.optBoolean("copy")) THREADS.execute { Stash.writeOut(app, Stash.list(d), it, from) } }
             Triple(j, messages(j, "messages"), messages(j, "related")) }, { e -> ending(); if (d == Mail.place) { if (Mail.messages.isEmpty()) { placeholderText.text = Api.explain(this, e); placeholder.visibility = View.VISIBLE } else slip(e) } }) { (j, new, rest) ->
             if (d != Mail.place) return@perform
             // Un'azione partita nel frattempo rende vecchia questa risposta.
@@ -350,6 +360,7 @@ class MainActivity : Screen() {
         showSearch()
         lookup.inputField.hint = if (d.mailbox == null && Mail.mailboxes.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         notices.removeAllViews()
+        if (Kept.away) notices.addView(v.note(R.drawable.i_disk, tr("Server non raggiungibile: vedi la copia di questo telefono, aggiornata {0}.", When.wholeOne(this, Kept.updated(this)))).apply { layoutParams = spot(side = v.dp(12), below = v.dp(8)) })
         if (Mail.io != null && Mail.mailboxes.isEmpty() && Mail.arrival) notices.addView(v.tab(v.caption(tr("Collega la prima casella"), 18, true), v.explain(tr("Aggiungi una casella di posta per cominciare.")), v.button(tr("Aggiungi casella"), glyph = R.drawable.i_plus) { Mailboxes(this) { folders(); readFrom(false) } }.apply { layoutParams = spot(CORRECT, above = v.dp(12)) }), spot(above = v.dp(12)))
         if (d.singleOne && usage == "flagged" && Mail.recent) notices.addView(v.button(tr("Contrassegna da sola le mail con certe parole"), false, R.drawable.i_star, bare = true, tall = 40) { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.FILTERS).putExtra("regole", true)) }.apply { textSize = 14f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(v.dp(8), v.dp(4), v.dp(8), v.dp(4)) })
         val rows = Conversations.groupUp(Mail.messages, Mail.rest, usage != "drafts" && d.search.isEmpty())
@@ -382,8 +393,10 @@ class MainActivity : Screen() {
         if (Store.signIn(this) == null) { goneOut(); return }
         redraw(); readFrom(false); THREAD.removeCallbacks(refresh); THREAD.postDelayed(refresh, 1200)
     }
-    override fun onResume() { super.onResume(); Notices.collect(this); if (Store.signIn(this) != null) Update.watch(this) { n -> runOnUiThread { propose(n) } }; if (listing != null && Mail.io != null) { if (Store.signIn(this) == null) { goneOut(); return }; if (follow(this)) { recreate(); return }; redraw(); readFrom(false); folders(); if (pageOf == 1) calendar?.readFrom() } }
-    override fun onPause() { super.onPause(); if (Store.base(this) != null) Notices.wake(this) }
+    override fun onResume() { super.onResume(); THREAD.removeCallbacks(collecting); THREAD.postDelayed(collecting, 5_000); Notices.collect(this); if (Store.signIn(this) != null) Update.watch(this) { n -> runOnUiThread { propose(n) } }; if (listing != null && Mail.io != null) { if (Store.signIn(this) == null) { goneOut(); return }; if (follow(this)) { recreate(); return }; redraw(); readFrom(false); folders(); if (pageOf == 1) calendar?.readFrom() } }
+    /** While the app is in front, the copy is kept up to date. */
+    private val collecting = object : Runnable { override fun run() { Collect.tick(this@MainActivity); THREAD.postDelayed(this, 30_000) } }
+    override fun onPause() { super.onPause(); THREAD.removeCallbacks(collecting); if (Store.base(this) != null) Notices.wake(this) }
     /** A new version, once the app is in front, unlocked and with nothing else open. */
     private fun propose(version: String) {
         if (isFinishing || isDestroyed || !front) { Update.repeatOf(); return }

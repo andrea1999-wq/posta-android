@@ -10,6 +10,8 @@ internal object Store {
     fun of(c: Context): SharedPreferences = c.getSharedPreferences("posta", Context.MODE_PRIVATE)
     fun base(c: Context): String? = of(c).getString("indirizzo", null)
     fun keyName(c: Context): String? = of(c).getString("chiave", null)
+    /** The notices of the appointments, apart from those of the mail. */
+    fun appointments(c: Context) = of(c).getBoolean("avvisiCalendario", true)
     fun notices(c: Context) = of(c).getBoolean("avvisi", true)
     fun lock(c: Context) = of(c).getBoolean("blocco", false)
     /** Text size on this phone, on top of the system's: as web/src/appearance/textSize.ts. */

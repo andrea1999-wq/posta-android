@@ -103,7 +103,7 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
             if (Screen.front && Mail.usage(q.mailbox, q.folder) != "junk" && Downloads.kindOf(label, declared)?.let { Downloads.opens(s, it) } == true) show(s, u, kind)
         }
     }
-    private fun fetch(c: Context, inner: List<Int>, rootOf: JSONObject) = Api.openUp(c, "GET", "/api/attachment?" + asked(rootOf, inner), timeSpan = 120_000).inputStream
+    private fun fetch(c: Context, inner: List<Int>, rootOf: JSONObject) = Kept.attachment(c, asked(rootOf, inner))
     private fun show(s: Screen, u: Uri, kind: String) = try { s.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, kind).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { s.notice(s.tr("Nessuna app per aprire questo file")) }
 
     /** Every attachment, in a folder with the name of the message. One that fails doesn't stop the others. */

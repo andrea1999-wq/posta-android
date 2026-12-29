@@ -101,22 +101,24 @@ internal class ScreensTest : OnScreen() {
         Actions.discard(x, pretend); assertTrue(Mail.messages.none { it.mailRef.validity == "1" }); waitFor("rifiutato") { Actions.inRunning == 0 }
     }
     @Test fun f_writing() {
-        enter(); preference("signature", "Anna"); preference("undoSendSeconds", 0); val x = list().get(); val y = openUp(x, "Fattura")
+        enter(); preference("undoSendSeconds", 0); val x = list().get(); val own = signature("Anna");  val y = openUp(x, "Fattura")
         touch(y, "Rispondi"); val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(y).nextStartedActivity).setup().get()
         waitFor("pronto") { lookFor(s, "Invia").first().isEnabled }
         val fields = fields(s)
-        assertTrue("studio@example.com" in fields[0].text); assertEquals("Re: Fattura di dicembre", fields[1].text.toString()); assertTrue(fields[2].text.trimEnd().endsWith("Anna"))
-        fields[2].text.insert(0, "Grazie <mille> & a presto"); foto(s, "8-risposta")
+        val e = views(s.window.decorView).first { it is Editore } as Editore
+        assertTrue("studio@example.com" in fields[0].text); assertEquals("Re: Fattura di dicembre", fields[1].text.toString()); assertTrue(e.html, e.html.endsWith("<div class=\"posta-firma\"><div>-- </div><div>Anna</div></div>"))
+        e.said("html", "<p>Grazie &lt;mille&gt; &amp; a presto</p>" + e.html); foto(s, "8-risposta")
         touch(s, "Invia"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(s, "8c-tracciamento"); assertTrue(c(s, "Vuoi sapere se viene aperto?")); assertFalse(s.isFinishing); touch(s, "Sì, con un avviso"); waitFor("spedito") { s.isFinishing }
         waitFor("in Inviati") { Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
         val m = MailRef(Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.obj(c, "GET", "/api/message?" + m.asked)
-        assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html")); assertTrue(d.has("reads"))
+        assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html") && "Anna" in d.getString("html")); assertTrue(d.has("reads"))
+        Api.text(c, "DELETE", "/api/signatures/$own"); Signatures.put(own, null)
     }
     @Test fun g_draft_e_saving() {
         enter(); val b = list().get(); val id = Mail.mailboxes[0].id
         val j = Api.obj(c, "GET", "/api/messages?accountId=$id&folder=Drafts").getJSONArray("messages").getJSONObject(0)
         val k = Robolectric.buildActivity(Compose::class.java, Intent().putExtra("bozza", MailRef(j).json().toString())).setup(); val s = k.get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }
-        val t = views(s.window.decorView).filter { it is EditText && it.isSeen() }.last() as EditText; assertEquals("Ciao Luca, pensavo a un libro.", t.text.toString()); t.append(" Che dici?")
+        val t = views(s.window.decorView).first { it is Editore } as Editore; assertTrue(t.html, "<b>pensavo</b> a un libro." in t.html); t.said("html", t.html + "<p>Che dici?</p>")
         k.pause().stop()
         waitFor("salvato da solo") { Api.listing(c, "/api/autosaves").isNotEmpty() }
         val a = Api.obj(c, "GET", "/api/autosaves/" + Api.listing(c, "/api/autosaves")[0].getString("id")); assertTrue(a.getString("html"), "<b>pensavo</b>" in a.getString("html") && "Che dici?" in a.getString("html"))
@@ -200,7 +202,7 @@ internal class ScreensTest : OnScreen() {
     @Test fun q_tab_settings() {
         enter(); list(); preference("alwaysShowImages", false); Mail.forgetIt(c)
         val i = Robolectric.buildActivity(SettingsScreen::class.java).setup().get(); waitFor("aspetto") { c(i, "Dimensione del testo") }
-        section(i, "Elenco"); assertTrue(c(i, "Foto dei mittenti") && c(i, "Scorri a destra") && !c(i, "AMOLED")); foto(i, "20-elenco"); section(i, "Scrittura"); assertTrue(c(i, "Firma") && c(i, "Dopo “Invia” aspetta")); foto(i, "20-scrittura"); section(i, "Filtri"); assertTrue(c(i, "Posta smart")); foto(i, "20-filtri")
+        section(i, "Elenco"); assertTrue(c(i, "Foto dei mittenti") && c(i, "Scorri a destra") && !c(i, "AMOLED")); foto(i, "20-elenco"); section(i, "Scrittura"); assertTrue(c(i, "Dopo “Invia” aspetta")); foto(i, "20-scrittura"); section(i, "Filtri"); assertTrue(c(i, "Posta smart")); foto(i, "20-filtri")
         section(i, "Lettura"); waitFor("domini") { c(i, "Nessuno: le immagini restano bloccate") }; foto(i, "20-lettura")
         val d = views(i.window.decorView).first { it.contentDescription == "Dominio da ammettere" } as EditText; d.setText("Negozio.example.com"); written(i, "Aggiungi"); waitFor("aggiunto") { c(i, "Togli negozio.example.com") }
         assertEquals("negozio.example.com", Api.listing(c, "/api/image-domains")[0].getString("domain")); touch(i, "Togli negozio.example.com"); waitFor("tolto") { c(i, "Nessuno: le immagini") }

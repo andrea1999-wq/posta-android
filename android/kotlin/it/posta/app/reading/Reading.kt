@@ -73,6 +73,7 @@ class Reading : Screen() {
             Entry(tr("Inoltra"), R.drawable.i_forward) { reply("forward") },
             if (r.isRead) Entry(tr("Segna da leggere"), R.drawable.i_unread) { Actions.read(this, r, false); finish() } else Entry(tr("Segna letto"), R.drawable.i_read) { Actions.read(this, r, true); renew() },
             if (r.star) Entry(tr("Togli il contrassegno"), R.drawable.i_star_full, shade = v.col.star) { Actions.star(this, r, false); renew() } else Entry(tr("Contrassegna"), R.drawable.i_star) { Actions.star(this, r, true); renew() },
+            if (Reminders.alerts == null) null else Entry(tr("Crea un evento"), R.drawable.i_calendar_add) { Invites.eventFrom(this, r.head.mailRef) },
             Entry(tr("Archivia"), R.drawable.i_archive) { Actions.archive(this, r); finish() },
             Entry(tr("Posticipa"), R.drawable.i_alarm) { Actions.moment(this, tr("Posticipa")) { Actions.snooze(this, listOf(r), it); finish() } },
             Entry(tr("Sposta in…"), R.drawable.i_move) { Actions.chooseFolder(this, listOf(r)) { finish() } },
@@ -178,7 +179,12 @@ class Reading : Screen() {
         // Already opened once: from the phone, unless the list says something that can change by itself.
         val r = mailRow?.thread?.find { it.mailRef == q }; val app = applicationContext; val from = Stash.turn
         val k = if (remoto == null && !pixel && r != null && r.comeBack == 0L && !r.seemsSpam && r.openings == null && !r.draft) Stash.mailMessage(q, Mail.prefs) else null
-        perform({ k?.let { Stash.readFrom(app, it) } ?: Api.obj(this, "GET", "/api/message?" + q.asked + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", timeSpan = 75_000).also { d -> if (k != null && Stash.keepable(d)) THREADS.execute { Stash.writeOut(app, k, d, from) } } }, { e ->
+        perform({ k?.let { Stash.readFrom(app, it) }?.also { Pec.open(this, q, it, remoto == true) } ?: try {
+            Api.obj(this, "GET", "/api/message?" + q.asked + (if (remoto == true) "&remote=1" else "") + if (pixel) "&pixel=1" else "", timeSpan = 75_000).also { d ->
+                Pec.open(this, q, d, remoto == true)
+                val keep = k != null && Stash.keepable(d); if (keep || !d.optBoolean("draft")) THREADS.execute { if (keep) Stash.writeOut(app, k!!, d, from); if (!d.optBoolean("draft") && !d.optBoolean("partial")) Kept.put(app, q, d, instant(d.str("date"))) }
+            }
+        } catch (e: java.io.IOException) { (if (Kept.lost(e)) Kept.message(app, q) else null) ?: throw e } }, { e ->
             (place ?: bodyOf).run {
                 removeAllViews()
                 addView(v.stack(if (place == null) 18 else 0, v.caption(if (e is Api.Failure && e.expired) tr("Il messaggio non è più qui.") else Api.explain(this@Reading, e), 15, hue = v.col.text2), v.button(tr("Riprova"), false) { upload(q, place, remoto, pixel) }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) }))
@@ -232,8 +238,11 @@ class Reading : Screen() {
                 iconButton(tr("Non è una newsletter"), true) { d.people("from").firstOrNull()?.let { p -> perform({ Api.text(this, "POST", "/api/categories", JSONObject().put("address", p.address).put("category", "notification")) }) { news(); readAgain(q, place); notice(tr("Fatto: vale anche per i prossimi messaggi.")) } } }))
             place.addView(spot)
         }
-        val attachments = d.optJSONArray("attachments").subjects().filter { !it.optBoolean("inline") }
-        for (x in Attachments(this, q, ::connection) { checks[q]?.outcome }.rows(attachments, d.str("subject"))) place.addView(x)
+        d.optJSONObject("pec")?.let { p -> val bad = Pec.trouble(p); val inside = d.optBoolean("inside")
+            place.addView(v.note(if (bad) R.drawable.i_warning else R.drawable.i_shield, Pec.label(p, ::tr), *if (!d.has("other")) emptyArray() else arrayOf(iconButton(if (inside) tr("Mostra la busta") else tr("Nascondi la busta"), true) { Pec.turn(d); fill(q, place, d) }), hue = if (bad) v.col.danger else v.col.accent)) }
+        val attachments = d.optJSONArray("attachments").subjects().filter { !it.optBoolean("inline") }; val files = Attachments(this, q, ::connection) { checks[q]?.outcome }; val envelope = if (d.optBoolean("inside")) d.optJSONObject("envelope") else null
+        if (envelope == null) Invites(this, q, attachments) { files.download(it) }.let { place.addView(it.viewOf); it.look() }
+        for (x in files.rows(attachments, d.str("subject"), rootOf = envelope)) place.addView(x)
 
         val caption = d.str("text")
         fun plain() = v.caption("", 16).apply { autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES; text = caption ?: ""; setLinkTextColor(v.col.accent); setTextIsSelectable(true); setLineSpacing(0f, 1.15f); movementMethod = LinkMovementMethod.getInstance(); layoutParams = spot(above = v.dp(4)) }

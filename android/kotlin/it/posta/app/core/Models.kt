@@ -139,6 +139,8 @@ internal object Mail {
     var recent = true
     /** The server knows all drafts together and how to stop tracking: older ones would answer something else. */
     val sa225 get() = atLeast(io?.optString("version").orEmpty(), "0.22.5")
+    /** The server is at least this version. */
+    fun knows(least: String) = atLeast(io?.optString("version").orEmpty(), least)
     fun atLeast(v: String, least: String): Boolean {
         val (a, b) = listOf(v, least).map { s -> s.split(".").map { it.toIntOrNull() ?: return false } }
         for (i in 0 until maxOf(a.size, b.size)) { val c = (a.getOrNull(i) ?: 0).compareTo(b.getOrNull(i) ?: 0); if (c != 0) return c > 0 }
@@ -165,6 +167,6 @@ internal object Mail {
     var lookups: List<String> = emptyList()
     /** Something changed how messages look: the ones kept are old. */
     fun forget(c: android.content.Context) { readOnes.clear(); Stash.emptyOut(c) }
-    fun forgetIt(c: android.content.Context) { io = null; Stash.emptyOut(c); lookups = emptyList(); Foto.forgetIt(c.applicationContext); outbox = emptyList(); mailboxes = emptyList(); stars = 0; topics = emptyList(); prepare = false; recent = true; emptyOut(Where()) }
+    fun forgetIt(c: android.content.Context) { io = null; Stash.emptyOut(c); Kept.emptyOut(c); Signatures.forgetIt(); lookups = emptyList(); Foto.forgetIt(c.applicationContext); outbox = emptyList(); mailboxes = emptyList(); stars = 0; topics = emptyList(); prepare = false; recent = true; emptyOut(Where()) }
     fun emptyOut(d: Where) { place = d; messages = emptyList(); rest = emptyList(); caret = null; arrival = false; keep.clear(); opened = null; readOnes.clear() }
 }

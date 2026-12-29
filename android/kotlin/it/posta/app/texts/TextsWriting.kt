@@ -3,7 +3,6 @@ package it.posta.app
 /** Writing mail, and what is still to leave. Italian, English, German: see Texts.kt. */
 internal val TEXTS_WRITING = listOf(
     // Compose.kt
-    listOf("Scrivi qui…", "Write here…", "Hier schreiben…"),
     listOf("Ccn", "Bcc", "Bcc"),
     listOf("Aggiungi sotto il messaggio originale", "Include the original message below", "Ursprüngliche Nachricht darunter einfügen"),
     listOf("Nuovo messaggio", "New message", "Neue Nachricht"),
@@ -130,7 +129,6 @@ internal val TEXTS_WRITING = listOf(
     listOf("Centra", "Centre", "Zentrieren"),
     listOf("Allinea a destra", "Align right", "Rechtsbündig"),
     listOf("Giustifica", "Justify", "Blocksatz"),
-    listOf("Si vede così solo in chi la riceve", "Only whoever receives it sees it like this", "So sieht es erst der Empfänger"),
     listOf("Scrivi un colore come #1c7ed6", "Type a colour like #1c7ed6", "Eine Farbe wie #1c7ed6 eingeben"),
     listOf("Larghezza dell’immagine", "Picture width", "Bildbreite"),
     listOf("Originale", "Original", "Original"),
@@ -139,6 +137,5 @@ internal val TEXTS_WRITING = listOf(
     listOf("Togli riga", "Remove row", "Zeile entfernen"),
     listOf("Togli colonna", "Remove column", "Spalte entfernen"),
     listOf("Togli tabella", "Remove table", "Tabelle entfernen"),
-    listOf("Riga {0}, colonna {1}", "Row {0}, column {1}", "Zeile {0}, Spalte {1}"),
     listOf("Immagine non leggibile", "Picture can’t be read", "Bild nicht lesbar"),
 )

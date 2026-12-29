@@ -16,7 +16,7 @@ try {
   if (solo !== 'firma') {
   for (const d of ['gen', 'classi', 'dex']) mkdirSync(join(O, d))
   run(join(bt, 'aapt2'), 'compile', '--dir', join(A, 'res'), '-o', join(O, 'res.zip'))
-  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '--java', join(O, 'gen'), '--proguard', join(O, 'manifesto.pro'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
+  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '-A', join(A, 'assets'), '--java', join(O, 'gen'), '--proguard', join(O, 'manifesto.pro'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
   const k = canale(), q = s => JSON.stringify(s ?? '')
   writeFileSync(join(O, 'gen/Channel.java'), `package it.posta.app;\nfinal class Channel { static final String BASE = ${q(k.POSTA_AGG_BASE)}, SIGNATURE = ${q(k.POSTA_AGG_SPKI)}; }\n`)
   const std = join(T, 'kotlinc/lib/kotlin-stdlib.jar')

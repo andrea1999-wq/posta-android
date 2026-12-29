@@ -42,6 +42,10 @@ internal object Addresses {
     fun hides(p: Person) = p.viewOf != p.address
     fun shown(p: Person, address: Boolean) = if (address) p.address else p.viewOf
     fun isValid(s: String) = Regex("[^\\s@<>,;\"]+@[^\\s@<>,;\"]+").matches(s)
+    private fun pieces(s: String): List<String> { val ends = finishedAll(s); return (ends.map { s.substring(it.first, it.last) } + s.substring(ends.lastOrNull()?.let { it.last + 1 } ?: 0)).map { it.trim() }.filter { it.isNotEmpty() } }
+    fun clean(s: String) = pieces(s).joinToString(", ")
+    /** The first piece that can't be an address. */
+    fun wrong(s: String) = pieces(s).find { !isValid(readFrom(it).address) }
     /** A space after a whole address closes it, as a comma does; inside a name it stays a space. */
     fun closedBySpace(s: String) = s.isNotEmpty() && s.last().isWhitespace() && isValid(readFrom(s).address)
     /** From, To, Cc and Bcc: only those with someone, and To always. */

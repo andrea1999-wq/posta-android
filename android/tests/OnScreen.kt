@@ -56,6 +56,11 @@ internal abstract class OnScreen {
     protected fun inRunning(n: Int) = Actions::class.java.getDeclaredField("inRunning").run { isAccessible = true; set(null, n) }
     protected fun linkUp() { val e = Net.tryOut(base, null); Store.of(c).edit().putString("indirizzo", base).putString("chiave", e.keyName).putBoolean("avvisi", false).commit() }
     protected fun enter() { linkUp(); Store.signIn(c, ""); Api.text(c, "POST", "/auth/password/login", JSONObject().put("username", "anna").put("password", "una-password-lunga").put("code", "")); assertNotNull(Store.signIn(c)) }
+    /** A signature for all the mailboxes, used in every message. */
+    protected fun signature(t: String): String {
+        val id = Signatures.save(c, JSONObject().put("name", t).put("html", "<div>$t</div>").put("accountId", JSONObject.NULL).put("template", false).put("design", JSONObject.NULL)).getString("id")
+        preference("signatureUse", JSONObject().put("line", true).put("photo", 800).put("boxes", JSONObject().put("", JSONObject().put("fresh", id).put("reply", JSONObject.NULL)))); Mail.io = Api.obj(c, "GET", "/api/me"); Signatures.load(c); return id
+    }
     protected fun preference(k: String, v: Any) { val p = Api.obj(c, "GET", "/api/me").getJSONObject("preferences").put(k, v); Api.text(c, "PUT", "/api/preferences", p) }
     protected val openedOnes = mutableListOf<Activity>()
     @Before fun before() { RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {

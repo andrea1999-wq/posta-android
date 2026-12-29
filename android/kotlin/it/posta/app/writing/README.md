@@ -7,12 +7,10 @@ From the empty message to the one that has left.
 | File | What it does |
 |---|---|
 | `Compose.kt` | the screen: new, reply, forward, draft |
-| `Styles.kt` | the field of the text, with bold, lists and links |
+| `Editore.kt` | the page of the text: its scripts are in `assets/writing/` |
 | `Bar.kt` | the bar above the text, and the sheets it opens |
 | `Looks.kt` | fonts, sizes, colours, alignment, indents and titles |
-| `Objects.kt` | lines, pictures and tables inside the text |
-| `TableSheet.kt` | the cells of a table, to write in |
-| `TextHtml.kt` | from the HTML of a draft to the field, and back |
+| `Photo.kt` | a picture of the phone, ready for the text |
 | `Recipients.kt` | the addresses of the recipients |
 | `Weight.kt` | how much attachments can weigh |
 | `BigFiles.kt` | big files, uploaded in pieces to the drive |
@@ -31,12 +29,10 @@ Dal messaggio vuoto a quello partito.
 | File | Che cosa fa |
 |---|---|
 | `Compose.kt` | la schermata: nuovo, risposta, inoltro, bozza |
-| `Styles.kt` | il campo del testo, con grassetto, elenchi e collegamenti |
+| `Editore.kt` | la pagina del testo: i suoi script stanno in `assets/writing/` |
 | `Bar.kt` | la barra sopra il testo, e i fogli che apre |
 | `Looks.kt` | caratteri, grandezze, colori, allineamento, rientri e titoli |
-| `Objects.kt` | linee, immagini e tabelle dentro il testo |
-| `TableSheet.kt` | le celle di una tabella, in cui si scrive |
-| `TextHtml.kt` | dall’HTML di una bozza al campo, e ritorno |
+| `Photo.kt` | una foto del telefono, pronta per il testo |
 | `Recipients.kt` | gli indirizzi dei destinatari |
 | `Weight.kt` | quanto possono pesare gli allegati |
 | `BigFiles.kt` | file grandi, caricati a pezzi sul drive |

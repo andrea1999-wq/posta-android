@@ -45,7 +45,7 @@ class Notices : Service() {
         else {
             // On a resting phone a dead connection looks alive, above all through a VPN: at each check little silence is enough to redo it.
             val checker = i?.action == CHECKER
-            if (checker) lock.acquire(10_000)
+            if (checker) { lock.acquire(10_000); Collect.tick(this) }
             if (currentOne == null || silent(SystemClock.elapsedRealtime() - latestTick, checker)) relink()
         }
         // Se il telefono dorme profondamente il filo può restare fermo: ogni tanto si controlla.
@@ -93,7 +93,7 @@ class Notices : Service() {
         val base = Store.base(this) ?: return false
         val b = Store.signIn(this) ?: return false
         val from = Store.latest(this)
-        val c = Net.openUp("$base/api/notifications?battito=$HEARTBEAT" + if (from > 0) "&da=$from" else "", Net.Checker(Store.keyName(this)))
+        val c = Net.openUp("$base/api/notifications?battito=$HEARTBEAT" + (if (from > 0) "&da=$from" else "") + if (Store.appointments(this)) "&appuntamenti=1" else "", Net.Checker(Store.keyName(this)))
         currentOne = c
         try {
             c.readTimeout = SILENCE
@@ -120,8 +120,11 @@ class Notices : Service() {
         Store.latest(this, v.getLong("id"))
         val d = v.getJSONObject("data")
         val n = getSystemService(NotificationManager::class.java)
+        if (d.optBoolean("event")) { if (Store.appointments(this)) Appointment.reveal(this, d); return }
         Screen.news()
         if (d.optString("type") == "clear") { d.optJSONArray("tags")?.let { t -> for (i in 0 until t.length()) n.cancel(t.getString(i), N_MAIL); collect(this, t.strings().toSet()) }; return }
+        // Connected only for the appointments.
+        if (!Store.notices(this)) return
         // Several messages together come one by one too: each gets its own line, and only the first makes a sound.
         val singole = d.optJSONArray("items").subjects()
         if (singole.isEmpty()) reveal(n, d, d, false) else singole.reversed().forEachIndexed { i, x -> reveal(n, x, d, i > 0) }
@@ -218,11 +221,12 @@ class Notices : Service() {
         /** Accende, spegne o ricollega secondo le impostazioni. */
         fun wake(c: Context, checker: Boolean = false) {
             val i = Intent(c, Notices::class.java).setAction(if (checker) CHECKER else null)
-            if (Store.base(c) == null || !Store.notices(c)) { c.stopService(i); return }
+            if (Store.base(c) == null || !Store.notices(c) && !Store.appointments(c)) { c.stopService(i); return }
             // Da spento e sullo sfondo Android può rifiutare: ripartirà alla prossima apertura.
             try { c.startForegroundService(i) } catch (e: RuntimeException) { Log.w("Posta", "avvisi non avviati: $e") }
         }
         fun channels(c: Context) {
+            Appointment.channel(c)
             val n = c.getSystemService(NotificationManager::class.java)
             n.createNotificationChannel(NotificationChannel(CHANNEL_STATE, Texts.of(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Texts.of(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
             n.createNotificationChannel(NotificationChannel(MAIL, Texts.of(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE; setBypassDnd(Store.of(c).getBoolean("disturba", false)) })
