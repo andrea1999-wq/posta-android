@@ -17,12 +17,44 @@ jobs:
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
       - run: android/tests/test.sh
+      - run: node android/tests/page.mjs
       - run: node scripts/android.mjs compila
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: da-firmare, path: uscita/da-firmare.apk, retention-days: 7, if-no-files-found: error }
+  schermate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Two halves at the same time, each with a server of its own.
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.PdfTest it.posta.app.InviteTest }] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/strumenti.sh
+      - env: { POSTA_ROBOLECTRIC_RETE: "1", POSTA_PROVE: "${{ matrix.prove }}" }
+        run: |
+          T=../posta-strumenti; mkdir -p $T/android/robolectric foto
+          # The server of the same version, as it came out in posta-webui.
+          V=$(node -p 'require("./package.json").version')
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "https://github.com/${{ github.repository_owner }}/posta-webui/releases/download/v$V/posta-server.tgz" | tar -xz -C $T ./posta || curl -fsSL "https://github.com/${{ github.repository_owner }}/posta-webui/releases/download/v$V/posta-server.tgz" | tar -xz -C $T posta; chmod +x $T/posta
+          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 -o $T/greenmail.jar https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar
+          echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $T/greenmail.jar" | sha256sum -c
+          mvn -q -f android/tests/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp
+          # Delle librerie di Android (.aar) serve solo il codice che hanno dentro.
+          R=$(cd $T/android/robolectric && pwd)
+          tr : '\n' < /tmp/cp | while read -r f || [ -n "$f" ]; do case $f in *.aar) j=$R/$(basename "$f" .aar).jar; unzip -p "$f" classes.jar > "$j"; echo "$j";; *) echo "$f";; esac; done > $R/lista.txt
+          pip install -q --target $T/radicale radicale
+          npm install --no-save --no-package-lock --ignore-scripts imapflow
+          T=$(cd $T && pwd); JAVA=$(command -v java) GREENMAIL_JAR=$T/greenmail.jar POSTA_BIN=$T/posta RADICALE=$T/radicale node android/tests/server.mjs /tmp/prova 18443 > /tmp/server.txt 2>&1 &
+          for i in $(seq 90); do [ -f /tmp/prova/pronto ] && break; sleep 1; done; [ -f /tmp/prova/pronto ] || { cat /tmp/server.txt; exit 1; }
+          POSTA_SERVER=https://127.0.0.1:18443 POSTA_FOTO=$PWD/foto android/tests/screenshots.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "foto-${{ matrix.parte }}", path: foto, retention-days: 3 }
   pubblica:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: compila
+    needs: [compila, schermate]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pubblicazione

@@ -16,12 +16,12 @@ try {
   if (solo !== 'firma') {
   for (const d of ['gen', 'classi', 'dex']) mkdirSync(join(O, d))
   run(join(bt, 'aapt2'), 'compile', '--dir', join(A, 'res'), '-o', join(O, 'res.zip'))
-  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '--java', join(O, 'gen'), '--proguard', join(O, 'manifesto.pro'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
+  run(join(bt, 'aapt2'), 'link', '-o', join(O, 'base.apk'), '-I', jar, '--manifest', join(A, 'AndroidManifest.xml'), '-A', join(A, 'assets'), '--java', join(O, 'gen'), '--proguard', join(O, 'manifesto.pro'), '--version-code', String(code), '--version-name', version, '--auto-add-overlay', join(O, 'res.zip'))
   const k = canale(), q = s => JSON.stringify(s ?? '')
-  writeFileSync(join(O, 'gen/Canale.java'), `package it.posta.app;\nfinal class Canale { static final String BASE = ${q(k.POSTA_AGG_BASE)}, FIRMA = ${q(k.POSTA_AGG_SPKI)}; }\n`)
+  writeFileSync(join(O, 'gen/Channel.java'), `package it.posta.app;\nfinal class Channel { static final String BASE = ${q(k.POSTA_AGG_BASE)}, SIGNATURE = ${q(k.POSTA_AGG_SPKI)}; }\n`)
   const std = join(T, 'kotlinc/lib/kotlin-stdlib.jar')
   // Prima le due classi generate (R e Canale), poi il codice Kotlin che le usa.
-  run(join(T, 'jdk/bin/javac'), '-Xlint:-options', '-source', '11', '-target', '11', '-encoding', 'UTF-8', '-classpath', jar, '-d', join(O, 'classi'), join(O, 'gen/it/posta/app/R.java'), join(O, 'gen/Canale.java'))
+  run(join(T, 'jdk/bin/javac'), '-Xlint:-options', '-source', '11', '-target', '11', '-encoding', 'UTF-8', '-classpath', jar, '-d', join(O, 'classi'), join(O, 'gen/it/posta/app/R.java'), join(O, 'gen/Channel.java'))
   run(java, '-Xmx1500m', '-cp', join(T, 'kotlinc/lib') + '/*', 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-jdk', '-no-stdlib', '-no-reflect', '-jvm-target', '11', '-Xno-param-assertions', '-Xno-call-assertions', '-Xno-receiver-assertions',
     '-classpath', [jar, std, join(O, 'classi')].join(':'), '-d', join(O, 'kt'), join(A, 'kotlin'))
   // R8 toglie ciò che non si usa della libreria di Kotlin. I nomi restano, così un errore si capisce.

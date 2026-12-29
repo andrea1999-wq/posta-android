@@ -23,15 +23,14 @@
 
 ## Install
 
-You need a Posta server: the app does nothing without one ([how to install it](https://github.com/andrea1999-wq/posta-api#installation)).
+You need a Posta server: the app does nothing without one ([how to install it](https://github.com/andrea1999-wq/posta-webui#installation)).
 
 1. **[Download the APK](https://github.com/andrea1999-wq/posta-android/releases/latest)** and allow your browser to install apps.
 2. Open it and type the address of your server.
 
 | The family | |
 |---|---|
-| [posta-api](https://github.com/andrea1999-wq/posta-api) | the server, with the installation guide |
-| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | the interface, already included in the server |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | server and interface, with the installation guide |
 | [posta-windows](https://github.com/andrea1999-wq/posta-windows) | the app for Windows and Linux · [download](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | **posta-android** | the app for Android (this one) · [download](https://github.com/andrea1999-wq/posta-android/releases/latest) |
 | [posta-ios](https://github.com/andrea1999-wq/posta-ios) | the version for iPhone and iPad: from Safari to the Home Screen · [how to install it](https://github.com/andrea1999-wq/posta-ios#install) |
@@ -73,11 +72,35 @@ and never sees a key; only the second one signs. A fork needs its own keys, and 
 
 Without a key in `android/firma/`, building on your own PC creates one: keep it safe, without it updates can't be installed over the old version. Code comments are in Italian.
 
+## How the code is laid out
+
+A folder for each component, each with its own README, and no file over 500 lines.
+
+| Folder | What is inside |
+|---|---|
+| [`app/`](android/kotlin/it/posta/app/app/README.md) | What opens first, and what every screen has in common. |
+| [`texts/`](android/kotlin/it/posta/app/texts/README.md) | Every sentence in Italian, English and German. The Italian one is the key used in the code. |
+| [`appearance/`](android/kotlin/it/posta/app/appearance/README.md) | Colours, pieces of the screen and movements used everywhere. |
+| [`core/`](android/kotlin/it/posta/app/core/README.md) | Talking to the server, and what the phone keeps. |
+| [`signin/`](android/kotlin/it/posta/app/signin/README.md) | Getting into Posta, and into the app. |
+| [`mailboxes/`](android/kotlin/it/posta/app/mailboxes/README.md) | The connected mailboxes. |
+| [`list/`](android/kotlin/it/posta/app/list/README.md) | The rows of the messages, searching, and what is done to them. |
+| [`reading/`](android/kotlin/it/posta/app/reading/README.md) | An open conversation. |
+| [`writing/`](android/kotlin/it/posta/app/writing/README.md) | From the empty message to the one that has left. |
+| [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Signatures with pictures, colours and icons, for every mailbox or just one. |
+| [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Putting the mail in order. |
+| [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | The calendar and the ones connected. |
+| [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Saying that mail has arrived, without Google’s services. |
+| [`offline/`](android/kotlin/it/posta/app/offline/README.md) | A copy of the last days’ mail on the phone, encrypted, for when the server can’t be reached. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | The mail of a mailbox in a file, and back. |
+| [`settings/`](android/kotlin/it/posta/app/settings/README.md) | The same sections as the web page and the PC app. |
+| [`updates/`](android/kotlin/it/posta/app/updates/README.md) | New versions, from the GitHub releases. |
+
 ## License
 
-AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-webui), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
 The search filters, the recent searches, part of the fraud check, the adjustable interface size and the update notice on Android come from the work of [vinciraia99](https://github.com/vinciraia99), who maintains [a version of their own](https://github.com/vinciraia99/posta-webui).
-Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-webui/security/advisories/new).
 
 ---
 
@@ -106,15 +129,14 @@ Found a security problem? [Report it privately](https://github.com/andrea1999-wq
 
 ## Installazione
 
-Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://github.com/andrea1999-wq/posta-api#installazione)).
+Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://github.com/andrea1999-wq/posta-webui#installazione)).
 
 1. **[Scarica l'APK](https://github.com/andrea1999-wq/posta-android/releases/latest)** e permetti al browser di installare app.
 2. Aprila e scrivi l'indirizzo del tuo server.
 
 | La famiglia | |
 |---|---|
-| [posta-api](https://github.com/andrea1999-wq/posta-api) | il server, con la guida all’installazione |
-| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | l’interfaccia, già compresa nel server |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | server e interfaccia, con la guida all’installazione |
 | [posta-windows](https://github.com/andrea1999-wq/posta-windows) | l’app per Windows e Linux · [scarica](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | **posta-android** | l’app per Android (questo) · [scarica](https://github.com/andrea1999-wq/posta-android/releases/latest) |
 | [posta-ios](https://github.com/andrea1999-wq/posta-ios) | la versione per iPhone e iPad: da Safari alla schermata Home · [come si installa](https://github.com/andrea1999-wq/posta-ios#installazione) |
@@ -156,8 +178,32 @@ e non vede mai le chiavi; solo il secondo firma. A una copia del repo servono ch
 
 Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: va conservata, senza gli aggiornamenti non si installano sopra.
 
+## Com'è fatto il codice
+
+Una cartella per componente, ognuna con il suo README, e nessun file oltre 500 righe.
+
+| Cartella | Che cosa c’è dentro |
+|---|---|
+| [`app/`](android/kotlin/it/posta/app/app/README.md) | Quella che si apre per prima, e ciò che tutte le schermate hanno in comune. |
+| [`texts/`](android/kotlin/it/posta/app/texts/README.md) | Ogni frase in italiano, inglese e tedesco. Quella italiana è la chiave usata nel codice. |
+| [`appearance/`](android/kotlin/it/posta/app/appearance/README.md) | Colori, pezzi di schermata e movimenti usati ovunque. |
+| [`core/`](android/kotlin/it/posta/app/core/README.md) | Il dialogo con il server, e ciò che il telefono conserva. |
+| [`signin/`](android/kotlin/it/posta/app/signin/README.md) | Entrare in Posta, e nell’app. |
+| [`mailboxes/`](android/kotlin/it/posta/app/mailboxes/README.md) | Le caselle collegate. |
+| [`list/`](android/kotlin/it/posta/app/list/README.md) | Le righe dei messaggi, la ricerca e ciò che se ne fa. |
+| [`reading/`](android/kotlin/it/posta/app/reading/README.md) | Una conversazione aperta. |
+| [`writing/`](android/kotlin/it/posta/app/writing/README.md) | Dal messaggio vuoto a quello partito. |
+| [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Firme con foto, colori e icone, per tutte le caselle o per una. |
+| [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Mettere in ordine la posta. |
+| [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | Il calendario e quelli collegati. |
+| [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Dire che è arrivata posta, senza i servizi di Google. |
+| [`offline/`](android/kotlin/it/posta/app/offline/README.md) | Una copia della posta degli ultimi giorni sul telefono, cifrata, per quando il server non si raggiunge. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | La posta di una casella in un file, e viceversa. |
+| [`settings/`](android/kotlin/it/posta/app/settings/README.md) | Le stesse sezioni della pagina web e dell’app per PC. |
+| [`updates/`](android/kotlin/it/posta/app/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
+
 ## Licenza
 
-AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-webui), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
 I filtri e le ultime ricerche, parte del controllo antitruffa, la dimensione dell’interfaccia e l’avviso di aggiornamento su Android vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99), che mantiene [una propria versione](https://github.com/vinciraia99/posta-webui).
-Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-webui/security/advisories/new).
