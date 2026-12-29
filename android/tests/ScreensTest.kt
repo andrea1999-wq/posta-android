@@ -226,8 +226,9 @@ internal class ScreensTest : OnScreen() {
         touch(w, "Programma l'invio"); foto(w, "43-programma"); touch(w, "Domani mattina"); thread.idle(); touch(w, "No, invia e basta"); waitFor("programmato") { w.isFinishing }
         assertEquals("Per domani", Api.listing(c, "/api/outbox").single().getString("subject"))
         Mail.forgetIt(c); val x = list().get(); waitFor("in uscita") { Mail.outbox.isNotEmpty() }; touch(x, "Cartelle"); foto(x, "40-cartelle"); touch(x, "Posta in uscita"); waitFor("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
-        touch(x, "Ferma e modifica"); waitFor("scrittura") { Shadows.shadowOf(x).peekNextStartedActivity() != null }
-        val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }; assertTrue("${s.intent.extras} ${fields(s).map { it.text }}", fields(s).any { it.text.toString() == "Per domani" }); assertTrue(Api.listing(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
+        touch(x, "Ferma e modifica"); // Asking for the permission to notify is an activity too, and may come first.
+        var i: Intent? = null; waitFor("scrittura") { i = Shadows.shadowOf(x).nextStartedActivity ?: i; i?.component?.className == Compose::class.java.name }
+        val s = Robolectric.buildActivity(Compose::class.java, i).setup().get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }; assertTrue("${s.intent.extras} ${fields(s).map { it.text }}", fields(s).any { it.text.toString() == "Per domani" }); assertTrue(Api.listing(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
     }
     @Test fun t_subscriptions_e_virus() {
         enter(); val x = list().get(); touch(x, "Cartelle"); touch(x, "Iscrizioni"); waitFor("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && still(x) }; foto(x, "50-iscrizioni")
