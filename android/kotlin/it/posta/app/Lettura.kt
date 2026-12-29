@@ -330,7 +330,7 @@ class Lettura : Schermata() {
             else -> tr("Ricevuta PEC: il messaggio non è stato consegnato.")
         }
     }
-    /** Un allegato: toccandolo si scarica, o si legge se è un messaggio, una fattura o un PDF. Messaggi e fatture hanno anche il loro pulsante, come sul web. `via` e `dentro`: come arrivarci. */
+    /** Un allegato: toccandolo si scarica, o si legge se è un messaggio, una fattura o un PDF. I messaggi hanno anche il loro pulsante, le fatture un'icona accanto che le apre in un riquadro, come sul web e sul PC. `via` e `dentro`: come arrivarci. */
     private fun protetto(q: Rif, nomi: List<String>, azione: () -> Unit) {
         val c = controlli[q]
         if (c?.inCorso == true && c.esito == null) { avviso(tr("Controllo allegati, mittente e collegamenti…")); return }
@@ -342,16 +342,17 @@ class Lettura : Schermata() {
     private fun allegato(q: Rif, x: JSONObject, via: String, dentro: List<Int>): View {
         val nome = x.optString("filename"); val fattura = x.optBoolean("invoice"); val interno = (eEml(x) || fattura) && dentro.size < 5; val pdf = LettorePdf.ePdf(x); val leggibile = interno || pdf; val prendi = { scarica(q, x, strada(via, dentro)) }
         val sfoglia = { startActivity(Intent(this, LettorePdf::class.java).putExtra("nome", nome).putExtra("dove", "${q.chiesta}&${strada(via, dentro)}")) }
-        val tocco = { if (pdf) sfoglia() else if (interno) leggi(q, nome, via, dentro) else prendi() }
+        val tocco = { if (pdf) sfoglia() else if (interno) leggi(q, nome, via, dentro, riquadro = fattura) else prendi() }
         val giu = if (leggibile) v.icona(R.drawable.i_scarica, tr("Scarica {0}", nome), v.col.tenue, misura = 42, dentro = 17) { protetto(q, listOf(nome)) { prendi() } } else v.figura(R.drawable.i_scarica, v.col.tenue, 17)
-        val riga = v.fila(v.figura(if (fattura) R.drawable.i_fattura else if (pdf) R.drawable.i_pdf else if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, giu)
+        val conto = if (fattura && interno) v.icona(R.drawable.i_fattura, tr("Leggi fattura"), v.col.accento, misura = 42, dentro = 18) { protetto(q, listOf(nome)) { leggi(q, nome, via, dentro, riquadro = true) } } else null
+        val riga = v.fila(*listOfNotNull(v.figura(if (pdf) R.drawable.i_pdf else if (conto != null) R.drawable.i_allegato else if (leggibile) R.drawable.i_letto else R.drawable.i_allegato, v.col.accento, 18), v.testo(nome, 14.5, true, righe = 1).apply { layoutParams = posto(0, peso = 1f).apply { marginStart = v.dp(11) }; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, v.testo(android.text.format.Formatter.formatShortFileSize(this, x.optLong("size")), 13, colore = v.col.tenue).apply { setPadding(v.dp(10), 0, v.dp(if (leggibile) 0 else 10), 0) }, conto, giu).toTypedArray())
             .apply { background = v.tocco(v.tondo(v.col.superficie2, 16)); setPadding(v.dp(14), 0, v.dp(if (leggibile) 3 else 14), 0); minimumHeight = v.dp(50); accessibilityDelegate = Vista.PULSANTE; layoutParams = posto(sotto = v.dp(8)); setOnClickListener { protetto(q, listOf(nome)) { tocco() } } }
-        if (!interno) return riga
-        return v.colonna(0, riga, v.bottone(if (fattura) tr("Leggi fattura") else tr("Leggi"), false, if (fattura) R.drawable.i_fattura else R.drawable.i_letto, alto = 42) { protetto(q, listOf(nome)) { leggi(q, nome, via, dentro) } }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = v.dp(10) } }).apply { layoutParams = posto() }
+        if (!interno || fattura) return riga
+        return v.colonna(0, riga, v.bottone(tr("Leggi"), false, R.drawable.i_letto, alto = 42) { protetto(q, listOf(nome)) { leggi(q, nome, via, dentro) } }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = v.dp(10) } }).apply { layoutParams = posto() }
     }
     private fun strada(via: String, dentro: List<Int>) = via + if (dentro.isEmpty()) "" else "&inside=" + dentro.joinToString(".")
-    private fun leggi(q: Rif, nome: String, via: String, dentro: List<Int>) {
-        val f = Foglio(this, nome, intero = true, grigio = false)
+    private fun leggi(q: Rif, nome: String, via: String, dentro: List<Int>, riquadro: Boolean = false) {
+        val f = Foglio(this, nome, intero = !riquadro, grigio = false)
         interno(q, f.corpo, via, dentro) { e, _ -> val carta = { pdf: Boolean -> Stampa.apri(this, e, e.str("html"), pdf = pdf) }; f.pulsanti(v.bottone(tr("Stampa"), false, R.drawable.i_stampa) { carta(false) }, v.bottone(tr("Esporta in PDF"), false, R.drawable.i_pdf) { carta(true) }) }
         f.apri()
     }
