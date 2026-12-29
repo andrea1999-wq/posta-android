@@ -71,7 +71,7 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 Niente Gradle, niente emulatori, niente compilazioni sul Raspberry: fa tutto GitHub Actions (`app.yml`).
 
 - Push su `main`: prove, compilazione, firma; l'APK è l'artefatto `apk`.
-- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatto `foto`). Il server è il file `posta-1.28` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
+- A mano, con `schermate`: apre le schermate vere con Robolectric contro il server di prova e le fotografa (artefatti `foto-1` e `foto-2`: due metà delle prove, insieme; una classe nuova va aggiunta a una delle due in `app.yml`). Il server è il file `posta-1.28` della release `strumenti`: quando cambiano le API si aggiunge quello nuovo (artefatto `program` di `vinciraia99/posta-webui`) e si cambia il nome in `app.yml`.
 - Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `android/tests/ScreensTest.kt`, barra di scrittura e iscrizioni in `WritingTest.kt` (gli attrezzi comuni sono in `OnScreen.kt`).
 
 ## Release

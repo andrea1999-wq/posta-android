@@ -15,6 +15,8 @@ internal class Calendar(private val s: MainActivity) {
     private var today = LocalDate.now(); private var day = today
     private var view1 = Store.of(s).getInt("vistaCalendario", 0)
     private var sources: List<JSONObject>? = null; private var events: List<Event> = emptyList(); private var errors: List<String> = emptyList(); private var read = ""; private var am = 0
+    // Before the first drawing, which already writes dates.
+    private val words = EventWords(s)
     private val agendas get() = EventSheet.agendas(sources.orEmpty())
 
     private val heading = v.caption("", 22, true, rows = 1).apply { layoutParams = spot(0, v.dp(34), 1f); gravity = android.view.Gravity.CENTER_VERTICAL; setAutoSizeTextTypeUniformWithConfiguration(13, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
@@ -53,7 +55,6 @@ internal class Calendar(private val s: MainActivity) {
 
     // ---- disegno --------------------------------------------------------------------------------------
 
-    private val words = EventWords(s)
     private fun big(t: String) = words.big(t)
     private fun label(g: LocalDate, outlineOf: String = "EEEEdMMMM") = words.label(g, outlineOf)
     private fun without(t: String) = words.title(t)

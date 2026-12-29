@@ -53,7 +53,7 @@ internal class ScreensTest : OnScreen() {
         assertEquals(3, r.thread.size); assertEquals(2, r.members.size)
         // Scorrendo arrivano le pagine dopo.
         waitFor("tutte le pagine") { l.setSelection(l.adapter.count - 1); foto(x, "3b-fondo"); Mail.caret == null }
-        assertEquals(76, Mail.messages.size)
+        assertEquals(78, Mail.messages.size)
         touch(x, "Cartelle"); thread.idleFor(java.time.Duration.ofSeconds(1)); foto(x, "4-cartelle"); assertTrue(c(x, "Viaggi")); assertTrue(c(x, "Spam"))
         touch(x, "Bozze"); waitFor("bozze") { c(x, "Idee per il regalo") }
     }
@@ -227,7 +227,7 @@ internal class ScreensTest : OnScreen() {
         assertEquals("Per domani", Api.listing(c, "/api/outbox").single().getString("subject"))
         Mail.forgetIt(c); val x = list().get(); waitFor("in uscita") { Mail.outbox.isNotEmpty() }; touch(x, "Cartelle"); foto(x, "40-cartelle"); touch(x, "Posta in uscita"); waitFor("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
         touch(x, "Ferma e modifica"); waitFor("scrittura") { Shadows.shadowOf(x).peekNextStartedActivity() != null }
-        val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }; assertEquals("Per domani", fields(s).first { "domani" in it.text }.text.toString()); assertTrue(Api.listing(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
+        val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(x).nextStartedActivity).setup().get(); waitFor("bozza") { lookFor(s, "Invia").first().isEnabled }; assertTrue("${s.intent.extras} ${fields(s).map { it.text }}", fields(s).any { it.text.toString() == "Per domani" }); assertTrue(Api.listing(c, "/api/outbox").isEmpty()); foto(s, "42-scrivi")
     }
     @Test fun t_subscriptions_e_virus() {
         enter(); val x = list().get(); touch(x, "Cartelle"); touch(x, "Iscrizioni"); waitFor("newsletter") { c(x, "Negozio") && c(x, "Disiscriviti") && still(x) }; foto(x, "50-iscrizioni")

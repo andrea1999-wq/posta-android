@@ -38,11 +38,15 @@ jobs:
     if: inputs.schermate
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Two halves at the same time, each with a server of its own.
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest }] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: scripts/tools.sh
-      - env: { GH_TOKEN: "${{ github.token }}", POSTA_ROBOLECTRIC_RETE: "1" }
+      - env: { GH_TOKEN: "${{ github.token }}", POSTA_ROBOLECTRIC_RETE: "1", POSTA_PROVE: "${{ matrix.prove }}" }
         run: |
           T=../posta-strumenti; mkdir -p $T/android/robolectric foto
           gh release download strumenti -p posta-1.28 -O $T/posta; chmod +x $T/posta
@@ -59,4 +63,4 @@ jobs:
           POSTA_SERVER=https://127.0.0.1:18443 POSTA_FOTO=$PWD/foto android/tests/screenshots.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: foto, path: foto, retention-days: 3 }
+        with: { name: "foto-${{ matrix.parte }}", path: foto, retention-days: 3 }

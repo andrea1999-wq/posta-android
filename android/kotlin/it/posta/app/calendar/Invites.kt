@@ -46,14 +46,15 @@ internal class Invites(private val s: Screen, private val q: MailRef, attachment
         val names = l.filter { !it.optBoolean("cancelled") }.mapNotNull { it.optJSONObject("saved")?.optString("calendar") }.distinct()
         val said = c.said ?: if (left == null && names.isNotEmpty()) s.tr("È già in {0}", names.joinToString(", ")) to false else null
         if (said != null) inner.addView(v.caption(said.first, 14, true, if (said.second) col.danger else col.success))
-        val push = ArrayList<android.view.View>()
+        val push = ArrayList<android.view.View>(); var alone: android.view.View? = null
         if (c.busy) inner.addView(v.explain(s.tr("Un momento…")))
         else {
             if (asks != null) for ((k, n) in listOf("accepted" to s.tr("Sì"), "tentative" to s.tr("Forse"), "declined" to s.tr("No"))) push += v.button(n, asks.optString("answer") == k, tall = 40) { answer(c, asks, k) }
             val add = when (left) { "add" -> if (asks != null) s.tr("Aggiungi senza rispondere") else s.tr("Aggiungi al calendario"); "reply" -> s.tr("Segna nel calendario"); "update" -> s.tr("Aggiorna nel calendario"); "remove" -> s.tr("Togli dal calendario"); else -> null }
-            if (add != null && (c.checked || left == "add")) push += v.button(add, false, tall = 40) { put(c, left!!) }
+            if (add != null && (c.checked || left == "add")) alone = v.button(add, false, tall = 40) { put(c, left!!) }
         }
-        if (push.isNotEmpty()) inner.addView(SideBySide(v, push).apply { layoutParams = spot(above = v.dp(8)) })
+        // Next to the three answers it would squeeze them.
+        for (row in listOf(push, listOfNotNull(alone))) if (row.isNotEmpty()) inner.addView(SideBySide(v, row).apply { layoutParams = spot(above = v.dp(8)) })
         c.place.removeAllViews()
         c.place.addView(v.row(v.figure(R.drawable.i_calendar, if (off) col.danger else col.accent, 20), inner).apply { gravity = android.view.Gravity.TOP; background = v.rounded(col.active, 18); setPadding(v.dp(14), v.dp(13), v.dp(14), v.dp(13)); layoutParams = spot(below = v.dp(12)); accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE })
     }
