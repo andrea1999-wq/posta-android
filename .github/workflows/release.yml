@@ -40,7 +40,8 @@ jobs:
           curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "https://github.com/${{ github.repository_owner }}/posta-webui/releases/download/v$V/posta-server.tgz" | tar -xz -C $T ./posta || curl -fsSL "https://github.com/${{ github.repository_owner }}/posta-webui/releases/download/v$V/posta-server.tgz" | tar -xz -C $T posta; chmod +x $T/posta
           curl -fsS --retry 6 --retry-all-errors --retry-delay 10 -o $T/greenmail.jar https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar
           echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $T/greenmail.jar" | sha256sum -c
-          mvn -q -f android/tests/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp
+          # Maven Central sometimes refuses for a while (429): a limit, and another try.
+          for i in 1 2 3; do timeout 180 mvn -q -f android/tests/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp && break; sleep 45; done; [ -s /tmp/cp ]
           # Delle librerie di Android (.aar) serve solo il codice che hanno dentro.
           R=$(cd $T/android/robolectric && pwd)
           tr : '\n' < /tmp/cp | while read -r f || [ -n "$f" ]; do case $f in *.aar) j=$R/$(basename "$f" .aar).jar; unzip -p "$f" classes.jar > "$j"; echo "$j";; *) echo "$f";; esac; done > $R/lista.txt

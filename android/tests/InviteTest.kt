@@ -34,17 +34,17 @@ internal class InviteTest : OnScreen() {
     }
     @Test fun b_menu_with_a_finger() {
         enter(); val x = list().get(); val wide = x.window.decorView.width
-        fun drag(to: Float) {
-            val d = x.window.decorView; val t = android.os.SystemClock.uptimeMillis(); val y = d.height * .5f; var p = 60f
+        fun drag(to: Float, last: Int = MotionEvent.ACTION_UP) {
+            val d = x.window.decorView; val t = android.os.SystemClock.uptimeMillis(); val y = d.height * .5f; var p = 300f
             fun e(a: Int) = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, p, y, 0).let { d.dispatchTouchEvent(it); it.recycle() }
-            e(MotionEvent.ACTION_DOWN); while (p < to) { p += 40f; e(MotionEvent.ACTION_MOVE) }; e(MotionEvent.ACTION_UP); pause(1000)
+            e(MotionEvent.ACTION_DOWN); while (p < to) { p += 40f; e(MotionEvent.ACTION_MOVE) }; e(last); pause(1000)
         }
         fun open(a: Activity) = c(a, "Iscrizioni")
-        drag(wide * .7f); assertFalse("di serie spento", open(x))
+        drag(wide * .7f, MotionEvent.ACTION_CANCEL); assertFalse("di serie solo dal bordo", open(x))
         Store.of(c).edit().putBoolean("menuGesto", true).commit(); drag(wide * .7f); assertTrue(open(x)); foto(x, "61-menu-col-dito"); Store.of(c).edit().remove("menuGesto").commit()
     }
     @Test fun c_updates_alone() {
-        enter(); list(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent()).setup().get(); waitFor("aspetto") { c(i, "Aggiorna da sola") }
+        enter(); list(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS)).setup().get(); waitFor("aggiornamenti") { c(i, "Aggiorna da sola") }
         val lever = lookFor(i, "Aggiorna da sola").first { it is CompoundButton } as CompoundButton
         assertTrue(Store.updatesAlone(c) && lever.isChecked); lever.isChecked = false; assertFalse(Store.updatesAlone(c)); lever.isChecked = true; assertTrue(Store.updatesAlone(c))
     }

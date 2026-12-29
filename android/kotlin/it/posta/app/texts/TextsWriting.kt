@@ -97,7 +97,6 @@ internal val TEXTS_WRITING = listOf(
     listOf("Cc:", "Cc:", "Cc:"),
     listOf("Data:", "Date:", "Datum:"),
     listOf("Allegati:", "Attachments:", "Anhänge:"),
-    listOf("Come stampante scegli “Salva come PDF”.", "Choose “Save as PDF” as the printer.", "Wähle „Als PDF speichern“ als Drucker."),
     listOf("Su questo telefono non si può stampare.", "This phone can't print.", "Dieses Telefon kann nicht drucken."),
     listOf("Non posso aprirlo qui: scaricalo.", "I can't open it here: download it.", "Ich kann das hier nicht öffnen: Lade es herunter."),
     listOf("Parte fra 1 secondo", "Sending in 1 second", "Wird in 1 Sekunde gesendet"),

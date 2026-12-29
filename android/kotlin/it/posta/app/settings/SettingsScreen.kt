@@ -65,7 +65,7 @@ class SettingsScreen : Screen() {
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
     /** The sections there are for whoever signed in. */
-    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "calendario" || Reminders.alerts != null }.filter { it.id != "firme" || Signatures.known }.filter { it.id != "trasferimenti" || Mail.knows("1.26.0") }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
+    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "calendario" || Reminders.alerts != null }.filter { it.id != "firme" || Signatures.known }.filter { it.id != "trasferimenti" || Mail.knows("0.40") }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
     /** The section after (1) or before (-1) this one: none at the ends, or while it isn't known yet which there are. */
     private fun beside(way: Int) = if (Mail.io == null || tabs.visibility != View.VISIBLE) null else here.let { l -> l.getOrNull(l.indexOfFirst { it.id == which } + way) }
     /** What is seen behind the page while the finger pushes it away: where it leads. */
@@ -232,7 +232,7 @@ class SettingsScreen : Screen() {
         if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
         if (p.has("blockTrackers")) boxOf(*yes(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { readAgain(); redraw() })
         if (p.optBoolean("blockTrackers")) bodyOf.addView(grants())
-        if (Mail.knows("1.25.0")) bodyOf.addView(OfflineSettings(this).viewOf)
+        if (Mail.knows("0.40")) bodyOf.addView(OfflineSettings(this).viewOf)
         downloads()
     }
     private fun writing() {

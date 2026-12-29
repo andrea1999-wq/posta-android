@@ -137,6 +137,7 @@ private fun themes() {
     }
 }
 private fun sentEPixel() {
+    ok(Mail.atLeast("0.40", "0.40") && Mail.atLeast("0.41", "0.40") && !Mail.atLeast("0.39", "0.40"), "il server dice solo i primi due numeri")
     ok(Mail.atLeast("0.22.5", "0.22.5") && Mail.atLeast("0.23.0", "0.22.5") && Mail.atLeast("1.0", "0.22.5") && listOf("0.22.4", "0.9.9", "", "x").none { Mail.atLeast(it, "0.22.5") }, "bozze unite solo con un server che le conosce")
     for ((q, usage) in listOf(Where.SENT to "sent", Where.SPAM to "junk", Where.TRASH to "trash", Where.DRAFTS to "drafts", Where.STARS to "flagged")) ok(Where(null, q).let { it.singleOne && it.usage == usage } && !Where("c", q).singleOne, "di tutte le caselle: $q")
     ok(Where().run { !singleOne && usage == "inbox" } && !Where(null, "\\Altro").singleOne, "la posta in arrivo di tutte")
