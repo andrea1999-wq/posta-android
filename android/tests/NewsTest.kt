@@ -51,7 +51,7 @@ internal class NewsTest : OnScreen() {
     }
     @Test fun e_calendar() {
         enter(); val i = settings("Calendario"); assertTrue(c(i, "Avvisami degli appuntamenti")); foto(i, "85-calendario-impostazioni"); val x = list().get()
-        val s = EventSheet(x, EventSheet.agendas(Api.listing(c, "/api/calendars"))) { _, _ -> }; s.newer { EventForm.newer(it, LocalDate.now(), java.time.LocalDateTime.now()) }; thread.idle(); foto(x, "86-evento"); assertTrue(c(x, "Promemoria"))
+        val s = EventSheet(x, Api.listing(c, "/api/calendars")) { _, _ -> }; s.newer { EventForm.newer(it, LocalDate.now(), java.time.LocalDateTime.now()) }; thread.idle(); foto(x, "86-evento"); assertTrue(c(x, "Promemoria"))
         fields(x)[0].setText("Riunione"); written(x, "Salva"); waitFor("creato") { fields(x).isEmpty() }; touch(x, "Cartelle"); touch(x, "Calendario"); waitFor("eventi") { c(x, "Riunione") }
         touch(x, "Cerca negli eventi"); thread.idle(); fields(x).last().setText("riunione"); thread.idleFor(java.time.Duration.ofSeconds(1)); waitFor("trovato") { c(x, "Riunione") }; foto(x, "87-cerca")
     }
