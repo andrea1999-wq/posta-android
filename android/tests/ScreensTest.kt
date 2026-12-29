@@ -101,7 +101,7 @@ internal class ScreensTest : OnScreen() {
         Actions.discard(x, pretend); assertTrue(Mail.messages.none { it.mailRef.validity == "1" }); waitFor("rifiutato") { Actions.inRunning == 0 }
     }
     @Test fun f_writing() {
-        enter(); preference("undoSendSeconds", 0); val x = list().get(); val own = signature("Anna");  val y = openUp(x, "Fattura")
+        enter(); preference("undoSendSeconds", 0); preference("askTracking", true); val x = list().get(); val own = signature("Anna"); val y = openUp(x, "Fattura")
         touch(y, "Rispondi"); val s = Robolectric.buildActivity(Compose::class.java, Shadows.shadowOf(y).nextStartedActivity).setup().get()
         waitFor("pronto") { lookFor(s, "Invia").first().isEnabled }
         val fields = fields(s)
@@ -112,7 +112,7 @@ internal class ScreensTest : OnScreen() {
         waitFor("in Inviati") { Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent&fresh=1").getJSONArray("messages").getJSONObject(0).getString("subject") == "Re: Fattura di dicembre" }
         val m = MailRef(Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Sent").getJSONArray("messages").getJSONObject(0)); val d = Api.obj(c, "GET", "/api/message?" + m.asked)
         assertTrue(d.getString("html"), "Grazie &lt;mille&gt; &amp; a presto" in d.getString("html") && "in allegato la fattura" in d.getString("html") && "posta-avviso" in d.getString("html") && "Anna" in d.getString("html")); assertTrue(d.has("reads"))
-        Api.text(c, "DELETE", "/api/signatures/$own"); Signatures.put(own, null)
+        Api.text(c, "DELETE", "/api/signatures/$own"); Signatures.put(own, null); preference("askTracking", false)
     }
     @Test fun g_draft_e_saving() {
         enter(); val b = list().get(); val id = Mail.mailboxes[0].id
@@ -223,7 +223,7 @@ internal class ScreensTest : OnScreen() {
     @Test fun s_uscita() {
         enter(); list(); preference("signature", "")
         val w = Robolectric.buildActivity(Compose::class.java, Intent().putExtra("mailto", "mailto:luca@example.com?subject=Per%20domani&body=Ciao")).setup().get(); waitFor("pronto") { lookFor(w, "Invia").first().isEnabled }
-        touch(w, "Programma l'invio"); foto(w, "43-programma"); touch(w, "Domani mattina"); thread.idle(); touch(w, "No, invia e basta"); waitFor("programmato") { w.isFinishing }
+        touch(w, "Programma l'invio"); foto(w, "43-programma"); touch(w, "Domani mattina"); thread.idle(); waitFor("programmato") { w.isFinishing }
         assertEquals("Per domani", Api.listing(c, "/api/outbox").single().getString("subject"))
         Mail.forgetIt(c); val x = list().get(); waitFor("in uscita") { Mail.outbox.isNotEmpty() }; touch(x, "Cartelle"); foto(x, "40-cartelle"); touch(x, "Posta in uscita"); waitFor("foglio") { c(x, "Per domani") }; foto(x, "41-uscita")
         touch(x, "Ferma e modifica"); // Asking for the permission to notify is an activity too, and may come first.
