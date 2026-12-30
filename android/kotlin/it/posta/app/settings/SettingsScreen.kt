@@ -230,6 +230,7 @@ class SettingsScreen : Screen() {
         boxOf(*yes(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
         // Un server non ancora aggiornato può non averle.
         if (p.has("alwaysShowImages")) boxOf(*yes(tr("Mostra sempre le immagini"), "alwaysShowImages", tr("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso. Le scarica il server, ma chi scrive può capire che hai aperto il messaggio.")) { readAgain(); redraw() })
+        if (p.optBoolean("alwaysShowImages") && p.has("imagesEverywhere")) boxOf(*yes(tr("Per tutte le mail, senza eccezioni"), "imagesEverywhere", tr("Anche nello spam, nel cestino e quando il mittente sembra falso. Chi manda spam può capire che il tuo indirizzo è attivo. I pixel di tracciamento restano bloccati, se lo hai scelto qui sotto.")) { readAgain(); redraw() })
         if (!p.optBoolean("alwaysShowImages")) bodyOf.addView(domains())
         if (p.has("blockTrackers")) boxOf(*yes(tr("Blocca i pixel di tracciamento degli altri"), "blockTrackers", tr("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini o le permetti a un dominio. Il messaggio aperto ti avvisa se ce n'è uno.")) { readAgain(); redraw() })
         if (p.optBoolean("blockTrackers")) bodyOf.addView(grants())

@@ -17,7 +17,7 @@ internal object Stash {
     fun keepable(d: JSONObject) = !d.has("reads") && d.str("snoozedUntil") == null && !d.optBoolean("draft") && d.optJSONArray("spam").strings().isEmpty() && (d.optInt("remoteContentBlocked") == 0 || d.optBoolean("remoteContentLoaded"))
     /** A whole first page, from every mailbox. */
     fun wholeOne(j: JSONObject) = !j.optBoolean("stale") && (j.optJSONArray("pending")?.length() ?: 0) == 0 && (j.optJSONArray("errors")?.length() ?: 0) == 0
-    fun mailMessage(q: MailRef, p: JSONObject) = "m ${q.asked} ${p.optBoolean("blockTrackers")} ${p.optBoolean("alwaysShowImages")}"
+    fun mailMessage(q: MailRef, p: JSONObject) = "m ${q.asked} ${p.optBoolean("blockTrackers")} ${p.optBoolean("alwaysShowImages")} ${p.optBoolean("imagesEverywhere")}"
     fun list(d: Where) = "l ${d.mailbox}\n${d.folder}\n${d.notRead}\n${d.search.trim().lowercase()}"
 
     fun readFrom(c: Context, whatIs: String): JSONObject? = vault.json(c, whatIs)

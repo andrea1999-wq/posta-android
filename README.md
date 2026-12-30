@@ -41,7 +41,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 |---|---|
 | 📥 **All mailboxes together** | inbox, sent and starred, with conversations, gestures and a side menu |
 | 🔎 **Search** | filters, contacts and the latest searches, the same on every device |
-| ✈️ **Without the server** | the messages of the last 30 days, and the attachments you opened, are on the phone, encrypted |
+| ✈️ **Without the server** | the messages of the last 90 days, and the attachments you opened, are on the phone, encrypted |
 | ✍️ **Writing** | undo and "Send now", scheduled send, signatures, suggested addresses |
 | 📎 **Opens everything here** | PDFs, `.eml` and certified mail, electronic invoices, appointments |
 | 📅 **Calendar and subscriptions** | events to read and edit; newsletters to leave with one tap |
@@ -148,7 +148,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 |---|---|
 | 📥 **Tutte le caselle insieme** | in arrivo, inviati e contrassegnate, con conversazioni, gesti e menu laterale |
 | 🔎 **Ricerca** | filtri, contatti e ultime ricerche, uguali su ogni dispositivo |
-| ✈️ **Senza server** | i messaggi degli ultimi 30 giorni, e gli allegati già aperti, sono sul telefono, cifrati |
+| ✈️ **Senza server** | i messaggi degli ultimi 90 giorni, e gli allegati già aperti, sono sul telefono, cifrati |
 | ✍️ **Scrivere** | annulla e «Invia ora», invio programmato, firme, indirizzi suggeriti |
 | 📎 **Apre tutto da sé** | PDF, `.eml` e PEC, fatture elettroniche, appuntamenti |
 | 📅 **Calendario e iscrizioni** | eventi da leggere e modificare; newsletter da lasciare con un tocco |

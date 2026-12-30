@@ -76,8 +76,14 @@ try {
     const fills = name === 'signature', first = fills ? "document.body.className='fills';" : 'window.postaGrows=true;'
     writeFileSync(join(D, name + '.html'), `<!doctype html><html><head><meta charset="utf-8"><style>${read('editor.css') + read('pictures.css')}</style></head><body>${html}</body></html>
 <script>document.currentScript.remove(); const SCRIPTS = () => { ${first}\n${SCRIPTS}\n }; (${run})(${steps})</script>`)
-    const out = execFileSync(process.argv[2] ?? 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${join(D, 'chrome')}`, '--window-size=400,800', '--virtual-time-budget=20000', '--dump-dom', 'file://' + join(D, name + '.html')], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26, timeout: 90_000 }).toString()
-    const said = /ESITO(.*?)FINE/s.exec(out)?.[1], wrong = said ? JSON.parse(said) : ['the page never finished, after: ' + /data-passed="([^"]*)/.exec(out)?.[1]]
+    // Chrome's clock runs ahead while nothing happens, and a picture is decoded outside of it: now and then the page is read too soon.
+    // Only that is tried again; what a page says is wrong stays wrong.
+    let out = '', said
+    for (let i = 0; i < 5 && !said; i++) {
+      out = execFileSync(process.argv[2] ?? 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${join(D, 'chrome')}`, '--window-size=400,800', '--virtual-time-budget=20000', '--dump-dom', 'file://' + join(D, name + '.html')], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26, timeout: 90_000 }).toString()
+      said = /ESITO(.*?)FINE/s.exec(out)?.[1]
+    }
+    const wrong = said ? JSON.parse(said) : ['the page never finished, after: ' + /data-passed="([^"]*)/.exec(out)?.[1]]
     for (const w of wrong) console.log(`NO: ${name}: ${w}`)
     bad += wrong.length
   }

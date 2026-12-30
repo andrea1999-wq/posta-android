@@ -15,29 +15,31 @@ internal object Collect {
 
     /** From the app in front and from the notices: when it's time. With the server away it's tried again a little sooner. */
     fun tick(c: Context) {
-        if (!Kept.on(c) || Store.signIn(c) == null || Kept.onlyWifi(c) && !free(c)) return
-        if (latest == 0L || SystemClock.elapsedRealtime() - latest >= if (Kept.away) 60_000L else Kept.every(c) * 60_000L) now(c)
+        if (Store.signIn(c) == null || Kept.onlyWifi(c) && !free(c)) return
+        if (latest == 0L || SystemClock.elapsedRealtime() - latest >= if (Kept.away) 60_000L else Kept.EVERY) now(c)
     }
     /** A network one doesn't pay by weight. */
     private fun free(c: Context) = c.getSystemService(ConnectivityManager::class.java).run { getNetworkCapabilities(activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true }
     @Synchronized fun now(x: Context) {
         val c = x.applicationContext
-        if (working || !Kept.on(c)) return
+        if (working) return
         working = true; latest = SystemClock.elapsedRealtime()
         Thread({
             val lock = c.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Posta:copia"); lock.acquire(10 * 60_000L)
             var back = false; val from = Kept.vault.turn
-            try { round(c, from); still(c, from); Store.of(c).edit().putLong("copiaDel", System.currentTimeMillis()).commit(); back = Kept.away(c, false) }
-            catch (e: IOException) { if (Kept.lost(e)) back = Kept.away(c, true); Log.i("Posta", "copia: " + e.javaClass.simpleName) }
+            try { round(c, from); still(from); Store.of(c).edit().putLong("copiaDel", System.currentTimeMillis()).commit(); back = Kept.away(false) }
+            catch (e: IOException) { if (Kept.lost(e)) back = Kept.away(true); Log.i("Posta", "copia: " + e.javaClass.simpleName) }
             catch (e: JSONException) { Log.w("Posta", "copia illeggibile") }
-            finally { working = false; if (!Screen.front) Kept.rest(c, from) else if (Kept.on(c)) Kept.save(c, from); if (lock.isHeld) lock.release() }
+            finally { working = false; if (!Screen.front) Kept.rest(c, from) else if (Kept.vault.turn == from) Kept.save(c, from); if (lock.isHeld) lock.release() }
             if (back) Screen.THREAD.post { Screen.news() }
         }, "copia").apply { priority = Thread.MIN_PRIORITY }.start()
     }
-    /** Turned off or signed out meanwhile. */
-    private fun still(c: Context, from: Int) { if (!Kept.on(c) || Kept.vault.turn != from) throw Stopped() }
+    /** Signed out meanwhile. */
+    private fun still(from: Int) { if (Kept.vault.turn != from) throw Stopped() }
     private fun round(c: Context, from: Int) {
-        for (r in listOf("/api/me", "/api/accounts")) Kept.text(c, r)
+        // An older server doesn't give the messages for the copy.
+        if (!Mail.has(JSONObject(Kept.text(c, "/api/me")).optString("version"), "1.25", "0.40")) throw Stopped()
+        Kept.text(c, "/api/accounts")
         val folders = JSONArray(Kept.text(c, "/api/folders")).subjects()
         for (f in listOf("INBOX", Where.SENT)) pages(c, from, f, folders)
         Kept.trim(c)
@@ -45,7 +47,7 @@ internal object Collect {
         Kept.save(c, from)
         var bad = 0
         Kept.messages(c).filter { !Kept.has(c, it.mailRef) }.sortedByDescending { it.data }.forEachIndexed { n, m ->
-            still(c, from)
+            still(from)
             // The newest first, until the room chosen is almost full.
             if (n % 20 == 0 && Kept.vault.nearlyFull(c)) return
             try { Kept.put(c, m.mailRef, one(c, m.mailRef), m.data, from); bad = 0 }
@@ -68,12 +70,12 @@ internal object Collect {
         val before = Kept.messages(c).mapTo(HashSet()) { it.mailRef }; val seen = HashSet<MailRef>(); val silent = HashSet<String>(); var caret: String? = null
         do {
             val j = Api.obj(c, "GET", "/api/messages?limit=100" + (if (folder == "INBOX") "" else "&folder=" + Api.q(folder)) + if (caret == null) "" else "&cursor=" + Api.q(caret), timeSpan = 60_000)
-            still(c, from)
+            still(from)
             if (j.optBoolean("reset") || j.optBoolean("stale")) return
             Kept.remember(c, j)
             j.optJSONArray("errors").subjects().mapTo(silent) { it.optString("accountId") }; silent += j.optJSONArray("pending").strings()
             val l = j.optJSONArray("messages").subjects().map(::Message); l.mapTo(seen) { it.mailRef }
-            caret = j.str("cursor")?.takeIf { l.isEmpty() || l.any { it.data >= Kept.since(c) } }
+            caret = j.str("cursor")?.takeIf { l.isEmpty() || l.any { it.data >= Kept.since() } }
         } while (caret != null)
         Kept.gone(c, before, seen, places(folder, folders, silent))
     }

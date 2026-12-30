@@ -87,7 +87,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - `Editore.html` è ciò che la pagina ha detto per ultimo: prima di spedire, salvare o uscire si passa da `read`. Robolectric non esegue le pagine: gli script si provano in un browser vero con `android/tests/page.mjs`.
 - Firme (1.29, server 1.27): `Signatures.kt` sceglie come `signatures/choose.ts` del sito; cambiata a mano, una firma non si sostituisce cambiando casella.
 - Calendario (1.29): i promemoria hanno il loro canale e il loro interruttore (`Store.appointments`, server 1.28), separati da quelli della posta come ha chiesto l'utente.
-- Posta senza server (1.29, server 1.25): spenta all'inizio, 90 giorni e 500 MB quando si accende, tutto impostabile in Lettura. `Kept.kt` tiene la copia in un `Vault` suo, `Collect.kt` la aggiorna.
+- Posta senza server (1.29, server 1.25): dalla 1.35 sempre accesa, 90 giorni, un giro ogni ora; in Lettura si sceglie solo lo spazio (1 GB di serie) e se scaricarla solo con il Wi-Fi. `Kept.kt` tiene la copia in un `Vault` suo, `Collect.kt` la aggiorna.
 - Disiscritti (1.28, chiesto dall'utente): in Iscrizioni il riquadro sparisce (`Subscriptions.stays`) e **nessuna mail si cancella né si sposta**; torna solo se scrivono ancora dopo 3 giorni, come sul server. Nella mail resta la sola scritta "ti sei già disiscritto", senza tasti (`unsubscribedAt`, dal server 1.23).
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.

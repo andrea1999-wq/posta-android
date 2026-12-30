@@ -293,8 +293,8 @@ class MainActivity : Screen() {
         if (fresh) p += "fresh=1"
         if (caret != null && caret.startsWith(Kept.HERE)) return Kept.list(this, d, caret) ?: JSONObject()
         val app = applicationContext
-        return try { Api.obj(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000).also { j -> Kept.away(app, false); if (Kept.on(app)) THREADS.execute { Kept.remember(app, j) } } }
-        catch (e: java.io.IOException) { if (!Kept.lost(e)) throw e; if (Api.unreachable(e)) Kept.away(app, true); Kept.list(app, d, null)?.takeIf { caret == null } ?: throw e }
+        return try { Api.obj(this, "GET", "/api/messages?" + p.joinToString("&"), timeSpan = 60_000).also { j -> Kept.away(false); THREADS.execute { Kept.remember(app, j) } } }
+        catch (e: java.io.IOException) { if (!Kept.lost(e)) throw e; if (Api.unreachable(e)) Kept.away(true); Kept.list(app, d, null)?.takeIf { caret == null } ?: throw e }
     }
     /** The server is slow: the copy, while it goes on waiting. */
     private fun copyMeanwhile(d: Where) = perform({ Kept.list(this, d, null)?.let { it to messages(it, "messages") } }, {}) { x ->
@@ -310,7 +310,7 @@ class MainActivity : Screen() {
         // A refresh nobody asked for shows only if it takes a while.
         if (Mail.messages.isEmpty() || fresh) showRound(true) else THREAD.postDelayed(lateTurn, 700)
         fun ending() { if (d != Mail.place) return; uploading = false; renew = false; redraw(); if (toReload) { toReload = false; readFrom(false) } else showRound(false) }
-        if (Kept.on(this) && Mail.messages.isEmpty() && !fresh) THREAD.postDelayed({ if (uploading && d == Mail.place && !isDestroyed) copyMeanwhile(d) }, Kept.wait(this) * 1000L)
+        if (Mail.messages.isEmpty() && !fresh) THREAD.postDelayed({ if (uploading && d == Mail.place && !isDestroyed) copyMeanwhile(d) }, Kept.WAIT)
         val app = applicationContext; val from = Stash.turn; val fullOne = Mail.messages.isNotEmpty()
         perform({
             // The list as it was last time, from the phone; the real one is asked for right after.

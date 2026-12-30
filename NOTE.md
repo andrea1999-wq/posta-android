@@ -1,15 +1,15 @@
-A sound for each mailbox, the assistant’s text straight into your message, and less memory
+Your mail also without the server, always; and pictures in every message, if you want
 
-- **A sound for each mailbox**, in Settings → Notifications and while adding one. It needs the server from 1.32.
-- **Direct answer.** What you ask your assistant to write goes straight into the message. “Cancel” brings your text back, and nothing is sent by itself. It can be turned off in Settings → Assistants.
-- **PDF reader**: a switch in Settings → Reading. Off, a tap downloads the file and it opens with the phone’s app.
-- **Lighter in the background**: pictures and messages already read leave the memory when Posta is out of sight.
+- **Reading without the server is always on.** The last 90 days of mail stay on each device and are updated every hour. In Settings → Reading you only choose how much space they may take: 1 GB unless you change it. On the phone you can still download them only over Wi-Fi.
+- **Pictures in every message, no exceptions**: a new option under “Always show images”. It also covers spam, the trash and senders that look forged. It is off until you turn it on, and tracking pixels stay blocked.
+- **Tracking pixels**: those hidden in parts of a message that Posta throws away are now reported too, and more senders appear with their name.
+- **Pane widths** (web and PC): the button that restores the default widths is now in Settings → Appearance, and tells you what it did.
 
 ---
 
-Un suono per ogni casella, il testo dell’assistente subito nel messaggio, e meno memoria
+La posta anche senza server, sempre; e le immagini in tutte le mail, se vuoi
 
-- **Un suono per ogni casella**, in Impostazioni → Notifiche e mentre ne aggiungi una. Serve il server dalla 1.32.
-- **Risposta diretta.** Quello che chiedi di scrivere all’assistente finisce subito nel messaggio. Con «Annulla» torna il tuo testo, e non parte mai niente da solo. Si spegne in Impostazioni → Assistenti.
-- **Lettore PDF**: un interruttore in Impostazioni → Lettura. Spento, un tocco scarica il file, che si apre con l’app del telefono.
-- **Più leggera sullo sfondo**: foto e messaggi già letti lasciano la memoria quando Posta non si vede.
+- **Leggere senza server è sempre acceso.** La posta degli ultimi 90 giorni resta su ogni dispositivo e si aggiorna ogni ora. In Impostazioni → Lettura scegli solo quanto spazio può occupare: 1 GB se non lo cambi. Sul telefono puoi ancora scaricarla solo con il Wi-Fi.
+- **Immagini in tutte le mail, senza eccezioni**: una scelta nuova sotto “Mostra sempre le immagini”. Vale anche per lo spam, il cestino e i mittenti che sembrano falsi. È spenta finché non la accendi, e i pixel di tracciamento restano bloccati.
+- **Pixel di tracciamento**: ora si segnalano anche quelli nascosti nelle parti di mail che Posta butta via, e più mittenti compaiono con il loro nome.
+- **Larghezza dei riquadri** (sito e PC): il tasto che rimette quella di serie è in Impostazioni → Aspetto, e dice che cosa ha fatto.
