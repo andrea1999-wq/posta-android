@@ -19,10 +19,16 @@ jobs:
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
       - run: android/tests/test.sh
-      - run: node android/tests/page.mjs
       - run: node scripts/android.mjs compila
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: da-firmare, path: uscita/da-firmare.apk, retention-days: 7, if-no-files-found: error }
+  editor-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: node android/tests/page.mjs
   schermate:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -83,7 +89,7 @@ jobs:
         with: { name: foto-emulatore, path: foto-emulatore, retention-days: 7 }
   pubblica:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [compila, schermate, emulatore]
+    needs: [compila, schermate, editor-web, emulatore]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pubblicazione
