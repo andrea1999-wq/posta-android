@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const W = new URL('../assets/writing/', import.meta.url), read = n => readFileSync(new URL(n, W), 'utf8')
-const SCRIPTS = ['formatting', 'pictures', 'signatures', 'signature_panels', 'editor'].map(n => read(n + '.js')).join('\n')
+const SCRIPTS = ['formatting', 'pictures', 'signatures', 'signature_panels', 'assistant', 'editor'].map(n => read(n + '.js')).join('\n')
 const MARK = '<div class="posta-firma"><div>-- </div><div><b>Ada</b></div></div>'
 
 /** They run inside the page. `said`: what the app was told, by kind. */
@@ -24,6 +24,7 @@ const STEPS = {
     b.querySelector('.posta-firma i').textContent = 'mia'; p.firma('<div class="posta-firma">altra</div>', false); ok(/mia/.test(b.innerHTML), 'changed by hand, it stays')
     p.firma('<div class="posta-firma">scelta</div>', true); ok(/scelta/.test(b.innerHTML) && !/mia/.test(b.innerHTML), 'unless it was chosen')
     p.metti('<div data-file=""><a href="https://example.com/f">f.zip</a></div>'); ok(b.querySelector('[data-file]').nextElementSibling === b.querySelector('.posta-firma'), 'a big file goes above the signature')
+    ok(p.mio() === 'Ciao mondo', 'only what one wrote: ' + p.mio())
     p.togliLink('https://example.com/f'); ok(!b.querySelector('[data-file]'), 'and away again')
     select(b.querySelector('p'), 0, 0); await p.immagine(picture(600, 300), 400, 120); await wait(100)
     const i = b.querySelector('img'); ok(i && i.naturalWidth === 400 && look().image === 120, 'a picture, made smaller and shown narrow: ' + look().image)

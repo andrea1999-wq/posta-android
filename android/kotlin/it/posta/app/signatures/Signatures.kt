@@ -8,6 +8,13 @@ internal object Signatures {
     @Volatile var all = emptyList<JSONObject>(); private set
     /** A server that has them. An older one has a plain text for each mailbox. */
     val known get() = Mail.prefs.has("signatureUse")
+    /** The signatures for everybody, put in by the server while a message leaves. */
+    val officeKnown get() = Mail.knows("1.29", "99")
+    /** What will be added to a message of this mailbox, said to whoever writes; null if nothing. */
+    fun office(c: Context, r: JSONObject): String? {
+        val instead = r.optJSONArray("instead").strings(); val below = r.optJSONArray("below").strings(); val names = (instead.take(1) + below).joinToString(", ")
+        return if (instead.isNotEmpty()) Texts.of(c, "Alla partenza la tua firma lascia il posto a quella decisa da chi gestisce: {0}", names) else if (below.isNotEmpty()) Texts.of(c, "Alla partenza sotto la tua firma si aggiunge: {0}", names) else null
+    }
     /** Reads them again; to call away from the screen. The first time the server gives a name to those written before, and notes where each one goes. */
     fun load(c: Context) {
         if (!known) return

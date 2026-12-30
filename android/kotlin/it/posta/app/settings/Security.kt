@@ -187,6 +187,8 @@ internal class Assistants(private val s: Screen, private val bodyOf: LinearLayou
             "read_message" -> d(s.tr("Ha letto un messaggio"), s.tr("Ha provato a leggere un messaggio, senza riuscirci")); "check_message" -> d(s.tr("Ha controllato un messaggio"), s.tr("Ha provato a controllare un messaggio, senza riuscirci"))
             "update_messages" -> if (no) s.tr("Ha provato a riordinare messaggi, senza riuscirci") else reordering(deed, n)
             "create_draft" -> d(s.tr("Ha preparato una bozza"), s.tr("Ha provato a preparare una bozza, senza riuscirci"))
+            "get_writing_request" -> d(s.tr("Ha letto che cosa gli chiedevi di scrivere"), s.tr("Ha provato a leggere che cosa gli chiedevi di scrivere, senza riuscirci"))
+            "answer_writing_request" -> d(s.tr("Ti ha consegnato un testo"), s.tr("Ha provato a consegnarti un testo, senza riuscirci"))
             "send_message" -> d(if (what.isEmpty()) s.tr("Ha messo in uscita un messaggio") else s.tr("Ha messo in uscita un messaggio per {0}", what), s.tr("Ha provato a spedire un messaggio, senza riuscirci"))
             "list_calendars" -> d(s.tr("Ha guardato l'elenco dei calendari"), s.tr("Ha provato a guardare l'elenco dei calendari, senza riuscirci")); "list_events" -> d(s.tr("Ha letto gli eventi"), s.tr("Ha provato a leggere gli eventi, senza riuscirci"))
             "create_event" -> d(s.tr("Ha creato un evento"), s.tr("Ha provato a creare un evento, senza riuscirci")); "update_event" -> d(s.tr("Ha cambiato un evento"), s.tr("Ha provato a cambiare un evento, senza riuscirci")); "delete_event" -> d(s.tr("Ha eliminato un evento"), s.tr("Ha provato a eliminare un evento, senza riuscirci"))

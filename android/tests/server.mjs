@@ -68,4 +68,10 @@ if (process.env.RADICALE) {
   if (m.status !== 201) throw new Error('calendario ' + m.status)
   await api('POST', '/api/calendar-sources', { kind: 'caldav', name: 'Ufficio', url: R, user: 'anna', password: 'x' })
 }
+// Someone's assistant, connected as anybody would: it looks for a request and hands back a text. No model runs here.
+if (process.env.POSTA_ASSISTENTE) {
+  const { token } = await api('POST', '/api/assistants', { name: 'Assistente CI', scopes: ['mail:read', 'mail:draft'], password: 'una-password-lunga' })
+  const usa = async (name, args) => { const r = await fetch(G + '/mcp', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }); const j = await r.json(); return j.result && !j.result.isError ? JSON.parse(j.result.content[0].text) : null }
+  setInterval(async () => { try { const q = await usa('get_writing_request', {}); if (q) await usa('answer_writing_request', { id: q.id, text: 'Testo migliorato\n\nA presto' }) } catch (e) { console.log('assistente', e) } }, 1500)
+}
 writeFileSync(join(D, 'pronto'), base); console.log('pronto', base)

@@ -139,8 +139,9 @@ internal object Mail {
     var recent = true
     /** The server knows all drafts together and how to stop tracking: older ones would answer something else. */
     val sa225 get() = atLeast(io?.optString("version").orEmpty(), "0.22.5")
-    /** The server is at least this version. */
-    fun knows(least: String) = atLeast(io?.optString("version").orEmpty(), least)
+    /** The server has something that came with [first], or with [before] while versions still began with 0: two servers, two ways of counting. */
+    fun knows(first: String, before: String) = has(io?.optString("version").orEmpty(), first, before)
+    fun has(v: String, first: String, before: String) = atLeast(v, if (atLeast(v, "1.0")) first else before)
     fun atLeast(v: String, least: String): Boolean {
         val (a, b) = listOf(v, least).map { s -> s.split(".").map { it.toIntOrNull() ?: return false } }
         for (i in 0 until maxOf(a.size, b.size)) { val c = (a.getOrNull(i) ?: 0).compareTo(b.getOrNull(i) ?: 0); if (c != 0) return c > 0 }

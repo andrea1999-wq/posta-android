@@ -10,7 +10,7 @@ import { canale, STRUMENTI, versione } from './canale.mjs'
 const A = resolve(import.meta.dirname, '../android'), T = process.env.POSTA_ANDROID ?? join(STRUMENTI, 'android')
 const O = mkdtempSync(join(tmpdir(), 'posta-apk-')), bt = join(T, 'bt'), jar = join(T, 'android.jar'), java = join(T, 'jdk/bin/java')
 const run = (c, ...a) => execFileSync(c, a, { stdio: ['ignore', 'pipe', 'inherit'] })
-const solo = process.argv[2], U = resolve(A, '../uscita'), grezzo = join(U, 'da-firmare.apk'), version = versione(), code = (version + '.0').split('.').slice(0, 3).reduce((n, x) => n * 100 + Number(x), 0)
+const solo = process.argv[2], U = resolve(A, '../uscita'), grezzo = join(U, 'da-firmare.apk'), version = versione('android'), code = (version + '.0').split('.').slice(0, 3).reduce((n, x) => n * 100 + Number(x), 0)
 // 1.29 is 12900, newer than 0.40.0 (4000); treating it as 129 would block Android upgrades.
 mkdirSync(U, { recursive: true })
 try {

@@ -63,7 +63,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         accessibilityDelegate = Ui.PUSH; setOnClickListener { perform() }; layoutParams = spot(CORRECT).apply { marginEnd = v.dp(7) }
     }
     /** Those one can choose from: none when looking at a single one, or with a server that doesn't know this filter. */
-    private fun mailboxes() = Mail.mailboxes.takeIf { it.size > 1 && Mail.place.mailbox == null && Mail.atLeast(Mail.io?.optString("version").orEmpty(), "0.40") }.orEmpty()
+    private fun mailboxes() = Mail.mailboxes.takeIf { it.size > 1 && Mail.place.mailbox == null && Mail.knows("1.18", "0.40") }.orEmpty()
     private fun drawFilters() {
         filterList.removeAllViews(); val q = caption(); val own = mailboxes()
         for ((f, label) in (if (own.isEmpty()) emptyList() else listOf(MailFilter.MAILBOX to s.tr("Casella"))) + listOf(MailFilter.FROM to s.tr("Da"), MailFilter.A to s.tr("A"), MailFilter.SUBJECT to s.tr("Oggetto"), MailFilter.ATTACHMENTS to s.tr("Con allegati"), MailFilter.NOT_READ to s.tr("Da leggere"), MailFilter.STAR to s.tr("Contrassegnate"), MailFilter.AFTER to s.tr("Dal"), MailFilter.BEFORE to s.tr("Prima del"))) {

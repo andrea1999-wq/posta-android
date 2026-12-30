@@ -13,6 +13,7 @@ import org.json.*
 
 /** Un messaggio da scrivere: nuovo, risposta, inoltro o bozza ripresa. */
 class Compose : Screen() {
+    override val widest get() = 840
     private lateinit var from: TextView; private lateinit var a: AddressField; private lateinit var cc: AddressField; private lateinit var ccn: AddressField
     private lateinit var subjectLine: EditText; private lateinit var caption: Editore; private lateinit var attachments: LinearLayout; private lateinit var rest: LinearLayout; private lateinit var more: TextView; private lateinit var quotation: Remover
     private lateinit var submit: TextView; private lateinit var clock: ImageButton; private lateinit var save: TextView; private lateinit var eye: ImageButton
@@ -23,6 +24,13 @@ class Compose : Screen() {
     private fun limit() = if (mailboxes.isEmpty()) -1 else limits[mailbox().id] ?: -1
     private fun bulk() = oldOnes.sumOf { maxOf(0L, it.optLong("size", 0)) } + new.sumOf { maxOf(0L, it.measured) }
     private fun askLimit() { val c = mailbox().id; if (c !in limits) perform({ Api.obj(this, "GET", "/api/send-limit?accountId=" + Api.q(c)) }, { }) { limits[c] = it.optLong("files", -1); drawAttachments() } }
+    /** What whoever manages the server has decided will be under the message. */
+    private lateinit var office: TextView
+    private fun askOffice() {
+        office.visibility = View.GONE; val c = mailbox().id; if (!Signatures.officeKnown) return
+        perform({ Api.obj(this, "GET", "/api/office/mine?accountId=" + Api.q(c)) }, { }) { r -> if (c == mailbox().id) Signatures.office(this, r)?.let { office.text = it; office.visibility = View.VISIBLE } }
+    }
+    private lateinit var bar: Bar; private lateinit var helping: Helping
     private var chosen = 0
     override val noticeSpace get() = 74
     private var mailboxes: List<Mailbox> = emptyList()
@@ -50,8 +58,7 @@ class Compose : Screen() {
             setCompoundDrawablesRelative(null, null, getDrawable(R.drawable.i_down)!!.mutate().apply { setTint(v.col.text2); setBounds(0, 0, v.dp(17), v.dp(17)) }, null) }
         a = addresses(); cc = addresses(); ccn = addresses()
         subjectLine = bare(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        val sheet = if (v.col.dark) v.col.bottomOf else v.col.sheet
-        caption = Editore(this, composeColor = sheet).apply { layoutParams = spot(); heard = ::heard }
+        caption = Editore(this).apply { heard = ::heard; layoutParams = spot(FULL, CORRECT, bulk = 1f) }
         rest = v.stack(0, mailRow("Cc", cc), v.line(), mailRow(tr("Ccn"), ccn), v.line()).apply { visibility = View.GONE }
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }
@@ -60,13 +67,15 @@ class Compose : Screen() {
         val heading = v.caption(tr("Nuovo messaggio"), 22, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }
         subjectLine.whenChanged { heading.text = it.ifBlank { tr("Nuovo messaggio") } }
         val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
-        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), Bar(this, caption, ::pickPhoto, ::chooseSignature).view, caption, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
+        office = v.explain("").apply { visibility = View.GONE }
+        helping = Helping(this, caption, { mailbox().id }, { answerA }); bar = Bar(this, caption, ::pickPhoto, ::chooseSignature) { if (ready && !sending) helping.start() }
+        val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), bar.view, caption, office, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         submit = v.button(tr("Invia"), glyph = R.drawable.i_send, tall = 44) { send(null) }.apply { background = v.tap(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, inner = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
         save = v.button(tr("Salva bozza"), false, tall = 44) { saveDraft(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = spot(CORRECT).apply { marginStart = v.dp(7) } }
         eye = v.glyph(R.drawable.i_eye_off, tr("Pixel di lettura: spento"), measured = 44, inner = 19) { hideKeyboard(); pixelQuestion(tr("No, senza pixel"), R.drawable.i_eye_off) { pixel = it; markPixel() } }.apply { visibility = View.GONE }
         val footer = v.row(submit, clock, save, View(this).apply { layoutParams = spot(0, 1, 1f) }, eye, v.glyph(R.drawable.i_attachment, tr("Allega file"), measured = 44, inner = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
-        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(inner) }, footer).apply { setBackgroundColor(sheet) }) }
+        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(inner) }, footer).apply { setBackgroundColor(v.col.sheet.takeIf { !v.col.dark } ?: v.col.bottomOf) }) }
         reveal(everything)
         turnOn(false)
         toCompose = true
@@ -77,7 +86,7 @@ class Compose : Screen() {
     private fun meta(leftSide: Boolean) = android.graphics.drawable.GradientDrawable().apply { val r = v.dp(22).toFloat(); setColor(v.col.full); cornerRadii = if (leftSide) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) }
     private fun turnOn(yes: Boolean) { for (x in listOf(submit, clock, save)) { x.isEnabled = yes; x.alpha = if (yes) 1f else .55f } }
     private fun mailboxName(c: Mailbox) = c.store.optString("displayName").let { if (it.isBlank()) c.email else "$it <${c.email}>" }
-    private fun chooseMailbox() { if (mailboxes.size > 1) choose(tr("Da"), mailboxes.mapIndexed { i, c -> Entry(mailboxName(c), chosen = i == chosen) { chosen = i; from.text = mailboxName(c); renewSignature(); drawAttachments(); askLimit() } }) }
+    private fun chooseMailbox() { if (mailboxes.size > 1) choose(tr("Da"), mailboxes.mapIndexed { i, c -> Entry(mailboxName(c), chosen = i == chosen) { chosen = i; from.text = mailboxName(c); renewSignature(); drawAttachments(); askLimit(); askOffice() } }) }
     private fun bare(kind: Int) = EditText(this).apply { inputType = kind; background = null; textSize = 16f; setTextColor(v.col.caption); setHintTextColor(v.col.muted); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
     private fun addresses() = AddressField(v, this).apply {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_MULTI_LINE; background = null; textSize = 16f; setTextColor(v.col.caption); threshold = 2; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
@@ -109,7 +118,8 @@ class Compose : Screen() {
             showOriginal(true)
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { rest.visibility = View.VISIBLE; more.visibility = View.GONE }
             drawAttachments()
-            askLimit()
+            askLimit(); askOffice()
+            if (Helping.known) bar.help?.visibility = View.VISIBLE
             ready = true; turnOn(true); before = fingerprint()
             perform({ Signatures.load(this) }, {}) { renewSignature() }
             if (a.text.isEmpty()) a.requestFocus() else caption.keyboard()
@@ -193,7 +203,7 @@ class Compose : Screen() {
         var startOf: String? = null
         val p = Page(this) {}
         fun readFrom(then: (String) -> Unit) = p.evaluateJavascript("document.body.innerHTML") { r -> (JSONTokener(r ?: "null").nextValue() as? String)?.let(then) }
-        p.settings.javaScriptEnabled = true; p.isVerticalScrollBarEnabled = true
+        p.settings.javaScriptEnabled = true; p.sideBar(v)
         p.readyOne = { if (startOf == null) p.evaluateJavascript("document.body.contentEditable='true';document.body.style.minHeight='90vh';document.body.style.outline='none'") { readFrom { startOf = it } } }
         val done = v.button(tr("Fatto"), tall = 40) { if (startOf == null) closeOriginal() else readFrom { after -> if (after != startOf) { quoted = if (Page.placeholder(after)) "" else after; showOriginal(true) }; closeOriginal() } }
         val head = v.row(v.caption(tr("Messaggio originale"), 20, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.button(tr("Annulla"), false, tall = 40) { closeOriginal() }.apply { layoutParams = spot(CORRECT).apply { marginEnd = v.dp(8) } }, done.apply { layoutParams = spot(CORRECT) }).apply { setPadding(v.dp(20), v.dp(8), v.dp(12), v.dp(8)) }
@@ -341,7 +351,7 @@ class Compose : Screen() {
             notice(tr("Bozza salvata"))
         }
     }
-    private fun fingerprint(html: String = caption.html) = listOf(a, cc, ccn, subjectLine).joinToString("^@") { it.text.toString() } + "^@" + html + oldOnes.size + "," + new.size + "^@" + quotation.isChecked + quoted
+    private fun fingerprint(html: String = caption.html) = listOf(a, cc, ccn, subjectLine).joinToString("\u0000") { it.text.toString() } + "\u0000" + html + oldOnes.size + "," + new.size + "\u0000" + quotation.isChecked + quoted
     private fun dropSaving() { val c = applicationContext; val id = saving; THREADS.execute { try { Api.text(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
     // Nobody will get these links: the files must not stay there for nothing.
     private fun leave() { orphans.forEach { BigFiles.takeAway(applicationContext, it) }; dropSaving(); ready = false; toCompose = false; finish() }
@@ -365,5 +375,5 @@ class Compose : Screen() {
         THREADS.execute { try { Api.text(c, "PUT", "/api/autosaves/" + Api.q(id), s) } catch (e: Exception) { android.util.Log.i("Posta", "salvataggio: $e") } }
     }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); if (ready && fingerprint() != before) b.putString("salvataggio", saving) }
-    override fun onDestroy() { if (isFinishing) toCompose = false; caption.destroy(); super.onDestroy() }
+    override fun onDestroy() { if (isFinishing) toCompose = false; if (::helping.isInitialized) helping.stop(); caption.destroy(); super.onDestroy() }
 }

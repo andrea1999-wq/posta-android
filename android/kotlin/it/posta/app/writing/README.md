@@ -14,6 +14,7 @@ From the empty message to the one that has left.
 | `Recipients.kt` | the addresses of the recipients |
 | `Weight.kt` | how much attachments can weigh |
 | `BigFiles.kt` | big files, uploaded in pieces to the drive |
+| `Helping.kt` | a reply or a better text from one’s own assistant |
 | `SendWait.kt` | the wait before the message leaves |
 | `Outbox.kt` | mail still to leave: scheduled, waiting, failed |
 | `Openings.kt` | messages sent with the reading pixel |
@@ -36,6 +37,7 @@ Dal messaggio vuoto a quello partito.
 | `Recipients.kt` | gli indirizzi dei destinatari |
 | `Weight.kt` | quanto possono pesare gli allegati |
 | `BigFiles.kt` | file grandi, caricati a pezzi sul drive |
+| `Helping.kt` | una risposta o un testo migliore dal proprio assistente |
 | `SendWait.kt` | l’attesa prima che il messaggio parta |
 | `Outbox.kt` | posta che deve ancora partire: programmata, in attesa, non partita |
 | `Openings.kt` | messaggi spediti con il pixel di lettura |

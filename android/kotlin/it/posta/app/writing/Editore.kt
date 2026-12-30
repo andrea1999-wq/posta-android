@@ -12,7 +12,7 @@ import org.json.*
  * only ones (`assets/writing`). `fills`: it takes the room it's given and scrolls by itself; otherwise it grows inside a screen that scrolls.
  */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
-internal class Editore(private val s: Screen, private val fills: Boolean = false, private val composeColor: Int? = null) : FrameLayout(s) {
+internal class Editore(private val s: Screen, private val fills: Boolean = false) : FrameLayout(s) {
     /** The text as the page last said it. */
     var html = ""; private set(x) { past = field; field = x }
     /** What it was before the last change. */
@@ -43,15 +43,17 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
             p.settings.useWideViewPort = false
             p.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (page === p) seeLine(p) }
         }
-        p.isVerticalScrollBarEnabled = fills; p.contentDescription = s.tr("Testo del messaggio")
+        p.sideBar(s.v); p.contentDescription = s.tr("Testo del messaggio")
         p.addJavascriptInterface(Voice(p), "ipc")
         p.readyOne = { if (page === p && !ready) p.evaluateJavascript(script(), null) }
         // The system can take the page back when memory is short: it starts again from the last text said.
         p.gone = { if (page === p) { page = null; if (!s.isDestroyed) start(html) } }
         val size = 16 * Store.sizeOf(s) * Store.zoom(s)
-        val css = "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css")
-        if (composeColor == null) p.reveal(t, css, true, s.v.col, fills) else p.revealEditor(t, css, s.v.col, composeColor)
+        val sheet = s.v.col.sheet.takeIf { !s.v.col.dark } ?: s.v.col.bottomOf
+        p.revealEditor(t, "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css"), s.v.col, sheet)
         addView(p, LayoutParams(FULL, if (fills) FULL else s.v.dp(200)))
+        // Below the last line there is still room to touch.
+        if (!fills) setOnClickListener { keyboard() }
     }
     private inner class Voice(private val of: Page) {
         @JavascriptInterface fun postMessage(t: String) { Screen.THREAD.post { if (page === of) try { JSONObject(t).let { said(it.getString("t"), it.opt("v")) } } catch (e: JSONException) { android.util.Log.w("Posta", "editor: $e") } } }
@@ -87,10 +89,22 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
         p.evaluateJavascript("posta.leggi()") { r -> try { (JSONTokener(r ?: "null").nextValue() as? String)?.let { if (waiting) html = it } } catch (e: JSONException) { }; go() }
         postDelayed(::go, 3000)
     }
+    /** What was written so far, as plain text: neither the signature nor other people's words. */
+    fun written(then: (String) -> Unit) { val p = page; if (ready && p != null) p.evaluateJavascript("posta.mio()") { r -> then(try { JSONTokener(r ?: "null").nextValue() as? String } catch (e: JSONException) { null }.orEmpty()) } }
     fun destroy() { page?.let { page = null; removeView(it); it.destroy() } }
 
     // ---- inside a screen that scrolls ----
 
+    override fun onMeasure(w: Int, h: Int) {
+        if (fills) return super.onMeasure(w, h)
+        val min = maxOf(page?.layoutParams?.height ?: 0, s.v.dp(200))
+        val specH = when (MeasureSpec.getMode(h)) {
+            MeasureSpec.EXACTLY -> MeasureSpec.makeMeasureSpec(maxOf(MeasureSpec.getSize(h), min), MeasureSpec.EXACTLY)
+            MeasureSpec.AT_MOST -> MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(h), min), MeasureSpec.EXACTLY)
+            else -> MeasureSpec.makeMeasureSpec(min, MeasureSpec.EXACTLY)
+        }
+        super.onMeasure(w, specH)
+    }
     private fun place(x: JSONObject) {
         val p = page ?: return
         // CSS pixels are WebView pixels, which can differ from the Activity's density after changing UI zoom.
@@ -139,5 +153,5 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
             "</h2><button type=\"button\" class=\"b\" data-id=\"\">" + android.text.TextUtils.htmlEncode(s.tr("Chiudi")) + "</button></div><div class=\"in\"></div></div></div>", d)
         page?.requestFocus()
     }
-    companion object { private val SCRIPTS = listOf("formatting.js", "pictures.js", "signatures.js", "signature_panels.js", "editor.js") }
+    companion object { private val SCRIPTS = listOf("formatting.js", "pictures.js", "signatures.js", "signature_panels.js", "assistant.js", "editor.js") }
 }

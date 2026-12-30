@@ -138,6 +138,7 @@ private fun themes() {
 }
 private fun sentEPixel() {
     ok(Mail.atLeast("0.40", "0.40") && Mail.atLeast("0.41", "0.40") && !Mail.atLeast("0.39", "0.40"), "il server dice solo i primi due numeri")
+    ok(listOf("0.40", "0.41", "1.26", "1.28.0", "1.29", "2.0").all { Mail.has(it, "1.26", "0.40") } && listOf("0.39", "1.25", "1.0", "", "x").none { Mail.has(it, "1.26", "0.40") }, "esporta e importa con tutti e due i server")
     ok(Mail.atLeast("0.22.5", "0.22.5") && Mail.atLeast("0.23.0", "0.22.5") && Mail.atLeast("1.0", "0.22.5") && listOf("0.22.4", "0.9.9", "", "x").none { Mail.atLeast(it, "0.22.5") }, "bozze unite solo con un server che le conosce")
     for ((q, usage) in listOf(Where.SENT to "sent", Where.SPAM to "junk", Where.TRASH to "trash", Where.DRAFTS to "drafts", Where.STARS to "flagged")) ok(Where(null, q).let { it.singleOne && it.usage == usage } && !Where("c", q).singleOne, "di tutte le caselle: $q")
     ok(Where().run { !singleOne && usage == "inbox" } && !Where(null, "\\Altro").singleOne, "la posta in arrivo di tutte")
@@ -287,6 +288,12 @@ private fun page(folder: File) {
     ok(words.size > 20 && words.all { it in SignatureWords.LIST }, "parole della pagina: mancano ${words - SignatureWords.LIST.toSet()}")
     for (x in SignatureWords.LIST) ok(Texts.ALL.any { it[0] == x }, "parola da tradurre: $x")
 }
+/** How the window is shared out: phones as before, tablets with the message next to the list. */
+private fun panes() {
+    for ((w, h) in listOf(411 to 914, 914 to 411, 360 to 640, 600 to 960, 699 to 1200)) ok(Panes.of(w, h) == Panes(0, 0), "$w x $h: una cosa alla volta")
+    for ((w, h) in listOf(800 to 1280, 700 to 480, 1099 to 800)) ok(Panes.of(w, h).run { two && menu == 0 && list in 320..440 }, "$w x $h: elenco e mail")
+    for ((w, h) in listOf(1280 to 800, 1100 to 700, 1920 to 1200)) ok(Panes.of(w, h).run { two && menu > 0 && w - menu - list >= 440 }, "$w x $h: anche il menu, e alla mail resta posto")
+}
 /** Reminders, places, and the days typed in a search of the copy. */
 private fun appointments() {
     fun r(n: Int, whole: Boolean = false) = Reminders.said(n, whole) { k, x -> x.foldIndexed(k) { i, t, y -> t.replace("{$i}", y.toString()) } }
@@ -322,7 +329,7 @@ private fun invites() {
     ok(Invitation.code(" https://posta.example.com/#invito=$k ") == k && Invitation.code(k) == k && Invitation.code("https://posta.example.com/") == null && Invitation.code("#invito=${k}x") == null && Invitation.code("") == null, "codice di un invito")
 }
 fun main(a: Array<String>) {
-    network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash(); page(File(a[0], "../assets/writing")); appointments()
+    network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash(); page(File(a[0], "../assets/writing")); appointments(); panes()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tints(File(src, "core/util.ts").takeIf { it.exists() }?.readText())
     users(); darken(); invites()

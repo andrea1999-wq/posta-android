@@ -59,7 +59,7 @@ internal val TEXTS_MAIL = listOf(
     listOf("{0} mail · ultima {1}", "{0} emails · latest {1}", "{0} E-Mails · letzte {1}"),
     listOf("Scrive ancora, dopo la richiesta del {0}", "Still writing, after the request of {0}", "Schreibt immer noch, trotz Anfrage vom {0}"),
     listOf("Non lo permette", "Not possible", "Nicht möglich"),
-    listOf("Sul sito", "On website", "Zur Website"),
+    listOf("Sul sito", "On the website", "Auf der Website"),
     listOf("Disiscriviti", "Unsubscribe", "Abmelden"),
     listOf("Tutte le sue mail nel cestino", "All their emails to trash", "Alle E-Mails in den Papierkorb"),
     listOf("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", "Ask {0} to stop sending you messages from {1}? The sender will know the address is in use. If it’s spam, better not.", "{0} bitten, dir keine Nachrichten von {1} mehr zu schicken? Der Absender erfährt, dass die Adresse benutzt wird. Bei Spam lieber nicht."),
@@ -68,7 +68,7 @@ internal val TEXTS_MAIL = listOf(
     listOf("Spostare nel cestino l’unica mail di {0}?", "Move the only email from {0} to trash?", "Die einzige E-Mail von {0} in den Papierkorb legen?"),
     listOf("Spostare nel cestino tutte le {0} mail di {1}?", "Move all {0} emails from {1} to trash?", "Alle {0} E-Mails von {1} in den Papierkorb legen?"),
     listOf("Non ti disiscrive: se vuoi anche quello, fallo prima.", "This doesn’t unsubscribe you: if you want that too, do it first.", "Das meldet dich nicht ab: Wenn du das auch willst, mach es vorher."),
-    listOf("Sposta nel cestino", "Move to trash", "In den Papierkorb"),
+    listOf("Sposta nel cestino", "Move to trash", "In den Papierkorb verschieben"),
     listOf("Una mail nel cestino", "One email moved to trash", "Eine E-Mail im Papierkorb"),
     listOf("{0} mail nel cestino", "{0} emails moved to trash", "{0} E-Mails im Papierkorb"),
     // Reading.kt
@@ -135,12 +135,12 @@ internal val TEXTS_MAIL = listOf(
     listOf("Questa casella non ha una cartella Spam.", "This mailbox has no Spam folder.", "Dieses Postfach hat keinen Spam-Ordner."),
     // PdfReader.kt, PrintOut.kt, Reading.kt
     listOf("Scarica {0}", "Download {0}", "{0} herunterladen"),
-    listOf("Questo PDF non si può mostrare: il file è rovinato o non è un PDF. Puoi comunque scaricarlo.", "This PDF can't be shown: the file is damaged or isn't a PDF. You can still download it.", "Dieses PDF lässt sich nicht anzeigen: Die Datei ist beschädigt oder kein PDF. Du kannst sie trotzdem herunterladen."),
-    listOf("Questo PDF è protetto da password e questo telefono non può aprirlo qui. Scaricalo e aprilo con un'altra app.", "This PDF is password protected and this phone can't open it here. Download it and open it with another app.", "Dieses PDF ist mit einem Passwort geschützt und dieses Telefon kann es hier nicht öffnen. Lade es herunter und öffne es mit einer anderen App."),
+    listOf("Questo PDF non si può mostrare: il file è rovinato o non è un PDF. Puoi comunque scaricarlo.", "This PDF can’t be shown: the file is damaged or isn’t a PDF. You can still download it.", "Dieses PDF lässt sich nicht anzeigen: Die Datei ist beschädigt oder kein PDF. Du kannst sie trotzdem herunterladen."),
+    listOf("Questo PDF è protetto da password e questo telefono non può aprirlo qui. Scaricalo e aprilo con un'altra app.", "This PDF is password protected and this phone can’t open it here. Download it and open it with another app.", "Dieses PDF ist mit einem Passwort geschützt und dieses Telefon kann es hier nicht öffnen. Lade es herunter und öffne es mit einer anderen App."),
     listOf("Questo PDF è protetto da password.", "This PDF is password protected.", "Dieses PDF ist mit einem Passwort geschützt."),
     listOf("Pagina {0} di {1}", "Page {0} of {1}", "Seite {0} von {1}"),
     listOf("Creo il PDF…", "Creating the PDF…", "PDF wird erstellt…"),
-    listOf("Questo telefono non mi lascia creare il PDF da solo. Si apre la finestra di stampa: come stampante scegli “Salva come PDF”.", "This phone doesn't let me create the PDF by myself. The print window opens: choose “Save as PDF” as the printer.", "Dieses Handy lässt mich das PDF nicht selbst erstellen. Das Druckfenster öffnet sich: Wähle „Als PDF speichern“ als Drucker."),
+    listOf("Questo telefono non mi lascia creare il PDF da solo. Si apre la finestra di stampa: come stampante scegli “Salva come PDF”.", "This phone doesn’t let me create the PDF by myself. The print window opens: choose “Save as PDF” as the printer.", "Dieses Handy lässt mich das PDF nicht selbst erstellen. Das Druckfenster öffnet sich: Wähle „Als PDF speichern“ als Drucker."),
     listOf("È una newsletter, ma il mittente potrebbe essere falso. Disiscriviti solo se lo conosci.", "This is a newsletter, but the sender may be forged. Unsubscribe only if you know them.", "Das ist ein Newsletter, aber der Absender könnte gefälscht sein. Melde dich nur ab, wenn du ihn kennst."),
     listOf("Chiedere a {0} di non mandarti più questi messaggi? Il mittente potrebbe essere falso. Se non lo conosci, la richiesta conferma solo che il tuo indirizzo è in uso.", "Ask {0} to stop sending you these messages? The sender may be forged. If you don’t know them, asking only confirms that your address is in use.", "{0} bitten, dir diese Nachrichten nicht mehr zu schicken? Der Absender könnte gefälscht sein. Wenn du ihn nicht kennst, bestätigt die Anfrage nur, dass deine Adresse benutzt wird."),
 )

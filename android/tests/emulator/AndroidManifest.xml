@@ -4,4 +4,6 @@
     <application android:label="Posta composer checks" />
     <instrumentation android:name=".ComposerChecks" android:targetPackage="it.posta.app"
         android:label="Posta composer checks" />
+    <instrumentation android:name=".MailChecks" android:targetPackage="it.posta.app"
+        android:label="Posta mail checks" />
 </manifest>

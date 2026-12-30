@@ -1,60 +1,32 @@
 package it.posta.ci;
 
 import android.app.Activity;
-import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
-import android.os.Bundle;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import org.json.JSONObject;
-import java.io.InputStream;
-import java.io.PrintWriter;
-import java.io.StringWriter;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 
 /** Runs the actual Compose activity and Chromium WebView on the Android emulator. */
-public final class ComposerChecks extends Instrumentation {
-    private Bundle args;
-
-    @Override public void onCreate(Bundle b) { args = b; start(); }
-
-    @Override public void onStart() {
-        Bundle result = new Bundle();
-        try {
-            Context app = getTargetContext();
-            long code = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
-            if (code <= 4000) throw new AssertionError("APK cannot upgrade 0.40.0: versionCode=" + code);
-            checkTheme("light", 100, 1f);
-            checkTheme("sepia", 130, 1.15f);
-            checkTheme("dark", 100, 1f);
-            result.putString("screen-checks", "3");
-            finish(Activity.RESULT_OK, result);
-        } catch (Throwable t) {
-            StringWriter message = new StringWriter();
-            t.printStackTrace(new PrintWriter(message));
-            result.putString("failure", message.toString());
-            finish(Activity.RESULT_CANCELED, result);
-        }
+public final class ComposerChecks extends Checks {
+    @Override protected int run() throws Exception {
+        Context app = getTargetContext();
+        long code = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
+        if (code <= 4000) throw new AssertionError("APK cannot upgrade 0.40.0: versionCode=" + code);
+        checkTheme("light", 100, 1f);
+        checkTheme("sepia", 130, 1.15f);
+        checkTheme("dark", 100, 1f);
+        return 3;
     }
 
     private void checkTheme(String theme, int zoom, float fontSize) throws Exception {
         Context c = getTargetContext();
-        c.getSharedPreferences("posta", Context.MODE_PRIVATE).edit()
-            .putString("indirizzo", "https://127.0.0.1:18443").putString("chiave", args.getString("pin"))
-            .putString("accesso", args.getString("cookie")).putBoolean("avvisi", false)
-            .putBoolean("avvisiCalendario", false).putString("lingua", "it").putString("tema", theme)
-            .putInt("scala", zoom).putFloat("dimensione", fontSize).commit();
+        signIn(theme, zoom, fontSize);
         Intent intent = new Intent().setClassName(c, "it.posta.app.Compose")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("mailto", "mailto:anna@example.com?subject=Prova%20CI&body=Prima%20riga");
@@ -127,68 +99,5 @@ public final class ComposerChecks extends Instrumentation {
                 .put("top", pos[1]).put("clipTop", clip.top).put("clipBottom", clip.bottom)
                 .put("bg", String.format(java.util.Locale.ROOT, "rgb(%d, %d, %d)", (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255));
         } catch (Exception e) { throw new AssertionError(e); }
-    }
-
-    private void shot(String label) throws Exception {
-        ParcelFileDescriptor p = getUiAutomation().executeShellCommand(
-            "screencap -p /data/local/tmp/posta-foto/" + label + ".png");
-        try (InputStream output = new ParcelFileDescriptor.AutoCloseInputStream(p)) {
-            output.readAllBytes();
-        }
-    }
-
-    private String eval(WebView web, String code) throws Exception {
-        AtomicReference<String> result = new AtomicReference<>();
-        CountDownLatch returned = new CountDownLatch(1);
-        runOnMainSync(() -> web.evaluateJavascript(code, value -> { result.set(value); returned.countDown(); }));
-        if (!returned.await(4, TimeUnit.SECONDS)) throw new AssertionError("WebView did not evaluate: " + code);
-        return result.get();
-    }
-
-    private void awaitPage(WebView web, String label, String code) throws Exception {
-        long end = SystemClock.elapsedRealtime() + 15000;
-        do {
-            if ("true".equals(eval(web, code))) return;
-            SystemClock.sleep(110);
-        } while (SystemClock.elapsedRealtime() < end);
-        throw new AssertionError("Timed out: " + label);
-    }
-
-    private static WebView findWeb(View view) {
-        if (view instanceof WebView) return (WebView) view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                WebView web = findWeb(group.getChildAt(i));
-                if (web != null) return web;
-            }
-        }
-        return null;
-    }
-
-    private <T> T main(Supplier<T> task) {
-        AtomicReference<T> result = new AtomicReference<>();
-        AtomicReference<Throwable> error = new AtomicReference<>();
-        runOnMainSync(() -> {
-            try { result.set(task.get()); } catch (Throwable t) { error.set(t); }
-        });
-        if (error.get() != null) throw new AssertionError(error.get());
-        return result.get();
-    }
-
-    private static <T> T waitFor(String label, Supplier<T> read) {
-        long end = SystemClock.elapsedRealtime() + 18000;
-        do {
-            T result = read.get();
-            if (result != null) return result;
-            SystemClock.sleep(120);
-        } while (SystemClock.elapsedRealtime() < end);
-        throw new AssertionError("Timed out: " + label);
-    }
-
-    private static Bundle message(String value) {
-        Bundle b = new Bundle();
-        b.putString("stream", value + "\n");
-        return b;
     }
 }

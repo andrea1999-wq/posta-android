@@ -57,11 +57,11 @@ internal class RowView(s: Screen, keep: (RowView) -> Unit) : Card(s) {
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         circle.setOnClickListener { keep(this) }
     }
-    fun fill(s: Screen, p: Piece, sent: Boolean, chosen: Boolean, unite: Boolean) {
+    fun fill(s: Screen, p: Piece, sent: Boolean, chosen: Boolean, unite: Boolean, /** Open next to the list. */ opened: Boolean = false) {
         val r = p.whatIs as Row
         line.visibility = if (p.bottomOf) GONE else VISIBLE
         front.translationX = 0f; behind.visibility = INVISIBLE; card.setBackgroundColor(col.surface)
-        front.background = v.tap(android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(col.surface), android.graphics.drawable.ColorDrawable(if (chosen) col.active else Color.TRANSPARENT))))
+        front.background = v.tap(android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(col.surface), android.graphics.drawable.ColorDrawable(if (chosen || opened) col.active else Color.TRANSPARENT))))
         val m = r.head; val strong = if (r.isRead) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
         val label = if (sent) s.tr("A: {0}", m.a.joinToString(", ") { it.viewOf }.ifEmpty { s.tr("(nessun destinatario)") }) else Conversations.who(r.thread, Mail::own, s.tr("io")).ifEmpty { s.tr("(mittente sconosciuto)") }
         val moreOf = (if (sent) m.a else r.thread.map { it.from }.lastOrNull { d -> d.any { !Mail.own(it.address) } } ?: m.from).firstOrNull()

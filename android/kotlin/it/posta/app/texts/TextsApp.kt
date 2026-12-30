@@ -3,7 +3,7 @@ package it.posta.app
 /** The app itself: signing in, updates, the connection, notices, the main screen. Italian, English, German: see Texts.kt. */
 internal val TEXTS_APP = listOf(
     // SignIn.kt
-    listOf("Cambia server", "Change server", "Server ändern"),
+    listOf("Cambia server", "Change server", "Server wechseln"),
     listOf("Crea il tuo accesso.", "Create your login.", "Erstell deinen Zugang."),
     listOf("La tua posta, sul tuo server.", "Your mail, on your server.", "Deine E-Mails, auf deinem Server."),
     listOf("Nome utente", "Username", "Benutzername"),
@@ -14,7 +14,7 @@ internal val TEXTS_APP = listOf(
     listOf("È scritto nel registro del server: così solo chi lo gestisce può creare il primo utente.", "It’s written in the server log: that way only whoever runs the server can create the first user.", "Er steht im Protokoll des Servers: So kann nur, wer ihn betreibt, den ersten Benutzer anlegen."),
     listOf("Le due password non coincidono", "The two passwords don’t match", "Die beiden Passwörter stimmen nicht überein"),
     listOf("Il server non ha confermato l'accesso. Riprova.", "The server didn’t confirm the sign-in. Try again.", "Der Server hat die Anmeldung nicht bestätigt. Versuch es noch einmal."),
-    listOf("Crea utente", "Create user", "Benutzer anlegen"),
+    listOf("Crea utente", "Create user", "Benutzer erstellen"),
     listOf("Entra", "Sign in", "Anmelden"),
     listOf("Entra con impronta, volto o PIN", "Sign in with fingerprint, face or PIN", "Mit Fingerabdruck, Gesicht oder PIN anmelden"),
     listOf("Ho già un utente", "I already have a user", "Ich habe schon einen Benutzer"),
@@ -113,7 +113,7 @@ internal val TEXTS_APP = listOf(
     listOf("Archivio", "Archive", "Archiv"),
     listOf("Spam", "Spam", "Spam"),
     listOf("Cestino", "Trash", "Papierkorb"),
-    listOf("Tutti i messaggi", "All mail", "Alle Nachrichten"),
+    listOf("Tutti i messaggi", "All messages", "Alle Nachrichten"),
     listOf("Con la stella", "Starred", "Mit Stern"),
     listOf("Posticipati", "Snoozed", "Zurückgestellt"),
     listOf("Posta è bloccata", "Posta is locked", "Posta ist gesperrt"),
@@ -128,13 +128,14 @@ internal val TEXTS_APP = listOf(
     listOf("Ho un invito", "I have an invitation", "Ich habe eine Einladung"),
     listOf("Incolla il collegamento che hai ricevuto da chi gestisce il server.", "Paste the link you received from whoever manages the server.", "Füge den Link ein, den du von der Person bekommen hast, die den Server verwaltet."),
     listOf("Collegamento", "Link", "Link"),
-    listOf("Questo non è un invito di Posta.", "This isn't a Posta invitation.", "Das ist keine Einladung von Posta."),
+    listOf("Questo non è un invito di Posta.", "This isn’t a Posta invitation.", "Das ist keine Einladung von Posta."),
     listOf("Questo invito è per un altro server: tocca «Cambia server» e incollalo lì.", "This invitation is for another server: tap “Change server” and paste it there.", "Diese Einladung ist für einen anderen Server: Tippe auf „Server wechseln“ und füge sie dort ein."),
     listOf("Ciao {0}, scegli una password nuova.", "Hi {0}, choose a new password.", "Hallo {0}, wähle ein neues Passwort."),
-    listOf("Sei stato invitato: scegli come entrare.", "You've been invited: choose how to sign in.", "Du wurdest eingeladen: Wähle deine Zugangsdaten."),
+    listOf("Sei stato invitato: scegli come entrare.", "You’ve been invited: choose how to sign in.", "Du wurdest eingeladen: Wähle, wie du dich anmeldest."),
     listOf("Gli altri dispositivi, gli assistenti, le passkey e la verifica in due passaggi saranno scollegati.", "Other devices, assistants, passkeys and two-step verification will be disconnected.", "Andere Geräte, Assistenten, Passkeys und die Bestätigung in zwei Schritten werden getrennt."),
     listOf("Apri il menu scorrendo verso destra", "Open the menu by swiping right", "Menü durch Wischen nach rechts öffnen"),
     listOf("Sull'elenco dei messaggi, da sinistra verso destra. Prende il posto dell'azione «Scorri a destra», solo su questo dispositivo.", "On the message list, from left to right. It takes the place of the “Swipe right” action, only on this device.", "In der Nachrichtenliste, von links nach rechts. Ersetzt die Aktion „Nach rechts wischen“, nur auf diesem Gerät."),
     listOf("Aggiorna da sola", "Update automatically", "Automatisch aktualisieren"),
     listOf("Con il Wi-Fi, quando non stai usando Posta. La prima volta Android può chiedere conferma.", "On Wi-Fi, while you aren’t using Posta. The first time Android may ask you to confirm.", "Im WLAN, wenn du Posta gerade nicht benutzt. Beim ersten Mal fragt Android vielleicht nach."),
+    listOf("Scegli un messaggio da leggere", "Choose a message to read", "Wähle eine Nachricht zum Lesen"),
 )

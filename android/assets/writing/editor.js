@@ -70,6 +70,9 @@
       first = signature()?.innerHTML ?? null; clearTimeout(timer); say(always ? 'html' : 'firmata', now()); where();
     },
     metti(h) { above(piece(h)); done(); },
+    // The text written so far, for the assistant; and what it proposes, in its place.
+    mio() { return Assistant.writtenSoFar(body); },
+    riscrivi(t) { Assistant.putText(body, t); done(); },
     togliLink(u) { for (const a of [...body.querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); done(); },
     // The panels of a signature, over the page and outside the body: they never end up in it. `kind` is layout or social, `h` the empty panel.
     disegno(kind, h, d) {

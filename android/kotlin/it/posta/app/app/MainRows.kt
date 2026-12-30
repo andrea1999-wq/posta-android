@@ -44,13 +44,13 @@ internal fun MainActivity.act(a: String, r: Row): Boolean {
         "snooze" -> { Actions.snooze(this, listOf(r), java.time.LocalDate.now().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()); true }
         else -> false
     }
-    if (via) redraw() else Screen.THREAD.postDelayed({ if (!isDestroyed) redraw() }, 170)
+    if (via) { if (conversation?.holds(r) == true) closeBeside() else redraw() } else Screen.THREAD.postDelayed({ if (!isDestroyed) redraw() }, 170)
     return via
 }
 internal fun MainActivity.readRow(r: Row) {
     if (r.head.draft || Mail.usage(r.head.mailRef.mailbox, r.head.mailRef.folder) == "drafts") { startActivity(Intent(this, Compose::class.java).putExtra("bozza", r.head.mailRef.json().toString())); return }
     Mail.opened = r
-    startActivity(Intent(this, Reading::class.java).putExtra("rif", r.head.mailRef.json().toString()))
+    readHere(r.head.mailRef)
 }
 /** The rows of the list: messages, titles of the groups, and "show more". */
 internal class Rows(private val s: MainActivity) : BaseAdapter() {
@@ -64,7 +64,7 @@ internal class Rows(private val s: MainActivity) : BaseAdapter() {
     override fun getView(n: Int, x: View?, p: ViewGroup): View {
         val q = s.choices[n]
         return when (val r = q.whatIs) {
-            is Row -> ((x as? RowView) ?: RowView(s) { vr -> (0 until s.listing!!.childCount).firstOrNull { s.listing!!.getChildAt(it) === vr }?.let { s.rowA(s.listing!!.firstVisiblePosition + it) }?.let(s::chooseRow) }).apply { fill(s, q, Mail.usage(r.head.mailRef.mailbox, r.head.mailRef.folder) in listOf("sent", "drafts"), r.head.mailRef in s.chosenOnes, Mail.place.mailbox == null && Mail.mailboxes.size > 1) }
+            is Row -> ((x as? RowView) ?: RowView(s) { vr -> (0 until s.listing!!.childCount).firstOrNull { s.listing!!.getChildAt(it) === vr }?.let { s.rowA(s.listing!!.firstVisiblePosition + it) }?.let(s::chooseRow) }).apply { fill(s, q, Mail.usage(r.head.mailRef.mailbox, r.head.mailRef.folder) in listOf("sent", "drafts"), r.head.mailRef in s.chosenOnes, Mail.place.mailbox == null && Mail.mailboxes.size > 1, s.conversation?.holds(r) == true) }
             is Head -> Card(s).apply {
                 if (n > 0) card.addView(s.v.line(), FrameLayout.LayoutParams(FULL, 1, Gravity.TOP)); val shade = when (r.which) { "person" -> s.v.col.person; "notification" -> s.v.col.notificationOf; "newsletter" -> s.v.col.newsletter; else -> s.v.col.muted }
                 val f = s.v.row(s.v.figure(when (r.which) { "person" -> R.drawable.i_people; "notification" -> R.drawable.i_bell; "newsletter" -> R.drawable.i_newsletter; else -> R.drawable.i_read }, shade, 16), s.v.caption(r.label, 16, true, shade).apply { layoutParams = spot(CORRECT).apply { marginStart = s.v.dp(8) } }).apply { setPadding(s.v.dp(19), s.v.dp(6), s.v.dp(9), 0); minimumHeight = s.v.dp(50) }

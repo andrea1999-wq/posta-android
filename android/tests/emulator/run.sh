@@ -28,7 +28,7 @@ curl -fsSL --connect-timeout 10 --max-time 35 --retry 3 --retry-all-errors --ret
   https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar -o "$D/greenmail.jar"
 echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $D/greenmail.jar" | sha256sum -c
 timeout 90 npm install --no-save --no-package-lock --ignore-scripts imapflow
-JAVA=$(command -v java) GREENMAIL_JAR="$D/greenmail.jar" POSTA_BIN="$fixture/posta" \
+JAVA=$(command -v java) POSTA_ASSISTENTE=1 GREENMAIL_JAR="$D/greenmail.jar" POSTA_BIN="$fixture/posta" \
   node android/tests/server.mjs "$fixture" 18443 > "$F/fixture.txt" 2>&1 &
 server=$!
 
@@ -38,7 +38,7 @@ keytool -genkeypair -keystore "$D/test.p12" -storepass "$pass" -alias ci -keyalg
 sign() { "$tools/apksigner" sign --ks "$D/test.p12" --ks-pass "pass:$pass" --v4-signing-enabled false --out "$2" "$1"; }
 sign uscita/da-firmare.apk "$D/app.apk"
 mkdir -p "$D/classes"
-javac --release 11 -cp "$jar" -d "$D/classes" android/tests/emulator/ComposerChecks.java
+javac --release 11 -cp "$jar" -d "$D/classes" android/tests/emulator/*.java
 "$tools/d8" --min-api 29 --lib "$jar" --output "$D" "$D"/classes/it/posta/ci/*.class
 "$tools/aapt2" link -I "$jar" --manifest android/tests/emulator/AndroidManifest.xml -o "$D/instrumentation.apk"
 (cd "$D"; zip -q instrumentation.apk classes.dex)
@@ -54,12 +54,22 @@ test -f "$fixture/pronto"
 echo "Installing the two APKs on the booted emulator"
 "$ADB" shell wm dismiss-keyguard
 "$ADB" shell settings put secure show_ime_with_hard_keyboard 1
+# "Pixel Launcher isn't responding", on a machine this slow, would cover the app. If ours stops, the checks say it anyway.
+"$ADB" shell settings put global hide_error_dialogs 1
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
   "$ADB" shell settings put global "$setting" 0
 done
 "$ADB" reverse tcp:18443 tcp:18443
 "$ADB" shell mkdir -p /data/local/tmp/posta-foto
-"$ADB" install -t "$D/app.apk"
+# Over the version people have now, with what it had left: Android must take it as an update.
+before=$(curl -fsSL --max-time 35 --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY_OWNER/posta-android/releases/latest" | grep -o 'https://[^"]*\.apk' | head -1)
+test -n "$before"
+curl -fsSL --max-time 60 --retry 3 "$before" -o "$D/before-signed.apk"
+sign "$D/before-signed.apk" "$D/before.apk"
+"$ADB" install -t "$D/before.apk"
+"$ADB" shell am start -W -n it.posta.app/.MainActivity
+"$ADB" install -r -t "$D/app.apk"
+"$ADB" shell pm grant it.posta.app android.permission.POST_NOTIFICATIONS || true
 "$ADB" install -t "$D/tests.apk"
 
 # Accept only this fixture's key, exactly as if it were confirmed in the app.
@@ -68,10 +78,25 @@ cookie=$(curl -fsS -D - -o /dev/null -H 'x-posta: 1' -H 'Content-Type: applicati
   -d '{"username":"anna","password":"una-password-lunga"}' http://127.0.0.1:18447/auth/password/login \
   | awk 'tolower($1)=="set-cookie:" && $2 ~ /^__Host-posta=/{ sub(/;.*/, "", $2); print $2 }')
 test -n "$cookie"
+# The seconds to change one's mind, no question about the reading pixel, and Italian whatever the emulator speaks.
+curl -fsS -X PUT -H 'x-posta: 1' -H 'Content-Type: application/json' -H "cookie: $cookie" -d '{"undoSendSeconds":20,"askTracking":false,"language":"it"}' http://127.0.0.1:18447/api/preferences >/dev/null
 timeout 180 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" \
   it.posta.ci/.ComposerChecks | tee "$F/resoconto.txt"
 grep -q '^INSTRUMENTATION_RESULT: screen-checks=3' "$F/resoconto.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto.txt"
+
+echo "The mail as one uses it: reading, answering, stopping, sending, the assistant"
+"$ADB" logcat -c || true
+timeout 240 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
+grep -q '^INSTRUMENTATION_RESULT: screen-checks=2' "$F/resoconto-posta.txt"
+grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto-posta.txt"
+node android/tests/emulator/arrived.mjs 18445
+
+echo "As large as a tablet"
+"$ADB" shell wm size 1600x2560; "$ADB" shell wm density 240
+timeout 120 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" -e tablet 1 it.posta.ci/.MailChecks | tee "$F/resoconto-tablet.txt"
+"$ADB" shell wm size reset; "$ADB" shell wm density reset
+grep -q '^INSTRUMENTATION_RESULT: screen-checks=1' "$F/resoconto-tablet.txt"
 
 for theme in light sepia dark; do
   for scena in editor tastiera; do

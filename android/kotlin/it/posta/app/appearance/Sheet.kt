@@ -38,7 +38,11 @@ internal class Sheet(val s: Screen, heading: String?, private val whole: Boolean
         viewOf.addView(panel, FrameLayout.LayoutParams(FULL, if (whole) FULL else CORRECT, Gravity.BOTTOM))
     }
     fun heading(t: String) { label.text = t }
-    fun edges(b: IntArray) { viewOf.setPadding(b[0], b[1] + v.dp(if (whole) 14 else 40), b[2], 0); panel.setPadding(0, 0, 0, b[3] + v.dp(8)) }
+    fun edges(b: IntArray) {
+        // On a tablet it stays in the middle, no wider than what reads well.
+        panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { width = if (s.resources.displayMetrics.widthPixels > v.dp(680)) v.dp(600) else FULL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
+        viewOf.setPadding(b[0], b[1] + v.dp(if (whole) 14 else 40), b[2], 0); panel.setPadding(0, 0, 0, b[3] + v.dp(8))
+    }
     fun push(vararg p: View) { footer.removeAllViews(); p.forEach { footer.addView(it, spot(0, bulk = 1f).apply { if (footer.childCount > 0) marginStart = v.dp(10) }) }; footer.visibility = if (p.isEmpty()) View.GONE else View.VISIBLE }
     fun inTop() = scrolls.scrollTo(0, 0)
     fun openUp(): Sheet {

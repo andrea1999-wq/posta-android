@@ -89,4 +89,10 @@ internal val TEXTS_SIGNATURES = listOf(
     listOf("Due colonne", "Two columns", "Zwei Spalten"),
     listOf("Breve", "Short", "Kurz"),
     listOf("Trascina per spostare l’immagine", "Drag to move the picture", "Ziehen, um das Bild zu verschieben"),
+    // Signatures decided by whoever manages the server
+    listOf("Alla partenza la tua firma lascia il posto a quella decisa da chi gestisce: {0}", "When it leaves, your signature gives way to the one your administrator chose: {0}", "Beim Versand wird deine Signatur durch die von der Verwaltung festgelegte ersetzt: {0}"),
+    listOf("Alla partenza sotto la tua firma si aggiunge: {0}", "When it leaves, this is added under your signature: {0}", "Beim Versand kommt unter deine Signatur: {0}"),
+    listOf("Firme per tutti", "Signatures for everyone", "Signaturen für alle"),
+    listOf("Le decidi tu per tutta l’azienda, e il server le mette in ogni messaggio che parte.", "You decide them for the whole company, and the server puts them in every message that leaves.", "Du legst sie für die ganze Firma fest, und der Server setzt sie in jede ausgehende Nachricht."),
+    listOf("Apri nel browser", "Open in the browser", "Im Browser öffnen"),
 )

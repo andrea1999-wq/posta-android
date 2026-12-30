@@ -23,6 +23,8 @@ internal class SignatureSettings(private val s: SettingsScreen, private val plac
         val c = v.tab(heading(s.tr("I tuoi modelli"))); if (templates.isNotEmpty()) c.addView(v.listing(templates.map(::row)))
         c.addView(more(s.tr("Nuovo modello"), true)); c.addView(v.explain(s.tr("Un modello è un punto di partenza: lo trovi, insieme a quelli già pronti, quando modifichi una firma. Anche una firma si può salvare come modello.")))
         view.addView(c)
+        if (Mail.io?.optBoolean("manager") == true && Signatures.officeKnown) view.addView(v.tab(heading(s.tr("Firme per tutti")), v.explain(s.tr("Le decidi tu per tutta l’azienda, e il server le mette in ogni messaggio che parte.")),
+            v.button(s.tr("Apri nel browser"), false, R.drawable.i_people, tall = 42) { s.openInTheBrowser(Store.base(s) + "/?settings=firme") }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) }))
     }
     private fun name(id: String) = Mail.mailboxes.find { it.id == id }?.let { it.label.ifBlank { it.email } }.orEmpty()
     /** "in uso in Lavoro, Casa". */

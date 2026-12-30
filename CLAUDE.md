@@ -23,15 +23,15 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 
 | Cartella | File |
 |---|---|
-| `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `Screen.kt` |
+| `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `MainPanes.kt`, `Screen.kt` |
 | `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSignatures.kt`, `TextsCopies.kt`, `TextsSettings.kt`, `TextsSite.kt` |
 | `appearance/` | `Ui.kt`, `Themes.kt`, `Motion.kt`, `Sheet.kt`, `PullBox.kt`, `Drawer.kt`, `SidePages.kt` |
 | `core/` | `Net.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Vault.kt`, `Stash.kt` |
 | `signin/` | `SignIn.kt`, `FromTheSite.kt`, `Invitation.kt`, `Lock.kt` |
 | `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
 | `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |
-| `reading/` | `Reading.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt`, `PdfReader.kt`, `PdfSheets.kt`, `Darken.kt` |
-| `writing/` | `Compose.kt`, `Editore.kt`, `Bar.kt`, `Looks.kt`, `Photo.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
+| `reading/` | `Reading.kt`, `Conversation.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt`, `PdfReader.kt`, `PdfSheets.kt`, `Darken.kt` |
+| `writing/` | `Compose.kt`, `Editore.kt`, `Bar.kt`, `Looks.kt`, `Photo.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `Helping.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
 | `signatures/` | `Signatures.kt`, `SignatureSettings.kt`, `SignatureEditor.kt`, `SignatureWords.kt` |
 | `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
 | `calendar/` | `Calendar.kt`, `WeekHours.kt`, `EventLookup.kt`, `Events.kt`, `EventSheet.kt`, `Reminders.kt`, `Places.kt`, `Invites.kt`, `Calendars.kt`, `CalendarSettings.kt` |
@@ -81,7 +81,7 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Allegati (`Attachments.kt`): dove finiscono e quali si aprono da soli sta in `Downloads.kt` (cartella scelta con il permesso del sistema, altrimenti Download; dallo spam niente si apre da solo). La fattura elettronica la legge il server (`/api/attachment/invoice`, campo `invoice` dell'allegato): qui si disegnano solo sezioni e righe.
 - Allegati con un virus (`blocked` nell'esito di `/api/message/check`, dal server 1.17): `safely` in `Attachments.kt` chiede conferma prima di aprirli.
 - Freccia delle caselle nel menu (1.27, chiesta dall'utente): piccola e tenue come sul sito, senza pillola, ma la zona che si tocca resta larga 104 e alta 56 dp. Non rimpicciolirla: la controlla `zz_two_mailboxes`.
-- Scrivere (1.29, `Editore.kt`): il testo è una pagina isolata (la stessa `Page` della lettura, CSP senza script) in cui l'app fa girare solo i suoi programmi, in `android/assets/writing/`. `formatting.js`, `pictures.js`, `signatures.js`, `signature_panels.js` e `pictures.css` sono **copie di `src/writing/` di posta-windows**, a loro volta fatte dal sito: si cambiano nel sito, poi `packaging/from_site.py` là e `cp ../posta-windows/src/writing/{formatting,pictures,signatures,signature_panels}.js ../posta-windows/src/writing/pictures.css android/assets/writing/` qui. Nostri sono solo `editor.js`, `editor.css` e `panel.css`. Prima della 1.29 era un `EditText`: tolto perché non può far girare il testo intorno a una foto né tenere una firma impaginata.
+- Scrivere (1.29, `Editore.kt`): il testo è una pagina isolata (la stessa `Page` della lettura, CSP senza script) in cui l'app fa girare solo i suoi programmi, in `android/assets/writing/`. `formatting.js`, `pictures.js`, `signatures.js`, `signature_panels.js`, `assistant.js` e `pictures.css` sono **copie di `src/writing/` di posta-windows**, a loro volta fatte dal sito: si cambiano nel sito, poi `packaging/from_site.py` là e `cp ../posta-windows/src/writing/{formatting,pictures,signatures,signature_panels,assistant}.js ../posta-windows/src/writing/pictures.css android/assets/writing/` qui. Nostri sono solo `editor.js`, `editor.css` e `panel.css`. Prima della 1.29 era un `EditText`: tolto perché non può far girare il testo intorno a una foto né tenere una firma impaginata.
 - La pagina cresce con il testo e scorre la schermata: `editor.js` dice quanto è alta, dov'è il cursore e dov'è la foto scelta (`dove`), e un dito sulla cornice della foto non fa scorrere (`dispatchTouchEvent`). Nelle firme invece (`fills`) scorre da sé, su foglio sempre chiaro.
 - `Editore.html` è ciò che la pagina ha detto per ultimo: prima di spedire, salvare o uscire si passa da `read`. Robolectric non esegue le pagine: gli script si provano in un browser vero con `android/tests/page.mjs`.
 - Firme (1.29, server 1.27): `Signatures.kt` sceglie come `signatures/choose.ts` del sito; cambiata a mano, una firma non si sostituisce cambiando casella.
