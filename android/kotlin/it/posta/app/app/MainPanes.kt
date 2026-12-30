@@ -35,7 +35,7 @@ private fun MainActivity.nothingOpen() {
 internal fun MainActivity.readHere(q: MailRef) {
     if (!panes.two || listing == null) { startActivity(Intent(this, Reading::class.java).putExtra("rif", q.json().toString())); return }
     if (pageOf != 0) pageOf(0)
-    if (conversation?.mailRef == q) return
+    if (conversation?.mailRef == q) { Mail.opened = conversation?.row; startActivity(Intent(this, Reading::class.java).putExtra("rif", q.json().toString())); return }
     conversation?.shut(); beside.removeAllViews()
     lateinit var newOne: Conversation
     newOne = Conversation(this, q, beside = true) { if (conversation === newOne) closeBeside() }
