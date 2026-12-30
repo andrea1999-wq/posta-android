@@ -13,16 +13,19 @@ internal class Drawer(c: Context, private val menu: View, private val panel: Vie
     private var x0 = 0f; private var y0 = 0f; private var base = 0f
     private var can = false; private var taken = false
     private var pace: VelocityTracker? = null
+    /** The menu is always in sight: nothing to pull. */
+    var still = false
 
     init {
         // On the very edge Android goes back: it leaves apps at most 200 dp of it, so they go where the thumb rests.
-        addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ -> val h = b - t; val tall = minOf(h, (200 * dp).toInt()); val from = ((h - tall) * .55f).toInt()
+        addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ -> if (still) return@addOnLayoutChangeListener; val h = b - t; val tall = minOf(h, (200 * dp).toInt()); val from = ((h - tall) * .55f).toInt()
             systemGestureExclusionRects = listOf(Rect(0, from, (BORDER * dp).toInt(), from + tall)) }
     }
     override fun onInterceptTouchEvent(e: MotionEvent) = watch(e)
     override fun onTouchEvent(e: MotionEvent): Boolean { watch(e); return can || taken }
 
     private fun watch(e: MotionEvent): Boolean {
+        if (still) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; taken = false; can = menu.visibility == View.VISIBLE || e.x <= BORDER * dp; pace?.recycle(); pace = if (can) VelocityTracker.obtain() else null }
             MotionEvent.ACTION_POINTER_DOWN -> if (!taken) can = false

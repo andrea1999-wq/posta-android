@@ -9,6 +9,7 @@ import org.json.*
 
 /** Where a signature, or a template, is made: its name, the text with the same bar as a message, the ready layouts and the icons of the services. It saves by itself. */
 class SignatureEditor : Screen() {
+    override val widest get() = 840
     private lateinit var x: JSONObject; private lateinit var label: EditText; private lateinit var text: Editore; private lateinit var state: TextView; private lateinit var footer: View
     /** As the server has it. */
     private var saved = ""; private var saving = false; private var design: Any = JSONObject.NULL

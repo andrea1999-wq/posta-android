@@ -10,7 +10,7 @@ import android.widget.*
 
 internal fun MainActivity.drawFolders() {
     // Closed, nobody sees it: it's filled when it opens. While it moves, drawing it again would make it stutter.
-    if (listing == null || menu.visibility != View.VISIBLE) return
+    if (listing == null || panes.menu == 0 && menu.visibility != View.VISIBLE) return
     if (inMotion) { foldersAfter = true; return }
     val from = Mail.mailboxes.sumOf { it.unreadOnly }
     subfolders.removeAllViews()
@@ -90,8 +90,8 @@ internal fun MainActivity.drawFolders() {
     }
     if (below) { topicList(); shared() }
     menuFooter.removeAllViews()
-    fun una(i: Int, n: String, f: () -> Unit) = menuFooter.addView(v.glyph(i, n) { closeMenu(f) })
-    menuFooter.addView(v.caption(Mail.io?.optString("name") ?: "", 14, hue = v.col.text2, rows = 1), spot(0, bulk = 1f).apply { marginStart = v.dp(18) })
+    fun una(i: Int, n: String, f: () -> Unit) = menuFooter.addView(v.glyph(i, n, measured = 38, inner = 18) { closeMenu(f) })
+    menuFooter.addView(v.caption(Mail.io?.optString("name") ?: "", 13, hue = v.col.text2, rows = 1), spot(0, bulk = 1f).apply { marginStart = v.dp(16) })
     if (Mail.io != null) una(R.drawable.i_mailboxes, tr("Caselle")) { Mailboxes(this) { folders(); readFrom(false) } }
     una(R.drawable.i_settings, tr("Impostazioni")) { startActivity(Intent(this, SettingsScreen::class.java)) }
     if (Mail.io != null) una(R.drawable.i_leave, tr("Esci")) { SettingsScreen.leave(this) }
@@ -100,7 +100,7 @@ internal fun MainActivity.drawFolders() {
 internal fun MainActivity.togetherName(d: Where) = d.topic?.let { id -> Mail.topics.find { it.id == id }?.label ?: tr("Categoria") } ?: singleName(d.folder)
 internal fun MainActivity.singleName(which: String) = when (which) { Where.STARS -> tr("Contrassegnate"); Where.SENT -> tr("Tutti gli inviati"); Where.SPAM -> tr("Tutto lo spam"); Where.DRAFTS -> tr("Tutte le bozze"); else -> tr("Tutto il cestino") }
 internal val MainActivity.menuIsOpen get() = listing != null && menu.visibility == View.VISIBLE
-internal fun MainActivity.openMenu() { prepareMenu(); menuSettle(true) }
+internal fun MainActivity.openMenu() { if (panes.menu > 0) return; prepareMenu(); menuSettle(true) }
 /** Filled and visible, but still outside the screen. */
 internal fun MainActivity.prepareMenu() { hideKeyboard(); panel.animate().cancel(); inMotion = false; menu.visibility = View.VISIBLE; drawFolders(); folders(); drawer.moveTo(-drawer.wide()) }
 /** From wherever the panel is, to fully open or closed. */

@@ -124,4 +124,5 @@ internal val TEXTS_APP = listOf(
     listOf("Server non raggiungibile, riprovo da sola", "Server unreachable, trying again on my own", "Server nicht erreichbar, ich versuche es weiter"),
     listOf("Apri Posta ed entra per ricevere gli avvisi", "Open Posta and sign in to get notifications", "Öffne Posta und melde dich an, um Benachrichtigungen zu erhalten"),
     listOf("Collegata al tuo server", "Connected to your server", "Mit deinem Server verbunden"),
+    listOf("Scegli un messaggio da leggere", "Choose a message to read", "Wähle eine Nachricht zum Lesen"),
 )

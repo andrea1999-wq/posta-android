@@ -37,14 +37,14 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 
 | Cartella | File |
 |---|---|
-| `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `Screen.kt` |
+| `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `MainPanes.kt`, `Screen.kt` |
 | `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSignatures.kt`, `TextsCopies.kt`, `TextsSettings.kt`, `TextsSite.kt` |
 | `appearance/` | `Ui.kt`, `Themes.kt`, `Motion.kt`, `Sheet.kt`, `PullBox.kt`, `Drawer.kt`, `SidePages.kt` |
 | `core/` | `Net.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Vault.kt`, `Stash.kt` |
 | `signin/` | `SignIn.kt`, `FromTheSite.kt`, `Lock.kt` |
 | `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
 | `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |
-| `reading/` | `Reading.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt` |
+| `reading/` | `Reading.kt`, `Conversation.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt` |
 | `writing/` | `Compose.kt`, `Editore.kt`, `Bar.kt`, `Looks.kt`, `Photo.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
 | `signatures/` | `Signatures.kt`, `SignatureSettings.kt`, `SignatureEditor.kt`, `SignatureWords.kt` |
 | `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
@@ -82,7 +82,7 @@ Le versioni sono nella forma X.Y dalla 1.0; il codice interno di Android si calc
 
 ## Che cosa segue la pagina web dal 26/12/2026
 
-Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozze, spam, cestino, contrassegnate); regole che contrassegnano (`StarRules.kt`); categorie (`Categories.kt`, `/api/topics`, elenco con `folder=\Topic:<id>`); pixel inviati (`Openings.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Recipients.kt`); peso degli allegati controllato (`Weight.kt`); file grandi su Google Drive e OneDrive (`BigFiles.kt`); in alto a destra il calendario, che fuori dalla posta in arrivo unificata diventa il tasto per tornarci (`cornerOf` in `MainActivity.kt`); accessi di Google e Microsoft (`ServerSignIns.kt`); 24 colori con suggerimento (`Tints.kt`); controllo automatico dei messaggi con lo scudo colorato (`Reading.kt`); allegati e lettore degli `.eml` (`Attachments.kt`, i PDF si scaricano come prima); stampa e PDF (`PrintOut.kt`); "Invia ora" con conto alla rovescia (`SendWait.kt`); menu che si apre dal bordo sinistro (`Drawer.kt`, solo nell'app); dimensione del testo (`Store.sizeOf`); dimensione di tutta l'interfaccia (`Store.zoom`, vale anche per il testo delle mail in `Page.kt`); righe di anteprima (`Store.rows`); avvisi con "Non disturbare" (`Notices.passes`); messaggio originale modificabile (`changeOriginal` in `Compose.kt`); HTML e Testo affiancati in cima ad "Altro" (`versions` in `Ui.kt`); barra di scorrimento a destra (`sideBar`): ogni vista nuova che scorre deve averla. Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Tests.kt` servizi e colori con il sito. Animazioni in `Motion.kt`: mentre il menu scorre elenco e cartelle non si ridisegnano (`inMotion` in `MainActivity.kt`), altrimenti lo scorrimento si perde; prima si disegna, poi si chiude.
+Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozze, spam, cestino, contrassegnate); regole che contrassegnano (`StarRules.kt`); categorie (`Categories.kt`, `/api/topics`, elenco con `folder=\Topic:<id>`); pixel inviati (`Openings.kt`); A, Cc e Ccn divisi, con un riquadro per indirizzo (`Recipients.kt`); peso degli allegati controllato (`Weight.kt`); file grandi su Google Drive e OneDrive (`BigFiles.kt`); in alto a destra il calendario, che fuori dalla posta in arrivo unificata diventa il tasto per tornarci (`cornerOf` in `MainActivity.kt`); accessi di Google e Microsoft (`ServerSignIns.kt`); 24 colori con suggerimento (`Tints.kt`); controllo automatico dei messaggi con lo scudo colorato (`Conversation.kt`); allegati e lettore degli `.eml` (`Attachments.kt`, i PDF si scaricano come prima); stampa e PDF (`PrintOut.kt`); "Invia ora" con conto alla rovescia (`SendWait.kt`); menu che si apre dal bordo sinistro (`Drawer.kt`, solo nell'app); dimensione del testo (`Store.sizeOf`); dimensione di tutta l'interfaccia (`Store.zoom`, vale anche per il testo delle mail in `Page.kt`); righe di anteprima (`Store.rows`); avvisi con "Non disturbare" (`Notices.passes`); messaggio originale modificabile (`changeOriginal` in `Compose.kt`); HTML e Testo affiancati in cima ad "Altro" (`versions` in `Ui.kt`); barra di scorrimento a destra (`sideBar`): ogni vista nuova che scorre deve averla. Con un server più vecchio le voci che non conosce restano nascoste. `POSTA_SITO=<posta-webui>/webui/web/src` fa confrontare a `Tests.kt` servizi e colori con il sito. Animazioni in `Motion.kt`: mentre il menu scorre elenco e cartelle non si ridisegnano (`inMotion` in `MainActivity.kt`), altrimenti lo scorrimento si perde; prima si disegna, poi si chiude.
 
 ## Elenco e foto
 
@@ -107,13 +107,20 @@ Testata con viste, ricerca e stella; cartelle di tutte le caselle (inviati, bozz
 - Tasti negli avvisi (`note`): sempre affiancati (`SideBySide`), anche con l'interfaccia al 130%.
 - Per saltare le prove, solo se lo chiede l'utente: push con `[skip ci]`, poi `gh workflow run app.yml -f prove=false`.
 
+## Tablet (1.30, chiesto dall'utente il 30/12/2026)
+
+- `Panes` in `MainPanes.kt` decide dalla misura della finestra, non dal tipo di apparecchio: da 700 × 480 dp elenco e mail affiancati, da 1100 anche il menu sempre in vista. Un telefono, anche di traverso, resta com'era. Vale con lo schermo diviso e con i pieghevoli: se la finestra cambia forma (`newShape`) la mail aperta resta aperta.
+- La mail è una `Conversation`, senza schermata: la contengono `Reading` sul telefono e `MainActivity` sul tablet. Per aprirne una si passa sempre da `readHere`, mai da `startActivity(Reading)`.
+- Con il menu fisso `menu` resta vuoto e nascosto, `menuIsOpen` è falso e `drawer.still` ferma il trascinamento: chi cambia elenco lo ridisegna (`drawFolders`).
+- Fogli e avvisi in basso al massimo 600 e 560 dp, in mezzo; le schermate a parte dicono in `widest` quanto si allargano.
+
 ## Impostazioni
 
 Dieci sezioni (`Sections.kt`), con ordine, nomi e colori identici a sito e PC: si cambiano nelle tre repo insieme, e `Tests.kt` le confronta con il sito se c'è `POSTA_SITO`. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. L'extra `"scheda"` è il posto nell'elenco: usare `FILTERS` e `SIGN_INS`. "Accessi e aggiornamenti" la vedono tutti (dalla 1.26): in cima versione e "Cerca aggiornamenti", sotto Google e Microsoft solo per chi gestisce. Le pagine si cambiano anche trascinando di lato (`SidePages.kt`, solo su Android per scelta dell'utente; regole in `Turning`): dietro la pagina si vede quale arriva, agli estremi resiste, e barre e campi di testo in uso tengono il loro gesto. Cambiando sezione la pagina scorre di lato (`go` in `SettingsScreen.kt`), ferma se le animazioni di Android sono spente.
 
 ## Regole
 
-- **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `inspect` in `Reading.kt`, prova `t_subscriptions_e_virus`.
+- **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `inspect` in `Conversation.kt`, prova `t_subscriptions_e_virus`.
 - **I loghi accanto alle mail non si tolgono**: in «Tutte le caselle» ogni riga dell'elenco ha, in fondo alla riga dell'oggetto, il logo del servizio della casella nel suo colore (sito: `LogoMono` in `MessageList.tsx`; PC: `r.logo` in `ui/mail.slint`; Android: `Logos.mono` in `MessageList.kt`), e a sinistra la foto o il logo del mittente. Vale per sito, Android e PC, uguali. Sul PC mancava (c'era solo una riga colorata) e l'utente l'ha chiesto il 29/12/2026: chi tocca l'elenco confronta le foto delle schermate con il sito prima di pubblicare.
 - Il pacchetto resta `it.posta.app`: lo usa l'accesso dal browser. La firma è nostra, nei segreti `ANDROID_P12` e `ANDROID_PASSWORD`: se si perde, l'app installata non si aggiorna più.
 - L'app dell'autore ha un'altra firma: va disinstallata prima di mettere questa. Dalla 1.9 prende gli aggiornamenti dalle release (`Update.kt`) e dalla 1.10 li propone all'avvio, al massimo una volta l'ora; niente si scarica senza un sì: la chiave privata degli aggiornamenti è nel segreto `CHIAVE_AGGIORNAMENTI`, la pubblica nella variabile `CHIAVE_PUBBLICA`. Se si perde o si cambia, le app installate rifiutano gli aggiornamenti. Tenendo premuto "Cerca aggiornamenti" si sceglie un'altra repo, con token se è privata: il token va solo a `api.github.com`.

@@ -25,6 +25,8 @@ abstract class Screen : Activity() {
     internal var below: ((Int) -> Unit)? = null
     /** Quanto stanno in alto gli avvisi: sopra la barra, dove c'è. */
     protected open val noticeSpace get() = 14
+    /** The widest the content gets, in dp, in the middle of a large window. 0: all of it. */
+    protected open val widest get() = 0
     /** Una finestra del sistema (data, ora) aperta adesso. */
     internal var windowOf: Dialog? = null
 
@@ -72,10 +74,12 @@ abstract class Screen : Activity() {
         borders = intArrayOf(s, a, d, g)
         // La tastiera è ben più alta della barra dei gesti: lì sotto non si disegna mai.
         val upTo = below != null && g < v.dp(120)
-        inner.setPadding(s, a, d, if (upTo) 0 else g); shutOne.setPadding(s, a, d, g); below?.invoke(if (upTo) g else 0)
+        val room = if (widest == 0) 0 else maxOf(0, (resources.displayMetrics.widthPixels - s - d - v.dp(widest)) / 2)
+        inner.setPadding(s + room, a, d + room, if (upTo) 0 else g); shutOne.setPadding(s, a, d, g); below?.invoke(if (upTo) g else 0)
         sheets.forEach { it.edges(borders) }
         (thinBar?.layoutParams as? FrameLayout.LayoutParams)?.let { it.bottomMargin = g + v.dp(noticeSpace); thinBar?.requestLayout() }
     }
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); edges(borders[0], borders[1], borders[2], borders[3]) }
     internal fun reveal(x: View) {
         inner.removeAllViews(); inner.addView(x, FrameLayout.LayoutParams(FULL, FULL))
         edges(borders[0], borders[1], borders[2], borders[3]); cover()
@@ -137,7 +141,7 @@ abstract class Screen : Activity() {
         fun via() { if (thinBar === f) { thinBar = null; rootOf.removeView(f) } }
         for ((label, perform) in listOfNotNull(moreOf, pushButton?.let { it to isDown })) f.addView(v.caption(label, 15, true, 0xFF8FBEFF.toInt()).apply { setPadding(v.dp(14), v.dp(11), v.dp(14), v.dp(11)); background = v.tap(null, 99); accessibilityDelegate = Ui.PUSH; setOnClickListener { via(); perform(this@Screen) } })
         thinBar = f
-        rootOf.addView(f, FrameLayout.LayoutParams(FULL, CORRECT, Gravity.BOTTOM).apply { v.dp(14).let { setMargins(it, it, it, borders[3] + v.dp(noticeSpace)) } })
+        rootOf.addView(f, FrameLayout.LayoutParams(if (resources.displayMetrics.widthPixels > v.dp(640)) v.dp(560) else FULL, CORRECT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { v.dp(14).let { setMargins(it, it, it, borders[3] + v.dp(noticeSpace)) } })
         cover()
         if (part <= 0) { THREAD.postDelayed(::via, if (pushButton != null) 7000 else 4500); return }
         fun conta() { if (thinBar !== f || isDestroyed) return; val lacks = part - android.os.SystemClock.elapsedRealtime(); if (lacks <= 0) { via(); return }; val tell = Weight.joinUp(SendWait.departure(lacks) { t, x -> tr(t, x) }, caption); if (written.text.toString() != tell) written.text = tell; THREAD.postDelayed(::conta, 250) }

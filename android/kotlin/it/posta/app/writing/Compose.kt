@@ -13,6 +13,7 @@ import org.json.*
 
 /** Un messaggio da scrivere: nuovo, risposta, inoltro o bozza ripresa. */
 class Compose : Screen() {
+    override val widest get() = 840
     private lateinit var from: TextView; private lateinit var a: AddressField; private lateinit var cc: AddressField; private lateinit var ccn: AddressField
     private lateinit var subjectLine: EditText; private lateinit var caption: Editore; private lateinit var attachments: LinearLayout; private lateinit var rest: LinearLayout; private lateinit var more: TextView; private lateinit var quotation: Remover
     private lateinit var submit: TextView; private lateinit var clock: ImageButton; private lateinit var save: TextView; private lateinit var eye: ImageButton

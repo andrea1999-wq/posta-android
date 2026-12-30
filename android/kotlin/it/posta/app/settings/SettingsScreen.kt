@@ -20,6 +20,7 @@ import org.json.JSONObject
 
 /** Le impostazioni di Posta (valgono ovunque), quelle di questo telefono e il server a cui collegarsi. Stesse sezioni del web (`Sections.kt`). */
 class SettingsScreen : Screen() {
+    override val widest get() = 840
     override val motivo get() = tr("Impostazioni di Posta")
     private lateinit var bodyOf: LinearLayout; private lateinit var scrolls: ScrollView; private lateinit var tabs: FrameLayout; private lateinit var pages: FrameLayout
     private var tab = 0

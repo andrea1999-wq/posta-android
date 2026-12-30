@@ -41,7 +41,7 @@ jobs:
     # Two halves at the same time, each with a server of its own.
     strategy:
       fail-fast: false
-      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest }] }
+      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.TabletTest }] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

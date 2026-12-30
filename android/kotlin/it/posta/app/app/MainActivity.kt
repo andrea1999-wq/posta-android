@@ -28,6 +28,8 @@ class MainActivity : Screen() {
     private lateinit var pages: FrameLayout
     /** 0 posta, 1 calendario. */
     internal var pageOf = 0
+    /** How the window is shared out, the message open next to the list and its place, and the room to leave at the bottom (`MainPanes.kt`). */
+    internal var panes = Panes(0, 0); internal var conversation: Conversation? = null; internal lateinit var beside: FrameLayout; internal var bottomRoom = 0
     internal var choices: List<Piece> = emptyList()
     internal val openedOnes = HashSet<String>()
     /** Le caselle aperte o chiuse a mano nel menu. */
@@ -37,8 +39,10 @@ class MainActivity : Screen() {
     private var uploading = false; /** The first page is being read: the wheel at the top is about that, not about older mail. */ private var renew = false; /** Searching, some mailboxes haven't answered yet. */ private var lookUp = false; private var toReload = false; internal var lette = 1
     override val noticeSpace get() = if (listing == null) 14 else 90
 
-    override fun onCreate(b: Bundle?) { super.onCreate(b); pageOf = minOf(1, b?.getInt("pagina") ?: 0); Notices.channels(this); if (b == null) openUp(intent) else launch() }
-    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("pagina", pageOf) }
+    override fun onCreate(b: Bundle?) { super.onCreate(b); pageOf = minOf(1, b?.getInt("pagina") ?: 0); Notices.channels(this); if (b == null) openUp(intent) else { launch(); b.getString("aperta")?.let { if (panes.two && pageOf == 0) readHere(MailRef(JSONObject(it))) } } }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("pagina", pageOf); conversation?.let { Mail.opened = it.row; b.putString("aperta", it.mailRef.json().toString()) } }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); newShape() }
+    override fun onDestroy() { conversation?.shut(); conversation = null; super.onDestroy() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); openUp(i) }
 
     private fun openUp(i: Intent) {
@@ -63,7 +67,7 @@ class MainActivity : Screen() {
         // Among the starred ones the address also says the message's own folder.
         val folder = if (p.size >= 3 && p[0] == "mail") p.drop(2).joinToString("/") else if (singleOne == null) "INBOX" else u.getQueryParameter("in") ?: Mail.mailboxes.find { it.id == o[1] }?.folders?.find { it.usage == singleOne }?.route ?: return
         Mail.opened = null
-        startActivity(Intent(this, Reading::class.java).putExtra("rif", MailRef(o[1], folder, o[3].toLong(), o[2]).json().toString()))
+        readHere(MailRef(o[1], folder, o[3].toLong(), o[2]))
     }
 
     /** That very message in Sent. Its subject is only searched for with an older server, or when the mailbox doesn't find it. */
@@ -72,8 +76,8 @@ class MainActivity : Screen() {
         perform({ Net.route(Api.obj(this, "GET", "/api/tracked/open?accountId=" + Api.q(c) + "&messageId=" + Api.q(m.optString("messageId"))).optString("url"))!! },
             { passes(Where(c, Mail.mailboxes.find { it.id == c }?.folders?.find { it.usage == "sent" }?.route ?: "Sent", m.optString("subject"))) }) { go(Uri.parse("https://x$it")) }
     }
-    private fun launch() {
-        listing = null; calendar = null; chosenOnes.clear(); closeSheets(); viaStill()
+    internal fun launch() {
+        conversation?.shut(); conversation = null; listing = null; calendar = null; chosenOnes.clear(); closeSheets(); viaStill()
         if (Store.signIn(this) == null) { below = null; pageOf = 0; SignIn(this, ::launch); return }
         construct(); redraw()
         if (Mail.io == null) inizia() else { readFrom(false); if (Mail.mailboxes.isEmpty()) folders() }
@@ -128,23 +132,27 @@ class MainActivity : Screen() {
     // ---- struttura -----------------------------------------------------------------------------------
 
     private fun construct() {
-        mailPage = mailPageView()
+        panes = Panes.of(this)
+        mailPage = mailPageView().let { if (panes.two) sideBySide(it) else it }
         lookup = Lookup(this) { q -> passes(Mail.place.copy(search = q)) }
         subfolders = v.stack(0)
         val scrolls = ScrollView(this).apply { sideBar(v); addView(subfolders) }
-        menuFooter = v.row().apply { minimumHeight = v.dp(56); setPadding(0, 0, v.dp(8), 0) }
-        panel = v.stack(0, scrolls.apply { layoutParams = spot(FULL, 0, 1f) }, v.line(), menuFooter).apply { setBackgroundColor(v.col.menu); isClickable = true; elevation = v.dp(12).toFloat() }
-        menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { closeMenu() }; addView(panel, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), FULL)) }
+        menuFooter = v.row().apply { minimumHeight = v.dp(46); setPadding(0, 0, v.dp(8), 0) }
+        panel = v.stack(0, scrolls.apply { layoutParams = spot(FULL, 0, 1f) }, v.line(), menuFooter).apply { setBackgroundColor(v.col.menu); isClickable = true; if (panes.menu == 0) elevation = v.dp(12).toFloat() }
+        menu = FrameLayout(this).apply { setBackgroundColor(0x6B0A0C14); isClickable = true; visibility = View.GONE; setOnClickListener { closeMenu() }; if (panes.menu == 0) addView(panel, FrameLayout.LayoutParams(minOf(v.dp(330), resources.displayMetrics.widthPixels - v.dp(52)), FULL)) }
         writeOut = v.glyph(R.drawable.i_write, tr("Scrivi"), Color.WHITE, measured = 62, inner = 24) { if (pageOf == 1) calendar?.newer() else startActivity(Intent(this, Compose::class.java)) }.apply { background = v.tap(v.rounded(v.col.full, 20), 20); elevation = v.dp(8).toFloat() }
         pages = FrameLayout(this)
         drawer = Drawer(this, menu, panel, ::prepareMenu, ::menuSettle)
+        drawer.still = panes.menu > 0; val from = v.dp(panes.menu)
         val everything = drawer.apply {
-            addView(pages, FrameLayout.LayoutParams(FULL, FULL))
+            if (panes.menu > 0) addView(panel, FrameLayout.LayoutParams(from, FULL))
+            addView(pages, FrameLayout.LayoutParams(FULL, FULL).apply { leftMargin = from })
             addView(writeOut, FrameLayout.LayoutParams(v.dp(62), v.dp(62), Gravity.BOTTOM or Gravity.END).apply { rightMargin = v.dp(14) })
-            addView(lookup.viewOf.apply { elevation = v.dp(10).toFloat() }, FrameLayout.LayoutParams(FULL, FULL))
+            addView(lookup.viewOf.apply { elevation = v.dp(10).toFloat() }, FrameLayout.LayoutParams(if (panes.two) v.dp(panes.list) else FULL, FULL).apply { leftMargin = from })
             addView(menu.apply { elevation = v.dp(12).toFloat() }, FrameLayout.LayoutParams(FULL, FULL))
         }
         below = { b ->
+            bottomRoom = b; conversation?.below(b)
             (writeOut.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); writeOut.layoutParams = it }
             (chosen.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); chosen.layoutParams = it }
             val footer = b + v.dp(96); listing?.setPadding(0, 0, 0, footer); lookup.viewOf.setPadding(0, 0, 0, b); panel.setPadding(0, 0, 0, b); calendar?.footer(footer)
@@ -159,6 +167,7 @@ class MainActivity : Screen() {
         val x = if (n == 1) calendar!!.viewOf else mailPage
         if (pages.getChildAt(0) !== x) { pages.removeAllViews(); pages.addView(x, FrameLayout.LayoutParams(FULL, FULL)); x.alpha = 0f; x.animate().alpha(1f).setDuration(Motion.DROPDOWN) }
         writeOut.setImageResource(if (n == 1) R.drawable.i_plus else R.drawable.i_write); (if (n == 1) tr("Nuovo evento") else tr("Scrivi")).let { writeOut.contentDescription = it; writeOut.tooltipText = it }
+        placeWriteOut(); if (panes.menu > 0) drawFolders()
         writeOut.visibility = if (n == 0 && chosenOnes.isNotEmpty()) View.GONE else View.VISIBLE
         if (n == 1) calendar!!.readFrom()
     }
@@ -200,7 +209,7 @@ class MainActivity : Screen() {
         slow = v.glyph(R.drawable.i_search, tr("Cerca"), measured = 42, inner = 24) { openSearch() }
         val calendar = v.glyph(R.drawable.i_calendar, tr("Calendario"), measured = 42, inner = 24) { pageOf(1) }
         allThe = v.glyph(R.drawable.i_all, tr("Tutte le caselle"), v.col.accent, v.col.active, measured = 42, inner = 22) { passes(Where()) }
-        header = v.row(v.glyph(R.drawable.i_menu, tr("Cartelle"), measured = 46, inner = 25) { openMenu() }, label, stars, slow, allThe, calendar).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
+        header = v.row(v.glyph(R.drawable.i_menu, tr("Cartelle"), measured = 46, inner = 25) { openMenu() }.apply { if (panes.menu > 0) visibility = View.GONE }, label, stars, slow, allThe, calendar).apply { setPadding(v.dp(8), 0, v.dp(8), 0) }
         searchPlace = FrameLayout(this).apply { visibility = View.GONE; setPadding(v.dp(14), v.dp(2), v.dp(14), v.dp(8)); addView(search, FrameLayout.LayoutParams(FULL, CORRECT)) }
         chosen = v.row().apply { background = v.rounded(v.col.surface, 99, v.col.border); elevation = v.dp(10).toFloat(); isClickable = true; setPadding(v.dp(18), 0, v.dp(6), 0); visibility = View.GONE }
         placeholderText = v.caption("", 15.5, hue = v.col.muted).apply { gravity = Gravity.CENTER; layoutParams = spot(above = v.dp(10)) }
@@ -263,8 +272,8 @@ class MainActivity : Screen() {
     /** What was asked for with the menu open, once it is out of the way. */
     internal var menuAfter: (() -> Unit)? = null
     internal fun passes(d: Where) {
-        Mail.emptyOut(d); lette = 1; uploading = false; renew = false; lookUp = false; toReload = false; chosenOnes.clear(); openedOnes.clear()
-        if (pageOf != 0) pageOf(0)
+        Mail.emptyOut(d); lette = 1; uploading = false; renew = false; lookUp = false; toReload = false; chosenOnes.clear(); openedOnes.clear(); closeBeside()
+        if (pageOf != 0) pageOf(0) else if (panes.menu > 0) drawFolders()
         redraw(); listing?.run { setSelection(0); animate().cancel(); alpha = 0f; animate().alpha(1f).setDuration(Motion.DROPDOWN) }; readFrom(true)
         thenClose()
     }
@@ -340,7 +349,7 @@ class MainActivity : Screen() {
     /** Asked while older mail was loading. */
     private fun thenReload() { if (toReload) { toReload = false; readFrom(false, fresh = true) } }
 
-    override fun repaint() { redraw() }
+    override fun repaint() { conversation?.renew(); redraw() }
     internal fun redraw() {
         val l = listing ?: return
         if (inMotion) { listLater = true; return }
@@ -356,7 +365,7 @@ class MainActivity : Screen() {
         tr("Contrassegnate da leggere: {0}", Mail.stars).let { stars.getChildAt(0).contentDescription = it; stars.getChildAt(0).tooltipText = it }
         allThe.visibility = if (d.singleInbox) View.GONE else View.VISIBLE
         // One more button: the name gives up some room, so it still fits.
-        heading.textSize = if (d.singleInbox) 22f else 19f; heading.maxWidth = resources.displayMetrics.widthPixels - v.dp(46 * 2 + 42 * (if (d.singleInbox) 2 else 3) + 54)
+        heading.textSize = if (d.singleInbox) 22f else 19f; heading.maxWidth = (if (panes.two) v.dp(panes.list) else resources.displayMetrics.widthPixels) - v.dp(46 * 2 + 42 * (if (d.singleInbox) 2 else 3) + 54)
         showSearch()
         lookup.inputField.hint = if (d.mailbox == null && Mail.mailboxes.size > 1) tr("Cerca in tutte le caselle") else tr("Cerca in questa cartella")
         notices.removeAllViews()
@@ -384,6 +393,7 @@ class MainActivity : Screen() {
         for ((k, x) in before) if (k in via) fade(l, x)
         ((l.adapter as HeaderViewListAdapter).wrappedAdapter as Rows).notifyDataSetChanged()
         if (before.isNotEmpty()) moveIt(l, newOnes, before.mapValues { it.value.top })
+        if (leftTheList(via)) closeBeside()
     }
     /** What the list showed last, to tell new mail from another list. */
     private var lastOnes: Pair<Where, List<MailRef>>? = null
@@ -415,6 +425,7 @@ class MainActivity : Screen() {
             lookup.opened -> lookup.shut()
             chosenOnes.isNotEmpty() && pageOf == 0 -> { chosenOnes.clear(); redraw() }
             menuIsOpen -> closeMenu()
+            conversation != null && pageOf == 0 -> closeBeside()
             pageOf != 0 -> pageOf(0)
             Mail.place.search.isNotEmpty() -> passes(Mail.place.copy(search = ""))
             Mail.place != Where() -> passes(Where())
