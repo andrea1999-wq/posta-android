@@ -119,7 +119,7 @@ internal class BigFiles(private val s: Screen) {
     /** Connecting Google Drive alone, from the sign-ins. */
     fun linkUpGoogle(done: () -> Unit) { val f = Sheet(s, s.tr("Collega {0}", "Google Drive")); f.bodyOf.addView(linkUp(f, listOf("google"), "") { f.shut(); done() }); f.openUp() }
     private fun linkUp(f: Sheet, who: List<String>, email: String, done: () -> Unit) = v.stack(8).apply {
-        fun enter(x: String) { removeAllViews(); addView(FromTheSite(f, x, { JSONObject().put("email", email).put("displayName", "").put("color", "") }, file = true) { done() }.viewOf) }
+        fun enter(x: String) { removeAllViews(); addView(FromTheSite(f, x, { JSONObject().put("email", email).put("displayName", "").put("color", "") }, file = true) { _, _ -> done() }.viewOf) }
         if (who.size == 1) enter(who[0]) else for (x in who) addView(v.button(s.tr("Collega {0}", DRIVES.getValue(x)), false, if (x == "google") R.drawable.i_google else R.drawable.i_microsoft) { enter(x) })
     }
     private fun label(d: JSONObject) = DRIVES[d.optString("kind")] ?: d.optString("kind")

@@ -27,7 +27,7 @@ internal class Attachments(private val s: Screen, private val q: MailRef, privat
     fun mailRow(x: JSONObject, inner: List<Int> = emptyList(), rootOf: JSONObject = x): View {
         val label = x.optString("filename"); val message = eMessage(label, x.optString("mimeType")); val invoice = !message && x.optBoolean("invoice"); val pdf = label.endsWith(".pdf", ignoreCase = true)
         // A PDF is already made to be read: the invoice inside it has a button of its own.
-        val reads = pdf || PdfReader.isPdf(x); val open: () -> Unit = if (message) ({ readFrom(x, inner, rootOf) }) else if (invoice && !pdf) ({ invoice(x, inner, rootOf) }) else if (reads) ({ s.startActivity(Intent(s, PdfReader::class.java).putExtra("nome", label).putExtra("dove", asked(rootOf, inner))) }) else ({ download(x, inner, rootOf) })
+        val reads = Store.pdfInside(s) && (pdf || PdfReader.isPdf(x)); val open: () -> Unit = if (message) ({ readFrom(x, inner, rootOf) }) else if (invoice && !pdf) ({ invoice(x, inner, rootOf) }) else if (reads) ({ s.startActivity(Intent(s, PdfReader::class.java).putExtra("nome", label).putExtra("dove", asked(rootOf, inner))) }) else ({ download(x, inner, rootOf) })
         val tap = { safely(listOf(rootOf), open) }
         val apart = message || invoice || reads
         val end = if (apart) v.glyph(R.drawable.i_download, s.tr("Scarica"), v.col.muted, 0, 40, 17) { safely(listOf(rootOf)) { download(x, inner, rootOf) } } else v.figure(R.drawable.i_download, v.col.muted, 17)

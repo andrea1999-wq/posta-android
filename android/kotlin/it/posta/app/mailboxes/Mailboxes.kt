@@ -45,6 +45,8 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
         private var withPassword = old != null && site0 == null && service?.imap != null
         private var byHand = false; private var found: JSONObject? = null; private var confirmed = false
         private var turn = 0; private var details = old != null
+        /** Chosen here and not kept yet; null: left as it was. */
+        private var sound: String? = null
         private val site get() = site0 ?: if (withPassword) null else service?.site
         init { if (old != null) signIn() else address() }
 
@@ -68,8 +70,11 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
                 v.explain(s.tr("Il servizio lo riconosco io. Se il dominio è tuo cerco i server chiedendo solo del dominio, mai dell'indirizzo intero."))))
             f.bodyOf.addView(v.labelOf(s.tr("O scegli il servizio")).apply { setPadding(v.dp(8), v.dp(6), 0, 0) })
             f.bodyOf.addView(v.grid(providers.filter { it.firstOne }.map { x -> x.label to { uses(x) } } + (s.tr("Altri…") to { s.choose(s.tr("Altri servizi"), providers.filter { !it.firstOne }.map { x -> Screen.Entry(x.label, logo = Logos.full(x.id)) { uses(x) } } + Screen.Entry(s.tr("Scrivo i server a mano"), R.drawable.i_write) { hand() }) }), providers.filter { it.firstOne }.map { Logos.full(it.id) }))
+            sounds()
             ok = v.button(s.tr("Continua")) { continua(ok) }; f.push(ok)
         }
+        /** The sound of its new mail: kept once the mailbox has its name on the server. */
+        private fun sounds() { if (Sounds.known) f.bodyOf.addView(v.tab(v.labelOf(s.tr("Suono della posta nuova")), Sounds.picker(s, s.tr("Suono della posta nuova"), { sound ?: Sounds.of(old?.id) }) { sound = it })) }
         private fun uses(x: Provider) { turn++; service = x; withPassword = false; found = null; byHand = false; Providers.withProvider(m, x); signIn() }
         private fun hand() { turn++; service = null; found = null; byHand = true; signIn() }
         /** Dal solo indirizzo ai server. La password non serve e non viene mandata. */
@@ -123,6 +128,7 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             }
             if (byHand && site == null) { f.bodyOf.addView(server("imap")); f.bodyOf.addView(server("smtp")) }
             if (details || byHand) f.bodyOf.addView(remainder(site != null)) else f.bodyOf.addView(v.button(if (site != null) s.tr("Nome, colore") else s.tr("Nome, colore e server"), false, bare = true) { details = true; signIn() })
+            sounds()
             val tryOut = if (site == null) v.button(s.tr("Prova"), false) {} else null
             val save = if (site == null || old != null) v.button(if (old != null) s.tr("Salva") else s.tr("Collega")) {} else null
             tryOut?.setOnClickListener { submit(true, tryOut, save) }; save?.setOnClickListener { submit(false, tryOut, save) }
@@ -157,12 +163,12 @@ internal class Mailboxes(private val s: Screen, private val changedOnes: () -> U
             val b = if (tryOut) p!! else k!!; val label = b.text; b.text = if (tryOut) s.tr("Provo…") else s.tr("Mi collego…")
             fun enabledOnes(yes: Boolean) { p?.isEnabled = yes; k?.isEnabled = yes }
             enabledOnes(false); s.hideKeyboard(); val id = old?.id
-            s.perform({ when { tryOut -> Api.text(s, "POST", "/api/accounts/test", JSONObject().put("account", j).apply { if (id != null) put("id", id) }, 90_000); id != null -> Api.text(s, "PUT", "/api/accounts/" + Api.q(id), j, 90_000); else -> Api.text(s, "POST", "/api/accounts", j, 90_000) } }, { e -> enabledOnes(true); b.text = label; s.slip(e) }) {
+            s.perform({ when { tryOut -> Api.text(s, "POST", "/api/accounts/test", JSONObject().put("account", j).apply { if (id != null) put("id", id) }, 90_000); id != null -> Api.text(s, "PUT", "/api/accounts/" + Api.q(id), j, 90_000); else -> Api.text(s, "POST", "/api/accounts", j, 90_000) } }, { e -> enabledOnes(true); b.text = label; s.slip(e) }) { r ->
                 enabledOnes(true); b.text = label
-                if (tryOut) s.notice(s.tr("Collegamento riuscito, in arrivo e in uscita.")) else finished(null)
+                if (tryOut) s.notice(s.tr("Collegamento riuscito, in arrivo e in uscita.")) else finished(null, id ?: try { JSONObject(r).str("id") } catch (e: JSONException) { null })
             }
         }
-        private fun finished(notice: String?) { turn++; readAgain { list(); if (notice != null) s.notice(notice) } }
+        private fun finished(notice: String?, id: String?) { turn++; sound?.let { k -> if (id != null) Sounds.save(s, id, k) }; readAgain { list(); if (notice != null) s.notice(notice) } }
     }
     private companion object {
         const val FREE = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD

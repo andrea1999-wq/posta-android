@@ -119,8 +119,10 @@ abstract class Screen : Activity() {
         front = true; rightNow = WeakReference(this)
         Lock.hideAway(this)
         if (!cover()) Lock.inner() else if (Lock.byItself()) unlock()
-        toTell?.let { d -> toTell = null; notice(d.caption, d.pushButton, d.moreOf, d.part, d.perform) }
+        toTell?.let { d -> toTell = null; notice(d.caption, d.pushButton, d.moreOf, d.part, isDown = d.perform) }
     }
+    /** Out of sight. The notices keep the app alive all day: what can be read again doesn't stay in memory meanwhile. */
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_UI_HIDDEN) Mail.lighter(applicationContext) }
     override fun onPause() { super.onPause(); front = false; Lock.outside(); if (isFinishing) hideKeyboard() }
 
     /** Fa `lavoro` in sottofondo e poi `fatto` qui, se la schermata c'è ancora. */
@@ -133,7 +135,7 @@ abstract class Screen : Activity() {
     internal fun goneOut() { Mail.forgetIt(this); startActivity(android.content.Intent(this, MainActivity::class.java).setAction("it.posta.app.NUOVO").addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (this !is MainActivity) finish() }
 
     /** Una riga in basso, con un eventuale pulsante. */
-    internal fun notice(caption: String, pushButton: String? = null, /** A second button, before the main one. */ moreOf: Pair<String, (Screen) -> Unit>? = null, /** When the message leaves (uptime): it counts down, with `testo` after, and stays until then. */ part: Long = 0, isDown: (Screen) -> Unit = {}) {
+    internal fun notice(caption: String, pushButton: String? = null, /** A second button, before the main one. */ moreOf: Pair<String, (Screen) -> Unit>? = null, /** When the message leaves (uptime): it counts down, with `testo` after, and stays until then. */ part: Long = 0, /** How long it stays, without a departure. */ lasts: Long = if (pushButton != null) 7000 else 4500, isDown: (Screen) -> Unit = {}) {
         thinBar?.let(rootOf::removeView)
         val written = v.caption(caption, 14.5, hue = Color.WHITE)
         val f = v.row(written.apply { layoutParams = spot(0, bulk = 1f); accessibilityLiveRegion = if (part > 0) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE })
@@ -143,7 +145,7 @@ abstract class Screen : Activity() {
         thinBar = f
         rootOf.addView(f, FrameLayout.LayoutParams(if (resources.displayMetrics.widthPixels > v.dp(640)) v.dp(560) else FULL, CORRECT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { v.dp(14).let { setMargins(it, it, it, borders[3] + v.dp(noticeSpace)) } })
         cover()
-        if (part <= 0) { THREAD.postDelayed(::via, if (pushButton != null) 7000 else 4500); return }
+        if (part <= 0) { THREAD.postDelayed(::via, lasts); return }
         fun conta() { if (thinBar !== f || isDestroyed) return; val lacks = part - android.os.SystemClock.elapsedRealtime(); if (lacks <= 0) { via(); return }; val tell = Weight.joinUp(SendWait.departure(lacks) { t, x -> tr(t, x) }, caption); if (written.text.toString() != tell) written.text = tell; THREAD.postDelayed(::conta, 250) }
         conta()
     }
@@ -198,7 +200,7 @@ abstract class Screen : Activity() {
         val THREAD = Handler(Looper.getMainLooper())
         val THREADS = Executors.newCachedThreadPool()
         /** Una riga in basso sulla schermata che è davanti, o sulla prossima. */
-        fun say(caption: String, pushButton: String? = null, moreOf: Pair<String, (Screen) -> Unit>? = null, part: Long = 0, perform: (Screen) -> Unit = {}) { val s = rightNow.get(); if (front && s != null && !s.isFinishing) s.notice(caption, pushButton, moreOf, part, perform) else toTell = Said(caption, pushButton, moreOf, part, perform) }
+        fun say(caption: String, pushButton: String? = null, moreOf: Pair<String, (Screen) -> Unit>? = null, part: Long = 0, perform: (Screen) -> Unit = {}) { val s = rightNow.get(); if (front && s != null && !s.isFinishing) s.notice(caption, pushButton, moreOf, part, isDown = perform) else toTell = Said(caption, pushButton, moreOf, part, perform) }
         fun news() { THREAD.post { if (front) rightNow.get()?.newMail() } }
     }
 }

@@ -63,7 +63,7 @@ internal class Calendars(private val s: Screen, private var sources: List<JSONOb
         if (x.site != null && x.site in Mail.signIns && !withAddress) {
             // Si propone un indirizzo solo se non ci sono dubbi su quale.
             val email = Mail.mailboxes.filter { it.store.str("oauth") == x.site || his(it) }.singleOrNull()?.email ?: ""
-            c.addView(FromTheSite(f, x.site, { JSONObject().put("email", email).put("displayName", "").put("color", "") }, calendars = true) { a -> if (a != null) s.notice(a); perform("GET", "/api/calendars") }.viewOf)
+            c.addView(FromTheSite(f, x.site, { JSONObject().put("email", email).put("displayName", "").put("color", "") }, calendars = true) { a, _ -> if (a != null) s.notice(a); perform("GET", "/api/calendars") }.viewOf)
             c.addView(v.button(s.tr("Usa l’indirizzo segreto iCal, in sola lettura"), false, bare = true) { form(x, true) }.apply { layoutParams = spot(above = v.dp(8)) }); return
         }
         x.note?.let { c.addView(v.explain(it).apply { layoutParams = spot(below = v.dp(12)) }) }

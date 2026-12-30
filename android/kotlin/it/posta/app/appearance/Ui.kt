@@ -415,6 +415,8 @@ internal object Foto {
             place.listFiles()?.takeIf { it.size > FILE }?.sortedBy { it.lastModified() }?.take(FILE / 8)?.forEach { it.delete() }
         } catch (e: java.io.IOException) { }
     }
+    /** The pictures only: who has none is remembered, so nobody is asked twice. */
+    fun lighter() { lots.values.removeAll { it != null } }
     fun forgetIt(c: Context) { lots.clear(); versions.clear(); Screen.THREADS.execute { folder(c).deleteRecursively() } }
 }
 

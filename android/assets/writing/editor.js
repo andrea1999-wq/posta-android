@@ -5,7 +5,7 @@
   const say = (t, v) => window.ipc.postMessage(JSON.stringify({ t, v: v ?? '' }));
   const grows = !!window.postaGrows;
   const body = document.body;
-  let first = null, timer = 0, F = null, R = null, seen = '', picture = null, panel = null, places = '';
+  let first = null, timer = 0, F = null, R = null, seen = '', picture = null, panel = null, places = '', given = null;
   const now = () => body.innerHTML;
   const changed = () => { clearTimeout(timer); timer = setTimeout(() => say('html', now()), 250); };
   const signature = () => body.querySelector('.posta-firma,[data-firma]');
@@ -73,6 +73,9 @@
     // The text written so far, for the assistant; and what it proposes, in its place.
     mio() { return Assistant.writtenSoFar(body); },
     riscrivi(t) { Assistant.putText(body, t); done(); },
+    // The same without asking, unless one went on writing since `was`; and one's own text back, `sure` if it was changed after.
+    riscriviSe(t, was) { if (this.mio() !== was) return false; const b = now(); this.riscrivi(t); given = [b, now()]; return true; },
+    rimetti(sure) { if (!given) return true; if (!sure && now() !== given[1]) return false; body.innerHTML = given[0]; given = null; done(); return true; },
     // A ready-made reply, where one was writing.
     pronta(h) { back(); const r = getSelection(), l = Assistant.putHtml(body, h, r.rangeCount && body.contains(r.anchorNode) ? r.getRangeAt(0) : null); done(); if (l) getSelection().collapse(l, l.childNodes.length); },
     togliLink(u) { for (const a of [...body.querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); done(); },

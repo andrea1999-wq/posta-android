@@ -160,4 +160,8 @@ internal val TEXTS_WRITING = listOf(
     listOf("Chiedi di nuovo", "Ask again", "Noch einmal fragen"),
     listOf("Assistente: scrivi o migliora il testo", "Assistant: write or improve the text", "Assistent: Text schreiben oder verbessern"),
     listOf("Cc/Ccn", "Cc/Bcc", "Cc/Bcc"),
+    listOf("Il testo di {0} è nel messaggio", "The text by {0} is in the message", "Der Text von {0} ist in der Nachricht"),
+    listOf("Rimettere il testo di prima?", "Put the previous text back?", "Den vorherigen Text wiederherstellen?"),
+    listOf("Quello che hai cambiato dopo si perde.", "What you changed since then is lost.", "Was du danach geändert hast, geht verloren."),
+    listOf("Rimetti", "Put back", "Wiederherstellen"),
 )

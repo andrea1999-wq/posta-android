@@ -44,6 +44,8 @@ internal object Kept {
     private fun all(c: Context): HashMap<MailRef, JSONObject> = rows ?: HashMap<MailRef, JSONObject>().also { m -> vault.json(c, ROWS)?.optJSONArray("l").subjects().forEach { m[MailRef(it)] = it }; rows = m }
     @Synchronized fun messages(c: Context) = all(c).values.map(::Message)
     fun save(c: Context, from: Int = vault.turn) { val t = synchronized(this) { JSONObject().put("l", JSONArray(all(c).values)).toString() }; vault.save(c, ROWS, t.toByteArray(), from) }
+    /** Written down and out of memory, until they are needed again. */
+    @Synchronized fun rest(c: Context, from: Int = vault.turn) { if (rows == null || Collect.working) return; if (on(c)) save(c, from); rows = null }
     /** The rows of a list just arrived from the server. */
     @Synchronized fun remember(c: Context, j: JSONObject) {
         if (!on(c) || j.optBoolean("stale")) return

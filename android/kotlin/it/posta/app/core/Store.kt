@@ -33,6 +33,9 @@ internal object Store {
     fun menuGesture(c: Context) = of(c).getBoolean("menuGesto", false)
     /** Updates install by themselves while the app isn't used. On this phone only. */
     fun updatesAlone(c: Context) = of(c).getBoolean("aggiornaSola", true)
+    /** PDFs are read inside Posta; off, they are downloaded as the rest. On this phone only. */
+    fun pdfInside(c: Context) = of(c).getBoolean("pdfDentro", true)
+    fun pdfInside(c: Context, yes: Boolean) = of(c).edit().putBoolean("pdfDentro", yes).apply()
     fun menuBelow(c: Context) = of(c).getBoolean("menuSotto", false)
     fun latest(c: Context) = of(c).getLong("ultimo", 0)
     fun latest(c: Context, n: Long) = of(c).edit().putLong("ultimo", n).apply()

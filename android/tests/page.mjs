@@ -25,6 +25,10 @@ const STEPS = {
     p.firma('<div class="posta-firma">scelta</div>', true); ok(/scelta/.test(b.innerHTML) && !/mia/.test(b.innerHTML), 'unless it was chosen')
     p.metti('<div data-file=""><a href="https://example.com/f">f.zip</a></div>'); ok(b.querySelector('[data-file]').nextElementSibling === b.querySelector('.posta-firma'), 'a big file goes above the signature')
     ok(p.mio() === 'Ciao mondo', 'only what one wrote: ' + p.mio())
+    ok(p.riscriviSe('Nuovo', 'altro') === false && p.mio() === 'Ciao mondo', 'an answer to something else changes nothing')
+    ok(p.riscriviSe('Testo nuovo', 'Ciao mondo') === true && p.mio() === 'Testo nuovo' && b.querySelector('.posta-firma'), 'the direct answer: ' + p.mio())
+    b.querySelector('[data-file]').insertAdjacentHTML('beforebegin', '<p>poi</p>'); ok(p.rimetti() === false && /poi/.test(p.mio()), 'changed after: it asks first')
+    ok(p.rimetti(true) === true && p.mio() === 'Ciao mondo' && b.querySelector('[data-file]'), 'and back as it was: ' + p.mio())
     p.togliLink('https://example.com/f'); ok(!b.querySelector('[data-file]'), 'and away again')
     select(b.querySelector('p'), 0, 0); await p.immagine(picture(600, 300), 400, 120); await wait(100)
     const i = b.querySelector('img'); ok(i && i.naturalWidth === 400 && look().image === 120, 'a picture, made smaller and shown narrow: ' + look().image)
@@ -59,7 +63,7 @@ const STEPS = {
 async function run(steps) {
   const wrong = [], said = new Proxy({}, { get: (o, k) => (o[k] ??= []) })
   window.ipc = { postMessage: t => { const { t: k, v } = JSON.parse(t); said[k].push(v) } }
-  const ok = (yes, what) => { if (!yes) wrong.push(what) }, wait = n => new Promise(r => setTimeout(r, n))
+  const ok = (yes, what) => { document.documentElement.dataset.passed = what; if (!yes) wrong.push(what) }, wait = n => new Promise(r => setTimeout(r, n))
   const select = (n, a, b) => { document.body.focus(); const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event('selectionchange')) }
   const picture = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); for (let i = 0; i < w; i += 3) { x.fillStyle = `hsl(${i * 7} 80% 50%)`; x.fillRect(i, 0, 3, h) } return c.toDataURL('image/png') }
   try { SCRIPTS(); await steps(said, ok, wait, select, picture) } catch (e) { wrong.push(String(e.stack ?? e)) }
@@ -73,7 +77,7 @@ try {
     writeFileSync(join(D, name + '.html'), `<!doctype html><html><head><meta charset="utf-8"><style>${read('editor.css') + read('pictures.css')}</style></head><body>${html}</body></html>
 <script>document.currentScript.remove(); const SCRIPTS = () => { ${first}\n${SCRIPTS}\n }; (${run})(${steps})</script>`)
     const out = execFileSync(process.argv[2] ?? 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${join(D, 'chrome')}`, '--window-size=400,800', '--virtual-time-budget=20000', '--dump-dom', 'file://' + join(D, name + '.html')], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26, timeout: 90_000 }).toString()
-    const said = /ESITO(.*?)FINE/s.exec(out)?.[1], wrong = said ? JSON.parse(said) : ['the page never finished']
+    const said = /ESITO(.*?)FINE/s.exec(out)?.[1], wrong = said ? JSON.parse(said) : ['the page never finished, after: ' + /data-passed="([^"]*)/.exec(out)?.[1]]
     for (const w of wrong) console.log(`NO: ${name}: ${w}`)
     bad += wrong.length
   }

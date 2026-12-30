@@ -163,6 +163,7 @@ private fun picks() {
     ok(Page.placeholder("<p><br></p> &nbsp;") && !Page.placeholder("<p>x</p>") && !Page.placeholder("<img alt=x>"), "originale cancellato tutto")
     ok(listOf(80, 100, 130).all { Store.rightOne(it) == it } && listOf(0, 79, 131, -5).all { Store.rightOne(it) == 100 } && (Store.ZOOM_MAX - Store.ZOOM_MIN) % Store.ZOOM_PACE == 0 && (100 - Store.ZOOM_MIN) % Store.ZOOM_PACE == 0, "dimensione dell'interfaccia")
     ok(Notices.lacks(false, false, false) == null && Notices.lacks(true, false, true) == null && Notices.lacks(true, true, true) == null && Notices.lacks(true, false, false) == "permesso" && Notices.lacks(true, true, false) == "canale", "che cosa manca per il Non disturbare")
+    ok(Sounds.channelOf(null) == Notices.MAIL && Sounds.channelOf("") == Notices.MAIL && Sounds.channelOf("nuovo") == Notices.MAIL && Sounds.channelOf("bell") == "posta-bell" && Sounds.channelOf("none") == "posta-none", "il canale di ogni suono")
 }
 /** Mailbox colours: the suggested one is never already taken, and is far from the others. */
 private fun tints(util: String?) {

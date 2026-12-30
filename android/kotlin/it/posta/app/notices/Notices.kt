@@ -134,13 +134,13 @@ class Notices : Service() {
     }
     /** One message: who wrote and the subject, together with the others of the same mailbox. */
     private fun reveal(n: NotificationManager, d: JSONObject, everything: JSONObject, quiet: Boolean) {
-        val tag = d.optString("tag", "posta"); val bodyOf = d.optString("body"); val mailbox = everything.str("account")
+        val channel = Sounds.channel(this, everything.str("sound")); val tag = d.optString("tag", "posta"); val bodyOf = d.optString("body"); val mailbox = everything.str("account")
         // Con l'anteprima la prima riga è l'oggetto: in grassetto si distingue dal testo.
         val caption = SpannableString(bodyOf); val mailRow = bodyOf.indexOf('\n')
         if (d.optBoolean("preview") && mailRow > 0) caption.setSpan(StyleSpan(Typeface.BOLD), 0, mailRow, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         val i = Intent(this, MainActivity::class.java).setAction("it.posta.app.APRI").setData(Uri.fromParts("posta", tag, null)).putExtra("apri", Net.route(d.optString("url", "/")) ?: "/")
         val p = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        fun base() = Notification.Builder(this, MAIL).setSmallIcon(R.drawable.tick).setColor(Ui.BLU)
+        fun base() = Notification.Builder(this, channel).setSmallIcon(R.drawable.tick).setColor(Ui.BLU)
         val b = base().setContentTitle(d.optString("title", Texts.of(this, "Nuova posta"))).setContentText(caption).setStyle(Notification.BigTextStyle().bigText(caption)).setCategory(Notification.CATEGORY_EMAIL)
             .setContentIntent(p).setAutoCancel(true).setNumber(maxOf(1, everything.optInt("badge"))).setPublicVersion(base().setContentTitle(Texts.of(this, "Posta nuova")).build())
         if (mailbox != null) b.setSubText(mailbox).setGroup(GROUP + tag.substringBefore(':')).setGroupAlertBehavior(if (quiet) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_CHILDREN)
@@ -188,6 +188,8 @@ class Notices : Service() {
         private fun mail(c: Context) = c.getSystemService(NotificationManager::class.java)
         /** New mail gets through "Do not disturb", whoever decided it. */
         fun passes(c: Context) = mail(c).getNotificationChannel(MAIL)?.canBypassDnd() == true
+        /** What one asked for here, or gave by hand in Android's settings. */
+        fun through(c: Context) = Store.of(c).getBoolean("disturba", false) || passes(c)
         fun grant(c: Context) = mail(c).isNotificationPolicyAccessGranted
         /** What is still missing for alerts to get through: Android's permission or, once the user has touched the channel, their own hand. */
         fun lacks(wants: Boolean, grant: Boolean, passes: Boolean) = if (!wants || passes) null else if (!grant) "permesso" else "canale"
@@ -231,6 +233,7 @@ class Notices : Service() {
             val n = c.getSystemService(NotificationManager::class.java)
             n.createNotificationChannel(NotificationChannel(CHANNEL_STATE, Texts.of(c, "Collegamento al server"), NotificationManager.IMPORTANCE_MIN).apply { description = Texts.of(c, "Tiene attivi gli avvisi. Si può nascondere: gli avvisi arrivano lo stesso."); setShowBadge(false) })
             n.createNotificationChannel(NotificationChannel(MAIL, Texts.of(c, "Posta nuova"), NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE; setBypassDnd(Store.of(c).getBoolean("disturba", false)) })
+            Sounds.again(c, n)
         }
     }
 }

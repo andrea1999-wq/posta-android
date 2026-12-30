@@ -261,6 +261,7 @@ class SettingsScreen : Screen() {
         val chosen = Downloads.place(this) != null
         boxOf(*listOfNotNull(v.labelOf(tr("Salva gli allegati in")), v.dropdown(Downloads.placeName(this), tr("Salva gli allegati in")) { ask() }, if (chosen) v.button(tr("Torna a Download"), false, tall = 42) { change(null) }.apply { layoutParams = spot(CORRECT, above = v.dp(10)) } else null,
             v.explain(tr("Solo su questo telefono. “Scarica tutti” ci crea una cartella con l’oggetto della mail."))).toTypedArray())
+        boxOf(v.chosen(tr("Leggi i PDF dentro Posta"), Store.pdfInside(this)) { Store.pdfInside(this, it) }, v.explain(tr("Spento, un tocco li scarica e si aprono con l’app del telefono. Il lettore si carica solo quando apri un PDF. Solo su questo telefono.")))
         fun yes(k: Downloads.Kind, label: String) = v.chosen(label, Downloads.opens(this, k)) { Downloads.opens(this, k, it) }
         boxOf(v.labelOf(tr("Apri da soli, appena scaricati")), yes(Downloads.Kind.PDF, "PDF"), yes(Downloads.Kind.OFFICE, tr("Word, Excel, PowerPoint, Visio e simili")), yes(Downloads.Kind.PROGRAMS, tr("Programmi e app")), yes(Downloads.Kind.ARCHIVES, tr("Archivi (.zip, .rar e simili)")),
             v.explain(tr("Si aprono con l’app predefinita del telefono. Lascia spenti i programmi se non sei sicuro: un allegato può essere pericoloso. Dallo spam non si apre mai niente da solo.")))
@@ -345,6 +346,7 @@ class SettingsScreen : Screen() {
         yes(tr("Solo per i messaggi di persone"), "notifyPeopleOnly").forEach(a::addView)
         a.addView(v.explain(tr("L'app resta collegata al tuo server: gli avvisi non passano da Google.")))
         boxOf(*amid(tr("Cosa mostrano"), "notificationContent", listOf("preview" to tr("Mittente, oggetto e inizio del messaggio"), "full" to tr("Mittente e oggetto"), "minimal" to tr("Con privacy: solo “Nuovo messaggio” e la casella"))))
+        Sounds.settings(this)?.let(bodyOf::addView)
         fun iconButton(n: String, perform: () -> Unit) = v.button(n, false, tall = 42, perform = perform).apply { layoutParams = spot(CORRECT, above = v.dp(10)) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             boxOf(v.caption(tr("Android non lascia mostrare gli avvisi di Posta."), 15.5), iconButton(tr("Permetti le notifiche")) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) })

@@ -75,7 +75,8 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
     // ---- to the page ----
 
     /** `posta.WHAT(…)` of editor.js. */
-    fun call(what: String, vararg x: Any?) { page?.evaluateJavascript("posta.$what(" + x.joinToString(",") { said(it) } + ")", null) }
+    fun call(what: String, vararg x: Any?) { page?.evaluateJavascript(line(what, x), null) }
+    private fun line(what: String, x: Array<out Any?>) = "posta.$what(" + x.joinToString(",") { said(it) } + ")"
     /** One of the things of formatting.js, by name. */
     fun shape(what: String, vararg x: Any?) { inText(); call("forma", what, JSONArray(x.map { it ?: JSONObject.NULL })) }
     private fun said(x: Any?): String = when (x) { null -> "null"; is String -> JSONObject.quote(x); else -> x.toString() }
@@ -90,7 +91,9 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
         postDelayed(::go, 3000)
     }
     /** What was written so far, as plain text: neither the signature nor other people's words. */
-    fun written(then: (String) -> Unit) { val p = page; if (ready && p != null) p.evaluateJavascript("posta.mio()") { r -> then(try { JSONTokener(r ?: "null").nextValue() as? String } catch (e: JSONException) { null }.orEmpty()) } }
+    fun written(then: (String) -> Unit) = answer("mio") { then((it as? String).orEmpty()) }
+    /** `posta.WHAT(…)`, and what it says back. */
+    fun answer(what: String, vararg x: Any?, then: (Any?) -> Unit) { val p = page; if (ready && p != null) p.evaluateJavascript(line(what, x)) { r -> then(try { JSONTokener(r ?: "null").nextValue() } catch (e: JSONException) { null }) } }
     fun destroy() { page?.let { page = null; removeView(it); it.destroy() } }
 
     // ---- inside a screen that scrolls ----

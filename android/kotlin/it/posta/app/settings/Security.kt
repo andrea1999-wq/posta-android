@@ -128,6 +128,8 @@ internal class Assistants(private val s: Screen, private val bodyOf: LinearLayou
     private val who = v.tab(); private val doneAll = v.tab().apply { visibility = View.GONE }
     init {
         bodyOf.addView(v.explain(s.tr("Un assistente come Claude può leggere la tua posta e i calendari, solo con i permessi che scegli tu. Quello che legge arriva a chi lo gestisce: per Claude, ad Anthropic.")).apply { layoutParams = spot(side = v.dp(8), below = v.dp(12)) })
+        if (Mail.prefs.has("assistantDirect")) bodyOf.addView(v.tab(v.chosen(s.tr("Risposta diretta"), Mail.prefs.optBoolean("assistantDirect")) { Preferences.change(s, "assistantDirect", it) },
+            v.explain(s.tr("Il testo che chiedi all'assistente finisce subito nel messaggio, senza ripassare dalla sua chat; con “Annulla” torna il tuo. Spenta, Posta te lo propone e decidi tu. Non parte mai niente da solo."))))
         bodyOf.addView(who); bodyOf.addView(doneAll); who.addView(v.spin()); readFrom()
     }
     private fun label(id: String) = Mail.mailboxes.find { it.id == id }?.label ?: s.tr("casella tolta")

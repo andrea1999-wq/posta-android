@@ -175,6 +175,8 @@ internal object Mail {
     var lookups: List<String> = emptyList()
     /** Something changed how messages look: the ones kept are old. */
     fun forget(c: android.content.Context) { readOnes.clear(); Stash.emptyOut(c) }
+    /** Out of sight: pictures, messages already read and the rows of the copy come back from the phone's own disk. */
+    fun lighter(c: android.content.Context) { Page.forgetPictures(); Foto.lighter(); val now = opened?.thread.orEmpty().mapTo(HashSet()) { it.mailRef }; readOnes.keys.retainAll(now); Screen.THREADS.execute { Kept.rest(c) } }
     fun forgetIt(c: android.content.Context) { io = null; Page.forgetPictures(); Stash.emptyOut(c); Kept.emptyOut(c); Signatures.forgetIt(); lookups = emptyList(); Foto.forgetIt(c.applicationContext); outbox = emptyList(); awaited = emptyList(); away = false; mailboxes = emptyList(); stars = 0; topics = emptyList(); prepare = false; recent = true; emptyOut(Where()) }
     fun emptyOut(d: Where) { place = d; messages = emptyList(); rest = emptyList(); caret = null; arrival = false; keep.clear(); opened = null; readOnes.clear() }
 }

@@ -4,7 +4,7 @@ import android.view.View
 import org.json.JSONObject
 
 /** "Continua con Google" o "Continua con Microsoft": si entra dal loro sito, in una finestra privata del browser vero, e intanto si aspetta qui. */
-internal class FromTheSite(private val f: Sheet, private val who: String, private val store: () -> JSONObject, private val relink: Boolean = false, private val short: Boolean = false, private val calendars: Boolean = false, /** The permission to upload files to Drive or OneDrive. */ private val file: Boolean = false, private val done: (String?) -> Unit) {
+internal class FromTheSite(private val f: Sheet, private val who: String, private val store: () -> JSONObject, private val relink: Boolean = false, private val short: Boolean = false, private val calendars: Boolean = false, /** The permission to upload files to Drive or OneDrive. */ private val file: Boolean = false, /** What to warn about, and the mailbox. */ private val done: (String?, String?) -> Unit) {
     private val s = f.s; private val v = s.v; private val label = NAMES.getValue(who)
     val viewOf = v.stack(0)
     private var waiting: String? = null
@@ -30,7 +30,7 @@ internal class FromTheSite(private val f: Sheet, private val who: String, privat
     private fun watch(id: String) { Screen.THREAD.postDelayed({
         if (waiting != id || !f.isOpen || s.isDestroyed) return@postDelayed
         s.perform({ Api.obj(s, "GET", "/api/oauth/$who/start/" + Api.q(id)) }, { watch(id) }) { r ->
-            if (waiting == id) when (r.optString("state")) { "done" -> { waiting = null; done(r.str("warning")) }; "error" -> pushButton(r.str("error") ?: s.tr("Accesso non riuscito.")); else -> watch(id) }
+            if (waiting == id) when (r.optString("state")) { "done" -> { waiting = null; done(r.str("warning"), r.str("accountId")) }; "error" -> pushButton(r.str("error") ?: s.tr("Accesso non riuscito.")); else -> watch(id) }
         }
     }, 2000) }
     companion object { val NAMES = mapOf("google" to "Google", "microsoft" to "Microsoft") }

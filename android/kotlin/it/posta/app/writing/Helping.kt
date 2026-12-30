@@ -7,11 +7,12 @@ import org.json.JSONObject
 
 /**
  * Help while writing, from one's own assistant and only through the connector (MCP), as AssistantPanel.tsx on the site: Posta leaves the
- * request, the assistant reads it and hands back a text, and nothing changes in the message until one says so.
+ * request, the assistant reads it and hands back a text. With the direct answer on (settings, assistants) it goes straight into the message
+ * and can be taken back; off, or if one went on writing meanwhile, nothing changes until one says so.
  */
 internal class Helping(private val s: Screen, private val text: Editore, private val mailbox: () -> String, private val answering: () -> JSONObject?) {
     private val v = s.v
-    private class Asked(val id: String, val url: String, val prompt: String, val some: Boolean) { var read = false; var done: JSONObject? = null; var seen = false; var busy = false }
+    private class Asked(val id: String, val url: String, val prompt: String, /** What was written when it was asked. */ val was: String) { val some get() = was.isNotBlank(); var read = false; var done: JSONObject? = null; var seen = false; var busy = false }
     private var asked: Asked? = null
     private var sheet: Sheet? = null
     private var over = false
@@ -39,7 +40,7 @@ internal class Helping(private val s: Screen, private val text: Editore, private
         s.hideKeyboard()
         val body = JSONObject().put("accountId", mailbox()).put("task", task).put("written", written).put("wish", wish).put("about", answering() ?: JSONObject.NULL)
         s.perform({ Api.obj(s, "POST", "/api/writing-help", body) }) { r ->
-            val a = Asked(r.getString("id"), r.getString("url"), r.getString("prompt"), written.isNotBlank())
+            val a = Asked(r.getString("id"), r.getString("url"), r.getString("prompt"), written)
             if (over) return@perform forget(a)
             asked = a; waiting(a); s.openInTheBrowser(a.url); later(a)
         }
@@ -50,6 +51,15 @@ internal class Helping(private val s: Screen, private val text: Editore, private
             small(s.tr("Copia la richiesta per un altro assistente"), R.drawable.i_copy) { s.copyOut(a.prompt) }, small(s.tr("Annulla")) { asked = null; forget(a); sheet?.shut() })
     }
     private fun said(a: Asked) = if (a.read) s.tr("L’assistente sta scrivendo…") else s.tr("Manda la richiesta nella pagina di Claude: il testo torna qui da solo.")
+    /** Straight into the message; the page refuses if what is written is no longer what the assistant was given. */
+    private fun putIn(a: Asked, r: JSONObject) = text.answer("riscriviSe", r.optString("text"), a.was) { yes ->
+        if (asked !== a || over) return@answer
+        if (yes != true) return@answer proposal(a)
+        asked = null; forget(a); sheet?.shut()
+        s.notice(s.tr("Il testo di {0} è nel messaggio", r.optString("by")), s.tr("Annulla"), lasts = 20_000) { back() }
+    }
+    /** Changed since then: one's own changes aren't thrown away without a word. */
+    private fun back() = text.answer("rimetti") { if (it == false) s.ask(s.tr("Rimettere il testo di prima?"), s.tr("Quello che hai cambiato dopo si perde."), s.tr("Rimetti"), true) { text.call("rimetti", true) } }
     private fun proposal(a: Asked) {
         val r = a.done ?: return; a.seen = true
         fun end() { asked = null; forget(a); sheet?.shut() }
@@ -70,7 +80,7 @@ internal class Helping(private val s: Screen, private val text: Editore, private
             a.busy = false
             if (asked !== a || over) return@perform
             when (r.optString("state")) {
-                "done" -> { a.done = r; proposal(a) }
+                "done" -> { a.done = r; if (Mail.prefs.optBoolean("assistantDirect")) putIn(a, r) else proposal(a) }
                 "read" -> { if (!a.read) { a.read = true; sheet?.bodyOf?.findViewWithTag<TextView>("stato")?.text = said(a) }; later(a) }
                 else -> later(a)
             }

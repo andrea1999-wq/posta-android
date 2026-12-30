@@ -30,7 +30,7 @@ internal object Collect {
             try { round(c, from); still(c, from); Store.of(c).edit().putLong("copiaDel", System.currentTimeMillis()).commit(); back = Kept.away(c, false) }
             catch (e: IOException) { if (Kept.lost(e)) back = Kept.away(c, true); Log.i("Posta", "copia: " + e.javaClass.simpleName) }
             catch (e: JSONException) { Log.w("Posta", "copia illeggibile") }
-            finally { if (Kept.on(c)) Kept.save(c, from); working = false; if (lock.isHeld) lock.release() }
+            finally { working = false; if (!Screen.front) Kept.rest(c, from) else if (Kept.on(c)) Kept.save(c, from); if (lock.isHeld) lock.release() }
             if (back) Screen.THREAD.post { Screen.news() }
         }, "copia").apply { priority = Thread.MIN_PRIORITY }.start()
     }
