@@ -77,8 +77,10 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
             return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width" + (if (editor) ",initial-scale=1" else "") + "\">" +
                 (if (plain || adapted) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (plain) "<style>$base</style><style>$css</style><style>$ending</style>" else "<style>$base$ending</style><style>$css</style>") + "</head><body>$html</body></html>"
         }
-        /** Where the original starts: a quote, or the heading of a forwarded message. -1: there is none. */
         private val SPOTS = Regex("data-posta-part=\"([0-9.]+)\"")
+        /** The pictures of large messages just seen: a reply doesn't fetch them again. */
+        private val DRAWINGS by lazy { object : android.util.LruCache<String, String>(16 shl 20) { override fun sizeOf(k: String, v: String) = v.length } }
+        fun forgetPictures() = DRAWINGS.evictAll()
         private val DRAWN = Regex("image/(png|jpe?g|gif|webp|avif|bmp)", RegexOption.IGNORE_CASE)
         /** Which attachments the text of a large message is waiting for: its pictures come apart. */
         fun awaited(html: String, d: JSONObject): List<JSONObject> {
@@ -87,11 +89,14 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         }
         /** Part -> ready picture. Those that don't arrive are missing. Not on the main thread. */
         fun fetched(c: Context, q: MailRef, d: JSONObject, html: String): Map<String, String> = awaited(html, d).mapNotNull { x ->
-            try { x.getString("part") to "data:${x.getString("mimeType")};base64," + android.util.Base64.encodeToString(Api.openUp(c, "GET", "/api/attachment?${q.asked}&part=${Api.q(x.getString("part"))}", timeSpan = 120_000).inputStream.use { it.readBytes() }, android.util.Base64.NO_WRAP) } catch (e: java.io.IOException) { null }
+            val k = "${q.asked} ${x.getString("part")}"
+            DRAWINGS.get(k)?.let { return@mapNotNull x.getString("part") to it }
+            try { x.getString("part") to ("data:${x.getString("mimeType")};base64," + android.util.Base64.encodeToString(Api.openUp(c, "GET", "/api/attachment?${q.asked}&part=${Api.q(x.getString("part"))}", timeSpan = 120_000).inputStream.use { it.readBytes() }, android.util.Base64.NO_WRAP)).also { DRAWINGS.put(k, it) } } catch (e: java.io.IOException) { null }
         }.toMap()
         fun filled(html: String, m: Map<String, String>) = SPOTS.replace(html) { x -> m[x.groupValues[1]]?.let { "src=\"$it\" ${x.value}" } ?: x.value }
         /** For a reply: a picture that didn't arrive would be sent as an empty box. */
         fun toQuote(html: String, m: Map<String, String>) = filled(html, m).replace(Regex("<img\\b[^>]*>")) { if (SPOTS.containsMatchIn(it.value) && !it.value.contains(" src=\"data:")) "" else SPOTS.replace(it.value, "") }
+        /** Where the original starts: a quote, or the heading of a forwarded message. -1: there is none. */
         fun whereQuote(html: String) = Regex("<blockquote type=|(?<=</p>)<blockquote|<p>-{10} ").find(html)?.range?.first ?: -1
         /** Neither words nor pictures are left. */
         fun placeholder(html: String) = !html.contains("<img", true) && html.replace(Regex("<[^>]*>|&nbsp;|\\s"), "").isEmpty()

@@ -9,9 +9,9 @@ internal object Texts {
     private val FOR_KEY: Map<String, List<String>> by lazy { ALL.associateBy { it[0] } }
     private val SPOT = Regex("\\{(\\d)\\}")
 
-    /** Mette i valori al posto di {0}, {1}…, senza rileggere quello che contengono. */
+    /** Mette i valori al posto di {0}, {1}…, senza rileggere quello che contengono. After "§" there is only what tells apart two texts equal in Italian. */
     fun inThe(languageNow: String, keyName: String, vararg valuesOf: Any?): String =
-        SPOT.replace(FOR_KEY[keyName]?.get(maxOf(0, LANGUAGES.indexOf(languageNow))) ?: keyName) { m -> val n = m.groupValues[1].toInt(); if (n < valuesOf.size) valuesOf[n].toString() else m.value }
+        SPOT.replace(FOR_KEY[keyName]?.get(maxOf(0, LANGUAGES.indexOf(languageNow)))?.substringBefore('§') ?: keyName) { m -> val n = m.groupValues[1].toInt(); if (n < valuesOf.size) valuesOf[n].toString() else m.value }
     fun of(c: Context, keyName: String, vararg valuesOf: Any?) = inThe(languageNow(c), keyName, *valuesOf)
     /** Quella scelta in Posta, altrimenti la prima del telefono che l'app conosce, altrimenti l'inglese. */
     fun languageNow(c: Context): String {
@@ -27,5 +27,5 @@ internal object Texts {
     }
 
     /** Italian, English, German. */
-    val ALL = TEXTS_APP + TEXTS_MAIL + TEXTS_WRITING + TEXTS_CALENDAR + TEXTS_SIGNATURES + TEXTS_COPIES + TEXTS_SETTINGS + TEXTS_SITE
+    val ALL = TEXTS_APP + TEXTS_MAIL + TEXTS_WRITING + TEXTS_CALENDAR + TEXTS_SIGNATURES + TEXTS_COPIES + TEXTS_ANSWERS + TEXTS_SETTINGS + TEXTS_SITE
 }

@@ -24,20 +24,21 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 | Cartella | File |
 |---|---|
 | `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `MainPanes.kt`, `Screen.kt` |
-| `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSignatures.kt`, `TextsCopies.kt`, `TextsSettings.kt`, `TextsSite.kt` |
+| `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSignatures.kt`, `TextsCopies.kt`, `TextsAnswers.kt`, `TextsSettings.kt`, `TextsSite.kt` |
 | `appearance/` | `Ui.kt`, `Themes.kt`, `Motion.kt`, `Sheet.kt`, `PullBox.kt`, `Drawer.kt`, `SidePages.kt` |
 | `core/` | `Net.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Vault.kt`, `Stash.kt` |
-| `signin/` | `SignIn.kt`, `FromTheSite.kt`, `Invitation.kt`, `Lock.kt` |
+| `signin/` | `SignIn.kt`, `FromTheSite.kt`, `PrivateWindow.kt`, `Invitation.kt`, `Lock.kt` |
 | `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
 | `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |
-| `reading/` | `Reading.kt`, `Conversation.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt`, `PdfReader.kt`, `PdfSheets.kt`, `Darken.kt` |
-| `writing/` | `Compose.kt`, `Editore.kt`, `Bar.kt`, `Looks.kt`, `Photo.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `Helping.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
+| `reading/` | `Reading.kt`, `Conversation.kt`, `Summary.kt`, `Page.kt`, `Pec.kt`, `Attachments.kt`, `Downloads.kt`, `PrintOut.kt`, `PdfReader.kt`, `PdfSheets.kt`, `Darken.kt` |
+| `writing/` | `Compose.kt`, `Editore.kt`, `Bar.kt`, `Looks.kt`, `Photo.kt`, `Recipients.kt`, `Weight.kt`, `BigFiles.kt`, `Helping.kt`, `Ready.kt`, `SendWait.kt`, `Outbox.kt`, `Openings.kt` |
+| `answers/` | `Replies.kt`, `PlainText.kt`, `Away.kt`, `Waiting.kt` |
 | `signatures/` | `Signatures.kt`, `SignatureSettings.kt`, `SignatureEditor.kt`, `SignatureWords.kt` |
 | `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
 | `calendar/` | `Calendar.kt`, `WeekHours.kt`, `EventLookup.kt`, `Events.kt`, `EventSheet.kt`, `Reminders.kt`, `Places.kt`, `Invites.kt`, `Calendars.kt`, `CalendarSettings.kt` |
 | `notices/` | `Notices.kt`, `Appointment.kt`, `NoticeAction.kt`, `Restart.kt` |
 | `offline/` | `Kept.kt`, `Collect.kt`, `Find.kt`, `OfflineSettings.kt` |
-| `transfer/` | `Transfers.kt`, `TransferSettings.kt` |
+| `transfer/` | `Transfers.kt`, `TransferSettings.kt`, `SettingsFile.kt` |
 | `settings/` | `SettingsScreen.kt`, `Sections.kt`, `Security.kt`, `ServerSignIns.kt`, `Users.kt` |
 | `updates/` | `Update.kt`, `UpdatePackage.kt` |
 
@@ -58,7 +59,7 @@ Niente Gradle: fa tutto GitHub Actions (`release.yml`).
 - A mano (`workflow_dispatch`): prove, compilazione e schermate vere con Robolectric contro il server di prova, fotografate (artefatti `foto-1` e `foto-2`: due metà insieme; una classe nuova va aggiunta a una delle due). Usano la release di prova fissata di `posta-webui`; il suo numero non dipende da quello dell’APK.
 - Su PR, a mano e sulle release: `emulatore` installa l’APK su Android 15 e prova l’editor con temi chiaro, seppia e scuro, zoom dell’interfaccia e tastiera. Foto e resoconto in `foto-emulatore`.
 - Con un'etichetta `vX.Y.Z`: le stesse prove, poi firma e release con l'APK e `ultima.txt`.
-- Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `ScreensTest.kt`, barra di scrittura e iscrizioni in `WritingTest.kt` (gli attrezzi comuni sono in `OnScreen.kt`).
+- Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `ScreensTest.kt`, barra di scrittura e iscrizioni in `WritingTest.kt`, risposte pronte, attese e riassunti in `AnswersTest.kt` (gli attrezzi comuni sono in `OnScreen.kt`).
 
 ## Release
 

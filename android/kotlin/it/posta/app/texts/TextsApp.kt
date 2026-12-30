@@ -68,6 +68,9 @@ internal val TEXTS_APP = listOf(
     listOf("Ti aspetto: finisci l'accesso nella pagina di {0}.", "Waiting for you: finish signing in on {0}’s page.", "Ich warte: Schließ die Anmeldung auf der Seite von {0} ab."),
     listOf("Ricomincia", "Start over", "Neu beginnen"),
     listOf("Accesso non riuscito.", "Sign-in failed.", "Anmeldung fehlgeschlagen."),
+    listOf("Si apre in una finestra privata: l’account non resta nel browser.", "It opens in a private window: the account doesn’t stay in the browser.", "Es öffnet sich ein privates Fenster: Das Konto bleibt nicht im Browser."),
+    listOf("Usa il browser normale", "Use the normal browser", "Normalen Browser verwenden"),
+    listOf("Qui non si può aprire una finestra privata: ho usato il browser normale, e l’account può restare collegato lì.", "A private window can’t be opened here: the normal browser was used, and the account may stay signed in there.", "Hier lässt sich kein privates Fenster öffnen: Es wurde der normale Browser verwendet, und das Konto bleibt dort vielleicht angemeldet."),
     // Sheet.kt
     listOf("Chiudi", "Close", "Schließen"),
     // MainActivity.kt

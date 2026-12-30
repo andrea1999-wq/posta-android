@@ -78,7 +78,7 @@ private fun users() {
 private fun sections(site: String?) {
     val l = Sections.ALL
     ok(l.map { it.id }.toSet().size == l.size && l.map { it.hue }.toSet().size == l.size, "sezioni diverse fra loro")
-    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("filtri") == 5 && Sections.at("calendario") == 7 && Sections.at("utenti") == 11 && Sections.at("accessi") == 12, "verso e posto delle sezioni")
+    ok(Sections.way(0, 4) == 1 && Sections.way(8, 1) == -1 && Sections.at("risposte") == 5 && Sections.at("filtri") == 6 && Sections.at("calendario") == 8 && Sections.at("utenti") == 12 && Sections.at("accessi") == 13, "verso e posto delle sezioni")
     ok(Sections.mix(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), .5f) == 0xFF808080.toInt() && Sections.mix(0xFF123456.toInt(), 0, 1f) == 0xFF123456.toInt(), "colori mescolati")
     ok(Turning.way(-5f) == 1 && Turning.way(5f) == -1 && Turning.way(0f) == 0, "spingere a sinistra porta avanti")
     ok(Turning.sideways(-3f, 2f, 8f) == null && Turning.sideways(-30f, 4f, 8f) == true && Turning.sideways(10f, 9f, 8f) == null && Turning.sideways(5f, 20f, 8f) == false && Turning.sideways(-20f, 20f, 8f) == false, "di lato solo se è proprio di lato")
@@ -93,11 +93,14 @@ private fun texts(folder: String) {
     val everyone = HashSet<String>()
     for (t in Texts.ALL) { ok(t.size == 3 && everyone.add(t[0]), "riga doppia o incompleta: ${t[0]}"); for (x in t) ok(x.isNotBlank() && spots(x) == spots(t[0]), "${t[0]} -> $x") }
     val codeOf = File(folder).walk().filter { it.name.endsWith(".kt") && !it.name.startsWith("Texts") }.associate { it.name to it.readText() }
-    val p = Regex("(?:\\btr\\(|\\bof\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
+    // `t`: the words as a function, where there is no screen.
+    val p = Regex("(?:\\btr\\(|\\bt\\(|\\bof\\((?:c|a|this), |mistake = |failure = |said = )\"((?:[^\"\\\\]|\\\\.)*)\"")
     for ((f, s) in codeOf) for (m in p.findAll(s)) { val k = m.groupValues[1].replace("\\\"", "\""); ok(k in everyone, "da tradurre in $f: $k") }
+    for (x in Sections.ALL) for (k in listOf(x.label, x.about)) ok(k in everyone, "sezione da tradurre: $k")
     for (k in everyone) ok(codeOf.values.any { "\"" + k.replace("\"", "\\\"") + "\"" in it }, "non serve più: $k")
     ok(Texts.inThe("de", "Scarico {0}…", "{0}\$1.pdf") == "Lade {0}\$1.pdf herunter…", "i valori non si rileggono")
     ok(Texts.inThe("it", "Scarico {0}…", "x") == "Scarico x…" && Texts.inThe("fr", "Chiudi") == "Chiudi", "italiano")
+    ok(Texts.inThe("it", "Risposte§pronte") == "Risposte" && Texts.inThe("de", "Risposte§pronte") == "Vorlagen", "il contesto non si legge")
 }
 /** I servizi di posta sono gli stessi dell'interfaccia web. */
 private fun providers(ts: String) {
@@ -323,6 +326,16 @@ private fun darken() {
     for ((n, f) in listOf<Pair<String, () -> Any>>("mai chiuso" to { t.html("<a " + "x ".repeat(200_000)) }, "virgolette" to { t.html("<".repeat(200_000) + " style=\"".repeat(20_000)) }, "url aperti" to { t.css("background:url(".repeat(20_000)) },
         "rgb aperti" to { t.css("color:" + "rgb(".repeat(50_000)) }, "immagine" to { t.html("<img src=\"data:image/png;base64,$a\" style=\"color:#000\">") }, "sfondo" to { t.html("<td style=\"background:#fff url(data:image/png;base64,$a)\">") })) { val i = System.currentTimeMillis(); f(); ok(System.currentTimeMillis() - i < 2000, "lento: $n") }
 }
+/** Ready-made replies, answers awaited, the automatic one, and the settings that come back from a file. */
+private fun answers() {
+    val words = { k: String, x: Array<out Any?> -> x.foldIndexed(k) { i, t, y -> t.replace("{$i}", y.toString()) } }
+    val t = "Ciao {{destinatario}},\n\nsì & no: <ok>"
+    ok(PlainText.of(PlainText.html(t)) == t && PlainText.of("<div>uno<br>due</div><div><br /></div><p>tre</p>") == "uno\ndue\n\ntre" && PlainText.of("") == "", "testo semplice e ritorno")
+    for (x in listOf("<div><b>uno</b></div>", "<div style=\"color:red\">uno</div>", "<div")) ok(PlainText.of(x) == null, "ha un suo stile: $x")
+    ok(Waiting.answerBy(0, 0) == null && Waiting.answerBy(0, 3) == "1970-01-04T00:00:00Z", "fino a quando si aspetta")
+    ok(Waiting.DAYS.map { Waiting.daysName(it, words) } == listOf("Un giorno", "2 giorni", "3 giorni", "Una settimana", "Due settimane"), "quanto si aspetta")
+    ok(Away.period(null, null, words) == "finché non la spegni" && Away.period("a", "b", words) == "dal a al b" && Away.period(null, "b", words) == "fino al b" && Away.day("2026-02-30") == null && Away.day("2026-12-24")?.dayOfMonth == 24, "quando vale la risposta automatica")
+}
 /** An invitation's code, alone or in its link. */
 private fun invites() {
     val k = "aB3_-".repeat(8) + "xyz"
@@ -332,7 +345,7 @@ fun main(a: Array<String>) {
     network(a.drop(1)); parcel(); conversations(); texts(a[0]); calendar(); themes(); picks(); sentEPixel(); logos(); signIns(); stash(); page(File(a[0], "../assets/writing")); appointments(); panes()
     // Nel repo dell'app il sito non c'è: il confronto si fa solo dove c'è anche l'altro repo, dicendo dove con POSTA_SITO (la sua cartella web/src).
     val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src"); tints(File(src, "core/util.ts").takeIf { it.exists() }?.readText())
-    users(); darken(); invites()
+    users(); darken(); invites(); answers()
     sections(File(src, "settings/components/sections.tsx").takeIf { it.exists() }?.readText())
     val site = File(src, "mailboxes/accountForm.ts"); if (site.exists()) providers(site.readText()) else println("servizi di posta: confronto con il sito saltato")
     println("Android: $n controlli passati, ${Texts.ALL.size} testi")

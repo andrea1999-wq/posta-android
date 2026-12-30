@@ -124,6 +124,8 @@ internal object Mail {
     var mailboxes: List<Mailbox> = emptyList()
     /** La posta che deve ancora partire. */
     var outbox: List<JSONObject> = emptyList()
+    /** Sent, and nobody has answered yet; and whether the automatic answer is on today. */
+    var awaited: List<JSONObject> = emptyList(); var away = false
     /** Starred messages still to read. */
     var stars = 0
     /** The categories; none if they are off or the server is older. */
@@ -158,6 +160,11 @@ internal object Mail {
     /** La conversazione aperta. */
     var opened: Row? = null
     val readOnes = object : LinkedHashMap<MailRef, JSONObject>(16, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<MailRef, JSONObject>) = size > 12 }
+    /** A message already opened, as the server sent it and in a copy of its own: a reply quotes it without asking again. */
+    fun here(q: MailRef) = readOnes[q]?.let(::arrived)
+    /** The same, from what the phone keeps. Not on the main thread. */
+    fun kept(c: android.content.Context, q: MailRef) = (Stash.readFrom(c, Stash.mailMessage(q, prefs)) ?: Kept.message(c, q))?.let(::arrived)
+    private fun arrived(d: JSONObject) = JSONObject().also { n -> for (k in d.keys()) n.put(k, d.opt(k)); if (n.optBoolean("inside")) Pec.turn(n) }
 
     val prefs: JSONObject get() = io?.optJSONObject("preferences") ?: JSONObject()
     /** I siti da cui si può entrare senza password su questo server: google, microsoft. */
@@ -168,6 +175,6 @@ internal object Mail {
     var lookups: List<String> = emptyList()
     /** Something changed how messages look: the ones kept are old. */
     fun forget(c: android.content.Context) { readOnes.clear(); Stash.emptyOut(c) }
-    fun forgetIt(c: android.content.Context) { io = null; Stash.emptyOut(c); Kept.emptyOut(c); Signatures.forgetIt(); lookups = emptyList(); Foto.forgetIt(c.applicationContext); outbox = emptyList(); mailboxes = emptyList(); stars = 0; topics = emptyList(); prepare = false; recent = true; emptyOut(Where()) }
+    fun forgetIt(c: android.content.Context) { io = null; Page.forgetPictures(); Stash.emptyOut(c); Kept.emptyOut(c); Signatures.forgetIt(); lookups = emptyList(); Foto.forgetIt(c.applicationContext); outbox = emptyList(); awaited = emptyList(); away = false; mailboxes = emptyList(); stars = 0; topics = emptyList(); prepare = false; recent = true; emptyOut(Where()) }
     fun emptyOut(d: Where) { place = d; messages = emptyList(); rest = emptyList(); caret = null; arrival = false; keep.clear(); opened = null; readOnes.clear() }
 }

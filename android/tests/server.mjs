@@ -68,6 +68,7 @@ if (process.env.RADICALE) {
   if (m.status !== 201) throw new Error('calendario ' + m.status)
   await api('POST', '/api/calendar-sources', { kind: 'caldav', name: 'Ufficio', url: R, user: 'anna', password: 'x' })
 }
+await api('POST', '/api/replies', { name: 'Conferma CI', html: '<div>Ciao {{destinatario}}, confermo.</div>' })
 // Someone's assistant, connected as anybody would: it looks for a request and hands back a text. No model runs here.
 if (process.env.POSTA_ASSISTENTE) {
   const { token } = await api('POST', '/api/assistants', { name: 'Assistente CI', scopes: ['mail:read', 'mail:draft'], password: 'una-password-lunga' })

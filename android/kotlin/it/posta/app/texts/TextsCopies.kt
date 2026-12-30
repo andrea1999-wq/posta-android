@@ -50,4 +50,11 @@ internal val TEXTS_COPIES = listOf(
     listOf("Mostra la busta", "Show the envelope", "Umschlag anzeigen"),
     listOf("Nascondi la busta", "Hide the envelope", "Umschlag ausblenden"),
     listOf("Questo telefono non lascia scegliere i file.", "This phone doesn’t let you choose files.", "Dieses Handy lässt keine Dateiauswahl zu."),
+    listOf("Esportati: {0}", "Exported: {0}", "Exportiert: {0}"),
+    listOf("Importati: {0}", "Imported: {0}", "Importiert: {0}"),
+    listOf("già presenti: {0}", "already there: {0}", "schon vorhanden: {0}"),
+    listOf("non riusciti: {0}", "not done: {0}", "nicht geschafft: {0}"),
+    listOf("Non riuscito", "Failed", "Fehlgeschlagen"),
+    listOf("Esportazione fermata.", "Export stopped.", "Export gestoppt."),
+    listOf("Importazione fermata.", "Import stopped.", "Import gestoppt."),
 )

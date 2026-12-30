@@ -8,6 +8,7 @@ Getting into Posta, and into the app.
 |---|---|
 | `SignIn.kt` | address of the server, name and password, or the browser |
 | `FromTheSite.kt` | “Continue with Google” and “with Microsoft” |
+| `PrivateWindow.kt` | the tab of the browser that forgets the account when it’s closed |
 | `Invitation.kt` | coming in with an invitation link |
 | `Lock.kt` | the lock with fingerprint, face or PIN |
 
@@ -23,5 +24,6 @@ Entrare in Posta, e nell’app.
 |---|---|
 | `SignIn.kt` | indirizzo del server, nome e password, oppure il browser |
 | `FromTheSite.kt` | “Continua con Google” e “con Microsoft” |
+| `PrivateWindow.kt` | la scheda del browser che dimentica l’account quando si chiude |
 | `Invitation.kt` | entrare con il collegamento di un invito |
 | `Lock.kt` | il blocco con impronta, volto o PIN |

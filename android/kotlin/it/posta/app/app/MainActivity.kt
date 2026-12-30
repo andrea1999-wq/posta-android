@@ -60,6 +60,7 @@ class MainActivity : Screen() {
     /** Gli indirizzi degli avvisi: sono quelli della pagina web (web/src/core/routing.ts). */
     internal fun go(u: Uri) {
         if (u.getQueryParameter("settings") != null) { startActivity(Intent(this, SettingsScreen::class.java)); return }
+        if (u.getQueryParameter("awaited") != null) { Waiting(this); return }
         val p = u.pathSegments
         if (p.firstOrNull() == "calendar" || p.firstOrNull() == "calendario") { pageOf(1); try { u.getQueryParameter("day")?.let(java.time.LocalDate::parse)?.let { calendar?.showDay(it) } } catch (e: java.time.DateTimeException) { }; return }
         val o = Regex("([A-Za-z0-9_-]{1,64})\\.(\\d{1,20})\\.(\\d{1,10})").matchEntire(u.getQueryParameter("open") ?: "")?.groupValues ?: return
@@ -105,7 +106,7 @@ class MainActivity : Screen() {
             Mail.io = io
             val change = follow(this)
             if (change) { recreate(); return@perform }
-            redraw(); drawFolders(); askContent(); askBattery()
+            redraw(); drawFolders(); askAnswers(); askContent(); askBattery()
             Notices.wake(this)
         }
         folders()
@@ -122,6 +123,7 @@ class MainActivity : Screen() {
             }
         }
         perform({ Api.listing(this, "/api/outbox") }, {}) { Mail.outbox = it; drawFolders() }
+        askAnswers()
         perform({ Api.obj(this, "GET", "/api/topics", timeSpan = 60_000) }, { e -> if ((e as? Api.Failure)?.status == 404 && Mail.topics.isNotEmpty()) { Mail.topics = emptyList(); drawFolders(); redraw() } }) { j -> val p = j.optBoolean("preparing"); val l = Topic.renew(Mail.topics, Topic.everyone(j), p); val newer = l != Mail.topics || p != Mail.prepare; Mail.topics = l; Mail.prepare = p; if (newer) { drawFolders(); redraw() }
             // Still reading: the numbers come a little later.
             if (j.optBoolean("preparing")) { THREAD.removeCallbacks(refresh); THREAD.postDelayed(refresh, 15_000) } }

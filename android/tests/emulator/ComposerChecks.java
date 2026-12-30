@@ -41,9 +41,12 @@ public final class ComposerChecks extends Checks {
                 c.getSystemService(InputMethodManager.class).showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
             });
             awaitPage(web, "focus", "(()=>{const b=document.body;b.focus();getSelection().selectAllChildren(b);getSelection().collapseToEnd();return b===document.activeElement})()");
+            // Asked again until it comes: a slow machine loses the first request.
             waitFor("keyboard", () -> main(() -> {
                 WindowInsets insets = web.getRootWindowInsets();
-                return insets != null && insets.isVisible(WindowInsets.Type.ime()) ? Boolean.TRUE : null;
+                if (insets != null && insets.isVisible(WindowInsets.Type.ime())) return Boolean.TRUE;
+                if (web.hasWindowFocus()) c.getSystemService(InputMethodManager.class).showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+                return null;
             }));
             awaitPage(web, "multi-line text", "(()=>{let s='';for(let i=1;i<=24;i++)s+='\\nRiga di prova '+i;document.execCommand('insertText',false,s+'\\nUltima riga CI');return posta.leggi().includes('Ultima riga CI')})()");
             checkLayout(web, theme, true);

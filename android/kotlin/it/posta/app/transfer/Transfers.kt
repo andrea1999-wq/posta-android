@@ -79,5 +79,6 @@ internal object Transfers {
     }
     fun giveUp(x: Context) { val c = x.applicationContext; val f = locked?.first ?: return; locked = null; Screen.THREADS.execute { throwAway(c, f.id) }; changed() }
     private fun throwAway(c: Context, id: String) { try { Api.text(c, "DELETE", "/api/import/$id") } catch (e: IOException) { } }
-    private fun describe(c: Context, u: Uri): Pair<String, Long> = try { c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) (it.getString(0) ?: "posta") to it.getLong(1) else null } } catch (e: RuntimeException) { null } ?: ("posta" to 0L)
+    /** Its name and its size. */
+    fun describe(c: Context, u: Uri): Pair<String, Long> = try { c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) (it.getString(0) ?: "posta") to it.getLong(1) else null } } catch (e: RuntimeException) { null } ?: ("posta" to 0L)
 }

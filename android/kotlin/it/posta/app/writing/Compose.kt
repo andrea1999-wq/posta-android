@@ -17,8 +17,8 @@ class Compose : Screen() {
     private lateinit var from: TextView; private lateinit var a: AddressField; private lateinit var cc: AddressField; private lateinit var ccn: AddressField
     private lateinit var subjectLine: EditText; private lateinit var caption: Editore; private lateinit var attachments: LinearLayout; private lateinit var rest: LinearLayout; private lateinit var more: TextView; private lateinit var quotation: Remover
     private lateinit var submit: TextView; private lateinit var clock: ImageButton; private lateinit var save: TextView; private lateinit var eye: ImageButton
-    /** The reading pixel chosen with the button: 0 none, 1 hidden, 2 with a notice. Always none at the start. */
-    private var pixel = 0
+    /** The reading pixel chosen with the button: 0 none, 1 hidden, 2 with a notice; -1 not chosen yet, and then none. */
+    private var pixel = -1
     /** Bytes the attachments can weigh in all with each mailbox, once known. An older server doesn't say it. */
     private val limits = HashMap<String, Long>()
     private fun limit() = if (mailboxes.isEmpty()) -1 else limits[mailbox().id] ?: -1
@@ -30,7 +30,7 @@ class Compose : Screen() {
         office.visibility = View.GONE; val c = mailbox().id; if (!Signatures.officeKnown) return
         perform({ Api.obj(this, "GET", "/api/office/mine?accountId=" + Api.q(c)) }, { }) { r -> if (c == mailbox().id) Signatures.office(this, r)?.let { office.text = it; office.visibility = View.VISIBLE } }
     }
-    private lateinit var bar: Bar; private lateinit var helping: Helping
+    private lateinit var bar: Bar; private lateinit var helping: Helping; private lateinit var answering: Ready; private lateinit var waits: ImageButton
     private var chosen = 0
     override val noticeSpace get() = 74
     private var mailboxes: List<Mailbox> = emptyList()
@@ -63,12 +63,14 @@ class Compose : Screen() {
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }
         viewOf = v.stack(0); editIt = v.button(tr("Modifica il messaggio originale"), false, R.drawable.i_write, tall = 40) { changeOriginal() }.apply { visibility = View.GONE; layoutParams = spot(CORRECT, above = v.dp(4), below = v.dp(8)) }
-        more = v.caption("Cc/Ccn", 13.5, true, v.col.accent).apply { setPadding(v.dp(12), v.dp(12), 0, v.dp(12)); accessibilityDelegate = Ui.PUSH; setOnClickListener { rest.visibility = View.VISIBLE; visibility = View.GONE } }
+        more = v.caption(tr("Cc/Ccn"), 13.5, true, v.col.accent).apply { setPadding(v.dp(12), v.dp(12), 0, v.dp(12)); accessibilityDelegate = Ui.PUSH; setOnClickListener { rest.visibility = View.VISIBLE; visibility = View.GONE } }
         val heading = v.caption(tr("Nuovo messaggio"), 22, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }
         subjectLine.whenChanged { heading.text = it.ifBlank { tr("Nuovo messaggio") } }
-        val head = v.row(heading, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
+        waits = v.glyph(R.drawable.i_hourglass, tr("Aspetto risposta"), inner = 19) { if (ready && !sending) answering.wait(::markWait) }.apply { visibility = View.GONE }
+        val head = v.row(heading, waits, v.glyph(R.drawable.i_delete, tr("Butta via"), inner = 19) { throwAway() }, v.glyph(R.drawable.i_close, tr("Chiudi"), inner = 19) { back() }).apply { setPadding(v.dp(20), v.dp(8), v.dp(10), v.dp(4)) }
         office = v.explain("").apply { visibility = View.GONE }
-        helping = Helping(this, caption, { mailbox().id }, { answerA }); bar = Bar(this, caption, ::pickPhoto, ::chooseSignature) { if (ready && !sending) helping.start() }
+        helping = Helping(this, caption, { mailbox().id }, { answerA }); answering = Ready(this, caption, { mailbox().id }) { clean(a) to subjectLine.text.toString() }
+        bar = Bar(this, caption, ::pickPhoto, ::chooseSignature, { if (ready && !sending) helping.start() }) { if (ready && !sending) answering.choose() }
         val inner = v.stack(0, mailRow(tr("Da"), from), v.line(), mailRow(tr("A"), a, more), v.line(), rest, mailRow(tr("Oggetto"), subjectLine), v.line(), bar.view, caption, office, attachments, quotation, editIt, viewOf).apply { setPadding(v.dp(20), 0, v.dp(20), v.dp(16)) }
         submit = v.button(tr("Invia"), glyph = R.drawable.i_send, tall = 44) { send(null) }.apply { background = v.tap(meta(true)); setPadding(v.dp(16), 0, v.dp(14), 0) }
         clock = v.glyph(R.drawable.i_calendar_now, tr("Programma l'invio"), android.graphics.Color.WHITE, measured = 44, inner = 18) { hideKeyboard(); Actions.moment(this, tr("Invia")) { send(it) } }.apply { background = v.tap(meta(false)); layoutParams = spot(v.dp(42), v.dp(44)).apply { marginStart = v.dp(1) } }
@@ -101,11 +103,12 @@ class Compose : Screen() {
     /** Legge ciò che serve dal server, poi riempie i campi. */
     private fun prepare() {
         val way = intent.getStringExtra("modo"); val headingTo = intent.getStringExtra("a")?.let { MailRef(JSONObject(it)) }; val old = intent.getStringExtra("bozza")?.let { MailRef(JSONObject(it)) }; val resumed = intent.getStringExtra("ripresa")
+        val here = headingTo?.let(Mail::here)
         perform({
             if (Mail.io == null) { val io = Api.obj(this, "GET", "/api/me"); THREAD.post { if (Mail.io == null) Mail.io = io } }
             val c = Mail.mailboxes.ifEmpty { Api.listing(this, "/api/accounts").map(::Mailbox) }
-            // To quote: nothing is downloaded from outside, but the pictures already seen are there (server 1.20) and those of a large message are fetched.
-            val d = when { resumed != null -> Api.obj(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> Api.obj(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000).also { d -> if (d.optBoolean("partial")) d.str("html")?.let { h -> d.put("html", Page.toQuote(h, Page.fetched(this, (headingTo ?: old)!!, d, h))) } }; else -> null }
+            // To quote, the one already here as it is; the server is asked only for a message never opened, and for a draft.
+            val d = when { resumed != null -> Api.obj(this, "GET", "/api/autosaves/" + Api.q(resumed)); headingTo != null || old != null -> (here ?: headingTo?.let { Mail.kept(this, it) } ?: Api.obj(this, "GET", "/api/message?" + (headingTo ?: old)!!.asked + "&remote=0", timeSpan = 75_000)).also { d -> if (d.optBoolean("partial")) d.str("html")?.let { h -> d.put("html", Page.toQuote(h, Page.fetched(this, (headingTo ?: old)!!, d, h))) } }; else -> null }
             c to d
         }, { e -> toCompose = false; finish(); say(Api.explain(this, e)) }) { (c, d) ->
             if (c.isEmpty()) { toCompose = false; finish(); say(tr("Aggiungi una casella di posta per cominciare.")); return@perform }
@@ -114,12 +117,13 @@ class Compose : Screen() {
             chosen = maxOf(0, c.indexOfFirst { it.id == which }); from.text = mailboxName(mailbox())
             when { resumed != null -> { saving = resumed; resumeIt(d!!) }; old != null -> fromDraft(d!!); headingTo != null -> reply(way!!, d!!); else -> { intent.getStringExtra("mailto")?.let(::fromAddress); putIn(typed) } }
             for (x in listOf(a, cc, ccn)) x.shut()
-            eye.visibility = if (asksPixel()) View.GONE else View.VISIBLE
+            eye.visibility = View.VISIBLE
             showOriginal(true)
             if (cc.text.isNotEmpty() || ccn.text.isNotEmpty()) { rest.visibility = View.VISIBLE; more.visibility = View.GONE }
             drawAttachments()
             askLimit(); askOffice()
             if (Helping.known) bar.help?.visibility = View.VISIBLE
+            if (Waiting.known) { bar.ready?.visibility = View.VISIBLE; waits.visibility = View.VISIBLE }
             ready = true; turnOn(true); before = fingerprint()
             perform({ Signatures.load(this) }, {}) { renewSignature() }
             if (a.text.isEmpty()) a.requestFocus() else caption.keyboard()
@@ -276,7 +280,8 @@ class Compose : Screen() {
     private fun sharedOne() = JSONObject().put("accountId", mailbox().id).put("to", clean(a)).put("cc", clean(cc)).put("bcc", clean(ccn)).put("subject", subjectLine.text.toString()).put("html", html()).put("inReplyTo", answers ?: JSONObject.NULL).put("references", chain)
         .put("replaceDraft", draft ?: JSONObject.NULL).put("answering", answerA ?: JSONObject.NULL)
     private fun uploadingState(sendAction: Boolean, moment: Long? = null) = sharedOne().put("forwardFrom", forwarded?.takeIf { oldOnes.isNotEmpty() }?.let { r -> JSONObject(r.toString()).put("indices", JSONArray(oldOnes.filter { it.str("part") == null }.map { it.getInt("index") })).put("parts", JSONArray(oldOnes.mapNotNull { it.str("part") })) } ?: JSONObject.NULL)
-        .put("autosave", saving).apply { if (sendAction) put("undoSeconds", Mail.prefs.optInt("undoSendSeconds", 10)).put("sendAt", moment?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL) }
+        .put("autosave", saving).apply { if (sendAction) put("undoSeconds", Mail.prefs.optInt("undoSendSeconds", 10)).put("sendAt", moment?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
+            .apply { Waiting.answerBy(moment ?: (System.currentTimeMillis() + Mail.prefs.optInt("undoSendSeconds", 10) * 1000L), answering.days)?.let { put("awaitUntil", it) } } }
     private fun form(route: String, uploadingState: JSONObject): JSONObject {
         val sep = "posta" + UUID.randomUUID().toString().replace("-", "")
         fun OutputStream.says(s: String) = write(s.toByteArray())
@@ -317,8 +322,8 @@ class Compose : Screen() {
                 news()
             }
         }
-        // Asked every time, if so chosen in the settings: without an answer nothing leaves.
-        val question = { if (asksPixel()) { hideKeyboard(); pixelQuestion(tr("No, invia e basta"), R.drawable.i_send) { via(it > 0, it == 2) } } else via(pixel > 0, pixel == 2) }
+        // Asked every time, if so chosen in the settings and the eye wasn't used: without an answer nothing leaves.
+        val question = { if (pixel < 0 && asksPixel()) { hideKeyboard(); pixelQuestion(tr("No, invia e basta"), R.drawable.i_send) { via(it > 0, it == 2) } } else via(pixel > 0, pixel == 2) }
         if (subjectLine.text.isBlank()) ask(tr("Senza oggetto?"), tr("Il messaggio non ha un oggetto."), tr("Invia lo stesso"), perform = question) else question()
     }
     /** An older server doesn't have the choice: it's asked, as before. */
@@ -328,10 +333,14 @@ class Compose : Screen() {
         Entry(tr("Sì, nascosto"), R.drawable.i_eye_off, note = tr("Chi riceve non viene avvisato, ma può scoprirlo.")) { then(1) },
         Entry(tr("Sì, con un avviso"), R.drawable.i_eye, note = tr("Una riga in fondo al messaggio lo dice a chi riceve.")) { then(2) }),
         tr("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve."))
+    private fun markWait() {
+        val yes = answering.days > 0; waits.isSelected = yes; waits.background = v.tap(if (yes) v.rounded(v.col.active, 99) else null, 99)
+        waits.imageTintList = android.content.res.ColorStateList.valueOf(if (yes) v.col.accent else v.col.text2)
+    }
     private fun markPixel() {
-        eye.setImageResource(if (pixel == 0) R.drawable.i_eye_off else R.drawable.i_eye)
-        eye.imageTintList = android.content.res.ColorStateList.valueOf(if (pixel == 0) v.col.text2 else v.col.accent)
-        eye.contentDescription = tr(when (pixel) { 0 -> "Pixel di lettura: spento"; 1 -> "Pixel di lettura: acceso, nascosto"; else -> "Pixel di lettura: acceso, con avviso" })
+        eye.setImageResource(if (pixel <= 0) R.drawable.i_eye_off else R.drawable.i_eye)
+        eye.imageTintList = android.content.res.ColorStateList.valueOf(if (pixel <= 0) v.col.text2 else v.col.accent)
+        eye.contentDescription = tr(when (pixel) { 1 -> "Pixel di lettura: acceso, nascosto"; 2 -> "Pixel di lettura: acceso, con avviso"; else -> "Pixel di lettura: spento" })
     }
     /** Mette il messaggio nelle Bozze; gli allegati da lì in poi stanno nella bozza. */
     private fun saveDraft(leave: Boolean) { if (ready && !sending) caption.read { keepDraft(leave) } }

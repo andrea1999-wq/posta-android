@@ -42,6 +42,8 @@ internal fun MainActivity.drawFolders() {
     if (Mail.mailboxes.isNotEmpty()) entry(R.drawable.i_subscriptions, tr("Iscrizioni"), 0, false) { closeMenu { Subscriptions(this) { c, who -> passes(Where(c, search = who)) } } }
     if (Mail.recent && Mail.mailboxes.isNotEmpty()) entry(R.drawable.i_pixel, tr("Pixel di lettura"), 0, false) { closeMenu { Openings(this, this::showSent) } }
     if (Mail.outbox.isNotEmpty()) entry(R.drawable.i_clock, tr("Posta in uscita"), Mail.outbox.size, false, redOne = Mail.outbox.any { it.optString("state") == "failed" }) { closeMenu { Outbox(this) { drawFolders(); readFrom(false) } } }
+    if (Mail.awaited.isNotEmpty()) entry(R.drawable.i_hourglass, tr("Aspetto risposta"), Mail.awaited.size, false, redOne = Mail.awaited.any { it.optBoolean("late") }) { closeMenu { Waiting(this) } }
+    if (Mail.away) entry(R.drawable.i_palm, tr("Risposta automatica"), 0, false) { closeMenu { startActivity(Intent(this, SettingsScreen::class.java).putExtra("scheda", SettingsScreen.ANSWERS)) } }
     }
     /** The categories, in a box that opens and closes like a mailbox. */
     fun topicList() {

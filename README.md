@@ -87,12 +87,13 @@ A folder for each component, each with its own README, and no file over 500 line
 | [`list/`](android/kotlin/it/posta/app/list/README.md) | The rows of the messages, searching, and what is done to them. |
 | [`reading/`](android/kotlin/it/posta/app/reading/README.md) | An open conversation. |
 | [`writing/`](android/kotlin/it/posta/app/writing/README.md) | From the empty message to the one that has left. |
+| [`answers/`](android/kotlin/it/posta/app/answers/README.md) | Ready-made replies, the automatic one while away, and the messages nobody has answered yet. |
 | [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Signatures with pictures, colours and icons, for every mailbox or just one. |
 | [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Putting the mail in order. |
 | [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | The calendar and the ones connected. |
 | [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Saying that mail has arrived, without Google’s services. |
 | [`offline/`](android/kotlin/it/posta/app/offline/README.md) | A copy of the last days’ mail on the phone, encrypted, for when the server can’t be reached. |
-| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | The mail of a mailbox in a file, and back. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | The mail of a mailbox and the settings in a file, and back. |
 | [`settings/`](android/kotlin/it/posta/app/settings/README.md) | The same sections as the web page and the PC app. |
 | [`updates/`](android/kotlin/it/posta/app/updates/README.md) | New versions, from the GitHub releases. |
 
@@ -193,12 +194,13 @@ Una cartella per componente, ognuna con il suo README, e nessun file oltre 500 r
 | [`list/`](android/kotlin/it/posta/app/list/README.md) | Le righe dei messaggi, la ricerca e ciò che se ne fa. |
 | [`reading/`](android/kotlin/it/posta/app/reading/README.md) | Una conversazione aperta. |
 | [`writing/`](android/kotlin/it/posta/app/writing/README.md) | Dal messaggio vuoto a quello partito. |
+| [`answers/`](android/kotlin/it/posta/app/answers/README.md) | Risposte pronte, quella automatica quando si è via, e i messaggi a cui nessuno ha ancora risposto. |
 | [`signatures/`](android/kotlin/it/posta/app/signatures/README.md) | Firme con foto, colori e icone, per tutte le caselle o per una. |
 | [`sorting/`](android/kotlin/it/posta/app/sorting/README.md) | Mettere in ordine la posta. |
 | [`calendar/`](android/kotlin/it/posta/app/calendar/README.md) | Il calendario e quelli collegati. |
 | [`notices/`](android/kotlin/it/posta/app/notices/README.md) | Dire che è arrivata posta, senza i servizi di Google. |
 | [`offline/`](android/kotlin/it/posta/app/offline/README.md) | Una copia della posta degli ultimi giorni sul telefono, cifrata, per quando il server non si raggiunge. |
-| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | La posta di una casella in un file, e viceversa. |
+| [`transfer/`](android/kotlin/it/posta/app/transfer/README.md) | La posta di una casella e le impostazioni in un file, e viceversa. |
 | [`settings/`](android/kotlin/it/posta/app/settings/README.md) | Le stesse sezioni della pagina web e dell’app per PC. |
 | [`updates/`](android/kotlin/it/posta/app/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
 

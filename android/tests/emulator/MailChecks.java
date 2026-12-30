@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * The mail as one uses it, with real touches: opening a message, answering, stopping it while the seconds go by, sending it at once, and
- * the help of an assistant. With `-e tablet 1`, the message next to the list. What really left is looked for by run.sh, on the server.
+ * the help of an assistant, a ready-made reply, an answer awaited and a summary. With `-e tablet 1`, the message next to the list. What really left is looked for by run.sh, on the server.
  */
 public final class MailChecks extends Checks {
     private static final String COMPOSE = "it.posta.app.Compose";
@@ -25,8 +25,9 @@ public final class MailChecks extends Checks {
         startActivitySync(new Intent().setClassName(getTargetContext(), "it.posta.app.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         if ("1".equals(args.getString("tablet"))) { besideTheList(); return 1; }
         answerAndSend();
-        assistant();
-        return 2;
+        readyAndAwaited(assistant());
+        summary();
+        return 4;
     }
 
     private void besideTheList() throws Exception {
@@ -68,7 +69,7 @@ public final class MailChecks extends Checks {
         sendStatus(0, message("invia ora: ok"));
     }
 
-    private void assistant() throws Exception {
+    private WebView assistant() throws Exception {
         ActivityMonitor writing = addMonitor(COMPOSE, null, false);
         getTargetContext().startActivity(new Intent().setClassName(getTargetContext(), COMPOSE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("mailto", "mailto:marco@example.com?subject=Aiuto%20CI&body=Testo%20da%20migliorare"));
@@ -88,6 +89,43 @@ public final class MailChecks extends Checks {
         tap("Usa al posto del mio testo");
         awaitPage(web, "the text of the assistant", "(()=>{const t=document.body.innerText;return t.includes('Testo migliorato') && !t.includes('Testo da migliorare')})()");
         sendStatus(0, message("assistente: richiesta, proposta e testo nel messaggio ok"));
+        return web;
+    }
+
+    /** In the same message: a ready-made reply with its details filled in, and the hourglass. Then it's in the menu. */
+    private void readyAndAwaited(WebView web) throws Exception {
+        tap("Risposte pronte");
+        tap("Conferma CI");
+        awaitPage(web, "the ready-made reply", "(()=>{const t=document.body.innerText;return t.includes(', confermo.') && !t.includes('{{') && t.includes('Testo migliorato')})()");
+        tap("Aspetto risposta");
+        shot("clessidra");
+        tap("3 giorni");
+        tap("Invia");
+        seconds(null);
+        tap("Invia ora");
+        waitFor("the countdown goes away", () -> look("Parte fra") == null ? true : null);
+        // Under it there is still the message answered at the beginning: the menu is in the list.
+        tap("Indietro");
+        tap("Cartelle");
+        // The menu is drawn again when its numbers arrive, and a touch in that very moment is lost: as a person would, once more.
+        for (int i = 0; i < 3 && look("Aiuto CI") == null; i++) {
+            tap("Aspetto risposta");
+            for (int j = 0; j < 30 && look("Aiuto CI") == null; j++) SystemClock.sleep(150);
+        }
+        find("Aiuto CI", 15);
+        find("Ti avviso", 5);
+        shot("aspetto-risposta");
+        tap("Chiudi");
+        sendStatus(0, message("risposta pronta nel testo, e messaggio che aspetta risposta ok"));
+    }
+
+    private void summary() throws Exception {
+        tap("Cena di sabato");
+        tap("Riassumi la conversazione");
+        find("Riassunto di Assistente CI", 30);
+        find("Testo migliorato", 5);
+        shot("riassunto");
+        sendStatus(0, message("riassunto di una conversazione ok"));
     }
 
     /** The page of the text of the screen for writing that opens now. */

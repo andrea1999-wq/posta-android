@@ -22,7 +22,7 @@ internal class Conversation(private val s: Screen, val mailRef: MailRef, private
     val viewOf: View
     /** The row it was opened from, as it is now. */
     val row get() = mailRow
-    private lateinit var bodyOf: LinearLayout; private lateinit var subjectLine: TextView; private lateinit var footer: LinearLayout; private lateinit var everyone: View; private lateinit var scrolls: ScrollView
+    private lateinit var bodyOf: LinearLayout; private lateinit var subjectLine: TextView; private lateinit var sumUp: View; private lateinit var footer: LinearLayout; private lateinit var everyone: View; private lateinit var scrolls: ScrollView
     private val openOnes = HashSet<MailRef>()
     /** L'icona dei pixel di ogni messaggio: si vede solo se ce ne sono. */
     private val eyes = HashMap<MailRef, ImageButton>()
@@ -41,8 +41,10 @@ internal class Conversation(private val s: Screen, val mailRef: MailRef, private
         }
         // Floating: it stays above the mail while the subject and the messages scroll below it.
         val goBack = v.glyph(R.drawable.i_back, tr("Indietro"), v.col.caption, v.col.surface, BACK) { end() }.apply { background = v.tap(v.rounded(v.col.surface, 99, v.col.edging), 99); elevation = v.dp(4).toFloat() }
+        // Under the subject, and only of a long one.
+        sumUp = v.button(tr("Riassumi la conversazione"), false, R.drawable.i_assistant, tall = 38) { mailRow?.let { r -> Summary(s, r.thread.map { it.mailRef }) } }.apply { visibility = View.GONE; layoutParams = spot(CORRECT, side = v.dp(17), below = v.dp(8)) }
         bodyOf = v.stack(0)
-        scrolls = ScrollView(s).apply { sideBar(v); clipToPadding = false; setBackgroundColor(v.col.surface); addView(v.stack(0, subjectLine, bodyOf)) }
+        scrolls = ScrollView(s).apply { sideBar(v); clipToPadding = false; setBackgroundColor(v.col.surface); addView(v.stack(0, subjectLine, sumUp, bodyOf)) }
         footer = v.row().apply { visibility = View.GONE; clipChildren = false; clipToPadding = false }
         // Small, at the bottom right; keeping one pressed says its name.
         for ((n, i, m) in listOf(Triple(tr("Rispondi a tutti"), R.drawable.i_reply_all, "replyAll"), Triple(tr("Rispondi"), R.drawable.i_reply, "reply"))) {
@@ -101,6 +103,7 @@ internal class Conversation(private val s: Screen, val mailRef: MailRef, private
         val r = mailRow ?: return
         val t = r.head.subjectLine.ifBlank { tr("(senza oggetto)") }
         subjectLine.text = if (r.thread.size == 1) t else android.text.SpannableStringBuilder("$t  ${r.thread.size}").apply { val from = t.length + 2; setSpan(android.text.style.RelativeSizeSpan(.58f), from, length, 0); setSpan(android.text.style.ForegroundColorSpan(v.col.muted), from, length, 0) }
+        sumUp.visibility = if (Summary.offered(r.thread.size)) View.VISIBLE else View.GONE
         bodyOf.removeAllViews(); checks.clear(); looks.clear()
         r.thread.forEachIndexed { i, m -> if (i > 0) bodyOf.addView(v.line()); bodyOf.addView(tab(m), spot()) }
         footer.visibility = View.VISIBLE

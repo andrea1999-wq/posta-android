@@ -73,6 +73,8 @@
     // The text written so far, for the assistant; and what it proposes, in its place.
     mio() { return Assistant.writtenSoFar(body); },
     riscrivi(t) { Assistant.putText(body, t); done(); },
+    // A ready-made reply, where one was writing.
+    pronta(h) { back(); const r = getSelection(), l = Assistant.putHtml(body, h, r.rangeCount && body.contains(r.anchorNode) ? r.getRangeAt(0) : null); done(); if (l) getSelection().collapse(l, l.childNodes.length); },
     togliLink(u) { for (const a of [...body.querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); done(); },
     // The panels of a signature, over the page and outside the body: they never end up in it. `kind` is layout or social, `h` the empty panel.
     disegno(kind, h, d) {

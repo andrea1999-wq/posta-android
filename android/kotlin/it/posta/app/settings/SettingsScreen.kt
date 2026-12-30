@@ -66,7 +66,7 @@ class SettingsScreen : Screen() {
 
     private val withPassword get() = Mail.io?.optBoolean("hasPassword") == true
     /** The sections there are for whoever signed in. */
-    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "calendario" || Reminders.alerts != null }.filter { it.id != "firme" || Signatures.known }.filter { it.id != "trasferimenti" || Mail.knows("1.26", "0.40") }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
+    private val here get() = Sections.ALL.filter { it.id != "assistenti" || withPassword }.filter { it.id != "calendario" || Reminders.alerts != null }.filter { it.id != "firme" || Signatures.known }.filter { it.id != "risposte" || Waiting.known }.filter { it.id != "trasferimenti" || Mail.knows("1.26", "0.40") }.filter { it.id != "utenti" || manager && Mail.io?.has("role") == true }
     /** The section after (1) or before (-1) this one: none at the ends, or while it isn't known yet which there are. */
     private fun beside(way: Int) = if (Mail.io == null || tabs.visibility != View.VISIBLE) null else here.let { l -> l.getOrNull(l.indexOfFirst { it.id == which } + way) }
     /** What is seen behind the page while the finger pushes it away: where it leads. */
@@ -121,7 +121,7 @@ class SettingsScreen : Screen() {
         v.labels = Sections.mix(section.hue, v.col.caption, .62f)
         bodyOf.addView(v.sectionHead(tr(section.label), if (which == "accessi" && !manager) tr("La versione che hai e come aggiornarla") else tr(section.about), ICONS.getValue(which), section.hue))
         if (lacking.isNotEmpty() && which != "accessi") bodyOf.addView(v.note(R.drawable.i_warning, if (lacking.size > 1) tr("L'accesso dal sito di Google e Microsoft non è ancora configurato.") else tr("L'accesso dal sito di {0} non è ancora configurato.", FromTheSite.NAMES[lacking[0]]), v.button(tr("Configura"), false, tall = 38) { go("accessi") }, hue = v.col.notificationOf, bottomOf = v.col.veiled(v.col.notificationOf, .14f)))
-        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "calendario" -> CalendarSettings(this, bodyOf); "firme" -> SignatureSettings(this, bodyOf); "trasferimenti" -> TransferSettings(this, bodyOf); "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> { info(); if (manager) ServerSignIns(this, bodyOf) } }
+        when (which) { "aspetto" -> look(); "elenco" -> listLook(); "lettura" -> reading(); "scrittura" -> writing(); "filtri" -> filters(); "notifiche" -> notifications(); "sicurezza" -> { protection(); if (withPassword) Security(this, bodyOf); server(); outbox() }; "calendario" -> CalendarSettings(this, bodyOf); "firme" -> SignatureSettings(this, bodyOf); "risposte" -> Replies(this, bodyOf); "trasferimenti" -> { TransferSettings(this, bodyOf); if (Waiting.known) SettingsFile(this, bodyOf) }; "assistenti" -> Assistants(this, bodyOf); "utenti" -> Users(this, bodyOf, section.hue); else -> { info(); if (manager) ServerSignIns(this, bodyOf) } }
     }
     private fun boxOf(vararg x: View) = v.tab(*x).also(bodyOf::addView)
     /** Un campo con il valore di adesso; toccandolo si sceglie. */
@@ -422,8 +422,8 @@ class SettingsScreen : Screen() {
     }
 
     internal companion object {
-        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "firme" to R.drawable.i_signature, "notifiche" to R.drawable.i_bell, "calendario" to R.drawable.i_calendar, "trasferimenti" to R.drawable.i_transfer, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "utenti" to R.drawable.i_people, "accessi" to R.drawable.i_key)
-        val FILTERS = Sections.at("filtri"); val SECURITY = Sections.at("sicurezza"); val USERS = Sections.at("utenti"); val SIGN_INS = Sections.at("accessi")
+        private val ICONS = mapOf("aspetto" to R.drawable.i_palette, "elenco" to R.drawable.i_list, "lettura" to R.drawable.i_read, "scrittura" to R.drawable.i_write, "filtri" to R.drawable.i_filter, "firme" to R.drawable.i_signature, "risposte" to R.drawable.i_ready, "notifiche" to R.drawable.i_bell, "calendario" to R.drawable.i_calendar, "trasferimenti" to R.drawable.i_transfer, "sicurezza" to R.drawable.i_shield, "assistenti" to R.drawable.i_assistant, "utenti" to R.drawable.i_people, "accessi" to R.drawable.i_key)
+        val FILTERS = Sections.at("filtri"); val ANSWERS = Sections.at("risposte"); val SECURITY = Sections.at("sicurezza"); val USERS = Sections.at("utenti"); val SIGN_INS = Sections.at("accessi")
         fun leave(s: Screen) = s.ask(s.tr("Uscire da Posta?"), s.tr("Per leggere la posta dovrai rientrare con nome utente e password."), s.tr("Esci"), true) {
             s.perform({ try { Api.text(s, "POST", "/auth/logout") } catch (e: java.io.IOException) { "" } }) { Store.signIn(s, null); Notices.wake(s); s.goneOut() }
         }

@@ -262,6 +262,15 @@ internal class ScreensTest : OnScreen() {
         // Un codice arrivato senza averlo chiesto da qui non fa niente.
         val moreOf = JSONObject().put("challenge", FromTheBrowser.fingerprint("altro")); val z = Api.obj(c, "POST", "/auth/app/code", moreOf).getString("code"); Store.signIn(c, ""); Mail.forgetIt(c); val q = comeBack(z); thread.idle(); Thread.sleep(500); thread.idle(); assertNull(Store.signIn(c)); assertTrue(c(q, "Entra"))
     }
+    /** Signing in with Google: in a tab that forgets the account where a browser has one, otherwise as usual and saying so. */
+    @Test fun xa_private_window() {
+        enter(); val x = list().get(); val started = Shadows.shadowOf(x); while (started.nextStartedActivity != null) { }
+        PrivateWindow.open(x, "https://example.com/a"); thread.idle(); assertFalse(started.nextStartedActivity.hasExtra(PrivateWindow.FORGETS)); assertTrue(c(x, "Qui non si può aprire una finestra privata"))
+        val pm = Shadows.shadowOf(c.packageManager); val n = android.content.ComponentName("org.example.browser", "org.example.browser.Tabs"); pm.addServiceIfNotPresent(n)
+        pm.addIntentFilterForService(n, android.content.IntentFilter("android.support.customtabs.action.CustomTabsService").apply { addCategory("androidx.browser.customtabs.category.EphemeralBrowsing") })
+        PrivateWindow.open(x, "https://example.com/b"); val i = started.nextStartedActivity
+        assertEquals("org.example.browser", i.`package`); assertEquals("https://example.com/b", i.dataString); assertTrue(i.getBooleanExtra(PrivateWindow.FORGETS, false) && i.hasExtra(PrivateWindow.SESSION))
+    }
     @Test fun v_mailboxes() {
         enter(); val x = list().get(); touch(x, "Cartelle"); Mailboxes(x) {}; thread.idle(); waitFor("caselle") { c(x, "Casa") }; foto(x, "60-caselle")
         touch(x, "Aggiungi casella"); thread.idle(); foto(x, "61-nuova"); assertTrue(c(x, "Outlook e Hotmail")); whole(x, "Gmail")

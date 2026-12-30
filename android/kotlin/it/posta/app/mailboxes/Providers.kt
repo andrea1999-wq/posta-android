@@ -37,7 +37,6 @@ internal object Providers {
         Provider("ionosde", s("IONOS (Germania)"), emptyList(), Server("imap.ionos.de", 993, "tls"), Server("smtp.ionos.de", 465, "tls"), copyOut = true),
         Provider("mailbox", "mailbox.org", listOf("mailbox.org"), Server("imap.mailbox.org", 993, "tls"), Server("smtp.mailbox.org", 465, "tls"), copyOut = true),
         Provider("posteo", "Posteo", listOf("posteo.de", "posteo.net", "posteo.eu"), Server("posteo.de", 993, "tls"), Server("posteo.de", 465, "tls"), copyOut = true),
-        Provider("proton", "Proton Mail", listOf("proton.me", "protonmail.com", "pm.me"), null, null, closed = s("Proton non lascia entrare i programmi di posta: serve il suo Bridge, che gira solo sul computer. Da un server come Posta non si può collegare.")),
         Provider("strato", "Strato", emptyList(), Server("imap.strato.de", 993, "tls"), Server("smtp.strato.de", 465, "tls"), copyOut = true),
         Provider("tonline", "T-Online", listOf("t-online.de", "magenta.de"), Server("secureimap.t-online.de", 993, "tls"), Server("securesmtp.t-online.de", 465, "tls"), copyOut = true, note = s("Serve la “Passwort für E-Mail-Programme”, diversa da quella del sito.")),
         Provider("tim", "TIM", listOf("tim.it"), Server("imap.tim.it", 143, "starttls"), Server("smtp.tim.it", 587, "starttls"), copyOut = true),

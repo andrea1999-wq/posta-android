@@ -8,8 +8,8 @@ permissions: { contents: read }
 env:
   POSTA_AGG_BASE: "https://github.com/${{ github.repository }}/releases"
   POSTA_AGG_CHIAVE: "${{ vars.CHIAVE_PUBBLICA }}"
-  # The clients follow upstream independently. Fixtures use a known working server release: the first with the assistant's button and the signatures for everybody.
-  POSTA_FIXTURE_TAG: "v1.29.0"
+  # The clients follow upstream independently. Fixtures use a known working server release: the first with ready-made replies, awaited answers and summaries.
+  POSTA_FIXTURE_TAG: "v1.30.0"
 jobs:
   compila:
     runs-on: ubuntu-24.04
@@ -35,7 +35,7 @@ jobs:
     # Two halves at the same time, each with a server of its own.
     strategy:
       fail-fast: false
-      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest it.posta.app.TabletTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.PdfTest it.posta.app.InviteTest }] }
+      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest it.posta.app.TabletTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.AnswersTest it.posta.app.PdfTest it.posta.app.InviteTest }] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

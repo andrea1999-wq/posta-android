@@ -56,15 +56,19 @@ echo "Installing the two APKs on the booted emulator"
 "$ADB" shell settings put secure show_ime_with_hard_keyboard 1
 # "Pixel Launcher isn't responding", on a machine this slow, would cover the app. If ours stops, the checks say it anyway.
 "$ADB" shell settings put global hide_error_dialogs 1
+# One already there from the start goes away with whoever it's about.
+"$ADB" shell am force-stop com.google.android.apps.nexuslauncher || true
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
   "$ADB" shell settings put global "$setting" 0
 done
 "$ADB" reverse tcp:18443 tcp:18443
 "$ADB" shell mkdir -p /data/local/tmp/posta-foto
 # Over the version people have now, with what it had left: Android must take it as an update.
-before=$(curl -fsSL --max-time 35 --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY_OWNER/posta-android/releases/latest" | grep -o 'https://[^"]*\.apk' | head -1)
+# Not through the API: without a token it refuses the shared machines of GitHub now and then.
+latest="https://github.com/$GITHUB_REPOSITORY_OWNER/posta-android/releases/latest/download"
+before=$(curl -fsSL --max-time 35 --retry 3 --retry-all-errors "$latest/ultima.txt" | grep -o 'Posta-[0-9.]*\.apk' | head -1)
 test -n "$before"
-curl -fsSL --max-time 60 --retry 3 "$before" -o "$D/before-signed.apk"
+curl -fsSL --max-time 60 --retry 3 --retry-all-errors "$latest/$before" -o "$D/before-signed.apk"
 sign "$D/before-signed.apk" "$D/before.apk"
 "$ADB" install -t "$D/before.apk"
 "$ADB" shell am start -W -n it.posta.app/.MainActivity
@@ -85,10 +89,10 @@ timeout 180 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" \
 grep -q '^INSTRUMENTATION_RESULT: screen-checks=3' "$F/resoconto.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto.txt"
 
-echo "The mail as one uses it: reading, answering, stopping, sending, the assistant"
+echo "The mail as one uses it: reading, answering, stopping, sending, the assistant, a ready-made reply, an answer awaited, a summary"
 "$ADB" logcat -c || true
-timeout 240 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
-grep -q '^INSTRUMENTATION_RESULT: screen-checks=2' "$F/resoconto-posta.txt"
+timeout 360 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
+grep -q '^INSTRUMENTATION_RESULT: screen-checks=4' "$F/resoconto-posta.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto-posta.txt"
 node android/tests/emulator/arrived.mjs 18445
 

@@ -9,11 +9,12 @@ internal object Sections {
         Section("lettura", "Lettura", "Immagini, pixel e allegati di ciò che ricevi", 0xFF0E7F9C.toInt()),
         Section("scrittura", "Scrittura", "Invio, pixel di lettura e file grandi", 0xFFC2570C.toInt()),
         Section("firme", "Firme", "Con foto, colori e icone, per tutte le caselle o per una", 0xFF7E22CE.toInt()),
+        Section("risposte", "Risposte§pronte", "Testi pronti, e la risposta automatica quando sei via", 0xFF4D7C0F.toInt()),
         Section("filtri", "Filtri", "Gruppi, categorie, contrassegni e spam", 0xFF15803D.toInt()),
         Section("notifiche", "Notifiche", "Quando avvisarti della posta e che cosa mostrare", 0xFFDC2626.toInt()),
         Section("calendario", "Calendario", "Notifiche degli appuntamenti, promemoria e inviti", 0xFF0F766E.toInt()),
         Section("sicurezza", "Sicurezza", "Password, blocco dell'app e server", 0xFF4F46E5.toInt()),
-        Section("trasferimenti", "Esporta e importa", "La posta di una casella in un file, e viceversa", 0xFF0369A1.toInt()),
+        Section("trasferimenti", "Esporta e importa", "La posta di una casella e le impostazioni in un file, e viceversa", 0xFF0369A1.toInt()),
         Section("assistenti", "Assistenti", "Chi può usare la tua posta al posto tuo", 0xFFBE185D.toInt()),
         Section("utenti", "Utenti", "Chi usa questo server, chi lo gestisce e quanto può usare", 0xFFA21CAF.toInt()),
         Section("accessi", "Accessi e aggiornamenti", "Versione dell'app, Google e Microsoft", 0xFFA16207.toInt()))

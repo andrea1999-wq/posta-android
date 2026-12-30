@@ -6,7 +6,7 @@ import android.view.*
 import android.widget.*
 
 /** The bar above the text: on a phone it scrolls sideways. What it does to the text is in the page (`assets/writing/formatting.js`). `sign` null: no button for the signature. */
-internal class Bar(private val s: Screen, private val e: Editore, private val pickPhoto: () -> Unit, sign: (() -> Unit)? = null, assistant: (() -> Unit)? = null) {
+internal class Bar(private val s: Screen, private val e: Editore, private val pickPhoto: () -> Unit, sign: (() -> Unit)? = null, assistant: (() -> Unit)? = null, answers: (() -> Unit)? = null) {
     private val v = s.v; private val marks = ArrayList<Pair<ImageButton, () -> Boolean>>()
     private val inner = v.row().apply { setPadding(0, v.dp(4), 0, v.dp(4)) }
     private val picture = v.row().apply { setPadding(0, 0, 0, v.dp(4)) }
@@ -15,8 +15,10 @@ internal class Bar(private val s: Screen, private val e: Editore, private val pi
     private val font = pick(s.tr("Carattere")) { chooseFont() }
     private val size = pick(s.tr("Grandezza del testo")) { chooseSize() }
     private lateinit var wide: TextView
-    /** The first one, there only once it's known that the server can pass the request on. */
-    val help = assistant?.let { v.glyph(R.drawable.i_assistant, s.tr("Assistente: scrivi o migliora il testo"), v.col.accent, v.col.veil, measured = 40, inner = 18, perform = it).apply { visibility = View.GONE; inner.addView(this, spot(v.dp(40), v.dp(40)).apply { marginEnd = v.dp(6) }) } }
+    /** The first ones, there only once it's known that the server can do it. */
+    val help = assistant?.let { first(R.drawable.i_assistant, s.tr("Assistente: scrivi o migliora il testo"), it) }
+    val ready = answers?.let { first(R.drawable.i_ready, s.tr("Risposte pronte"), it) }
+    private fun first(i: Int, n: String, perform: () -> Unit) = v.glyph(i, n, v.col.accent, v.col.veil, measured = 40, inner = 18, perform = perform).apply { visibility = View.GONE; inner.addView(this, spot(v.dp(40), v.dp(40)).apply { marginEnd = v.dp(6) }) }
     private fun its(k: String) = e.look.optString(k)
     private val pictureWide get() = if (e.look.isNull("image")) 0 else e.look.optInt("image")
 

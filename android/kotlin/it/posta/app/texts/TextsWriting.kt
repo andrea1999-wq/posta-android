@@ -159,4 +159,5 @@ internal val TEXTS_WRITING = listOf(
     listOf("Usa questo testo", "Use this text", "Diesen Text verwenden"),
     listOf("Chiedi di nuovo", "Ask again", "Noch einmal fragen"),
     listOf("Assistente: scrivi o migliora il testo", "Assistant: write or improve the text", "Assistent: Text schreiben oder verbessern"),
+    listOf("Cc/Ccn", "Cc/Bcc", "Cc/Bcc"),
 )

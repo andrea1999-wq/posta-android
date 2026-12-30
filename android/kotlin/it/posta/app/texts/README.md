@@ -13,6 +13,7 @@ Every sentence in Italian, English and German. The Italian one is the key used i
 | `TextsCalendar.kt` | calendars and events |
 | `TextsSignatures.kt` | signatures, and the page one writes in |
 | `TextsCopies.kt` | mail without the server, certified mail, export and import |
+| `TextsAnswers.kt` | ready-made replies, awaited answers, summaries, the settings in a file |
 | `TextsSettings.kt` | settings, mailboxes and security |
 | `TextsSite.kt` | sentences taken from the web page |
 
@@ -33,5 +34,6 @@ Ogni frase in italiano, inglese e tedesco. Quella italiana è la chiave usata ne
 | `TextsCalendar.kt` | calendari ed eventi |
 | `TextsSignatures.kt` | firme, e la pagina in cui si scrive |
 | `TextsCopies.kt` | posta senza server, PEC, esporta e importa |
+| `TextsAnswers.kt` | risposte pronte, risposte attese, riassunti, le impostazioni in un file |
 | `TextsSettings.kt` | impostazioni, caselle e sicurezza |
 | `TextsSite.kt` | frasi prese dalla pagina web |

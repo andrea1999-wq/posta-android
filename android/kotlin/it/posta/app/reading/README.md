@@ -7,6 +7,7 @@ An open conversation.
 | File | What it does |
 |---|---|
 | `Conversation.kt` | the messages one below the other, on a screen of their own or next to the list |
+| `Summary.kt` | the summary of a long conversation, by one’s own assistant |
 | `Reading.kt` | the screen that holds them on a phone |
 | `Page.kt` | the closed-off box with the message: no scripts, no network |
 | `Pec.kt` | Italian certified mail: the real message inside its envelope |
@@ -28,6 +29,7 @@ Una conversazione aperta.
 | File | Che cosa fa |
 |---|---|
 | `Conversation.kt` | i messaggi uno sotto l’altro, su una schermata loro o accanto all’elenco |
+| `Summary.kt` | il riassunto di una conversazione lunga, dal proprio assistente |
 | `Reading.kt` | la schermata che li contiene sul telefono |
 | `Page.kt` | il riquadro isolato con il messaggio: niente programmi, niente rete |
 | `Pec.kt` | la PEC: il messaggio vero dentro la sua busta |
