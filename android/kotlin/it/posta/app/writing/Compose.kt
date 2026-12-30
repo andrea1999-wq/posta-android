@@ -51,7 +51,7 @@ class Compose : Screen() {
         a = addresses(); cc = addresses(); ccn = addresses()
         subjectLine = bare(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         val sheet = if (v.col.dark) v.col.bottomOf else v.col.sheet
-        caption = Editore(this, background = sheet).apply { layoutParams = spot(); heard = ::heard }
+        caption = Editore(this, composeColor = sheet).apply { layoutParams = spot(); heard = ::heard }
         rest = v.stack(0, mailRow("Cc", cc), v.line(), mailRow(tr("Ccn"), ccn), v.line()).apply { visibility = View.GONE }
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }

@@ -33,6 +33,9 @@ public final class ComposerChecks extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            Context app = getTargetContext();
+            long code = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
+            if (code <= 4000) throw new AssertionError("APK cannot upgrade 0.40.0: versionCode=" + code);
             checkTheme("light", 100, 1f);
             checkTheme("sepia", 130, 1.15f);
             checkTheme("dark", 100, 1f);

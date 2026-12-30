@@ -12,7 +12,7 @@ import org.json.*
  * only ones (`assets/writing`). `fills`: it takes the room it's given and scrolls by itself; otherwise it grows inside a screen that scrolls.
  */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
-internal class Editore(private val s: Screen, private val fills: Boolean = false, private val background: Int? = null) : FrameLayout(s) {
+internal class Editore(private val s: Screen, private val fills: Boolean = false, private val composeColor: Int? = null) : FrameLayout(s) {
     /** The text as the page last said it. */
     var html = ""; private set(x) { past = field; field = x }
     /** What it was before the last change. */
@@ -50,7 +50,7 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
         p.gone = { if (page === p) { page = null; if (!s.isDestroyed) start(html) } }
         val size = 16 * Store.sizeOf(s) * Store.zoom(s)
         val css = "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css")
-        if (background == null) p.reveal(t, css, true, s.v.col, fills) else p.revealEditor(t, css, s.v.col, background)
+        if (composeColor == null) p.reveal(t, css, true, s.v.col, fills) else p.revealEditor(t, css, s.v.col, composeColor)
         addView(p, LayoutParams(FULL, if (fills) FULL else s.v.dp(200)))
     }
     private inner class Voice(private val of: Page) {
