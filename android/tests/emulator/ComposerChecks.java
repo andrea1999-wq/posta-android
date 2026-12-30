@@ -62,7 +62,7 @@ public final class ComposerChecks extends Instrumentation {
         Activity screen = startActivitySync(intent);
         try {
             WebView web = waitFor("composer WebView", () -> main(() -> findWeb(screen.getWindow().getDecorView())));
-            awaitPage(web, "editable body", "window.posta && document.body.isContentEditable && document.body.innerText.includes('Prima riga')");
+            awaitPage(web, "editable body", "window.posta && typeof window.ipc?.postMessage === 'function' && document.body.isContentEditable && document.body.innerText.includes('Prima riga')");
             checkLayout(web, theme, false);
             shot(theme + "-editor");
             runOnMainSync(() -> {
