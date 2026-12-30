@@ -46,7 +46,7 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
         // The system can take the page back when memory is short: it starts again from the last text said.
         p.gone = { if (page === p) { page = null; if (!s.isDestroyed) start(html) } }
         val size = 16 * Store.sizeOf(s) * Store.zoom(s)
-        val sheet = if (fills) null else s.v.col.sheet.takeIf { !s.v.col.dark } ?: s.v.col.bottomOf
+        val sheet = s.v.col.sheet.takeIf { !s.v.col.dark } ?: s.v.col.bottomOf
         p.reveal(t, "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css"), true, s.v.col, fills, sheet)
         addView(p, LayoutParams(FULL, FULL))
         if (!fills) setOnClickListener { keyboard() }

@@ -155,7 +155,7 @@ class MainActivity : Screen() {
             bottomRoom = b; conversation?.below(b)
             (writeOut.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); writeOut.layoutParams = it }
             (chosen.layoutParams as FrameLayout.LayoutParams).let { it.bottomMargin = b + v.dp(14); chosen.layoutParams = it }
-            val footer = b + v.dp(96); listing?.setPadding(0, 0, 0, footer); lookup.viewOf.setPadding(0, 0, 0, b); panel.setPadding(0, 0, 0, b); calendar?.footer(footer)
+            val footer = b + v.dp(96); listing?.setPadding(0, 0, 0, footer); lookup.viewOf.setPadding(0, 0, 0, b); panel.setPadding(0, 0, 0, if (b <= v.dp(36)) 0 else b); calendar?.footer(footer)
         }
         reveal(everything)
         drawFolders(); pageOf(pageOf)
