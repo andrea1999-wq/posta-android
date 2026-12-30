@@ -12,7 +12,7 @@ import org.json.*
  * only ones (`assets/writing`). `fills`: it takes the room it's given and scrolls by itself; otherwise it grows inside a screen that scrolls.
  */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
-internal class Editore(private val s: Screen, private val fills: Boolean = false) : FrameLayout(s) {
+internal class Editore(private val s: Screen, private val fills: Boolean = false, private val background: Int? = null) : FrameLayout(s) {
     /** The text as the page last said it. */
     var html = ""; private set(x) { past = field; field = x }
     /** What it was before the last change. */
@@ -28,24 +28,29 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
     /** One of the signature's panels is open over the page. */
     var panel = false; private set
     private var page: Page? = null
-    private var picture: Rect? = null; private var dragging = false
+    private var picture: Rect? = null; private var line: Rect? = null; private var dragging = false
     private val density = resources.displayMetrics.density
 
     /** Begins again from here. */
     fun start(t: String) {
-        html = t; ready = false; panel = false; picture = null
+        html = t; ready = false; panel = false; picture = null; line = null
         page?.let { removeView(it); it.destroy() }
         // Without a system WebView there is nowhere to write.
         val p = try { Page(s) {} } catch (e: RuntimeException) { return s.notice(s.tr("Su questo telefono manca il componente per mostrare le pagine (Android System WebView).")) }
         page = p
         p.settings.apply { javaScriptEnabled = true; textZoom = 100; loadWithOverviewMode = false; builtInZoomControls = false }
+        if (!fills) {
+            p.settings.useWideViewPort = false
+            p.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (page === p) seeLine(p) }
+        }
         p.isVerticalScrollBarEnabled = fills; p.contentDescription = s.tr("Testo del messaggio")
         p.addJavascriptInterface(Voice(p), "ipc")
         p.readyOne = { if (page === p && !ready) p.evaluateJavascript(script(), null) }
         // The system can take the page back when memory is short: it starts again from the last text said.
         p.gone = { if (page === p) { page = null; if (!s.isDestroyed) start(html) } }
         val size = 16 * Store.sizeOf(s) * Store.zoom(s)
-        p.reveal(t, "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css"), true, s.v.col, fills)
+        val css = "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css")
+        if (background == null) p.reveal(t, css, true, s.v.col, fills) else p.revealEditor(t, css, s.v.col, background)
         addView(p, LayoutParams(FULL, if (fills) FULL else s.v.dp(200)))
     }
     private inner class Voice(private val of: Page) {
@@ -87,14 +92,26 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
     // ---- inside a screen that scrolls ----
 
     private fun place(x: JSONObject) {
+        val p = page ?: return
+        // CSS pixels are WebView pixels, which can differ from the Activity's density after changing UI zoom.
+        val wide = x.optInt("wide")
+        val scale = if (wide > 0 && p.width > 0) p.width.toFloat() / wide else density
+        fun px(n: Int) = Math.round(n * scale)
         fun box(k: String) = x.optJSONArray(k)?.let { l -> Rect(px(l.getInt(0)), px(l.getInt(1)), px(l.getInt(2)), px(l.getInt(3))) }
-        picture = box("picture"); val p = page ?: return
-        val tall = px(x.getInt("tall")); if (tall > 0 && p.layoutParams.height != tall) { p.layoutParams.height = tall; p.requestLayout() }
-        // The line being written stays in sight, above the keyboard.
-        val line = box("line") ?: return
-        if (p.hasFocus() && !dragging) post { val m = s.v.dp(18); requestRectangleOnScreen(Rect(0, line.top - m, 1, line.bottom + m), false) }
+        picture = box("picture"); line = box("line")
+        val tall = kotlin.math.ceil(x.getInt("tall") * scale).toInt()
+        if (tall > 0 && p.layoutParams.height != tall) { p.layoutParams.height = tall; p.requestLayout() }
+        else seeLine(p)
     }
-    private fun px(n: Int) = Math.round(n * density)
+    private fun seeLine(p: Page) {
+        val cursor = line ?: return
+        if (p.hasFocus() && !dragging) post {
+            if (page === p && p.hasFocus() && !dragging) {
+                val m = s.v.dp(18)
+                requestRectangleOnScreen(Rect(0, cursor.top - m, 1, cursor.bottom + m), false)
+            }
+        }
+    }
     /** A finger on the frame of the picture is for the picture: the screen must not take it to scroll. Near an edge the screen follows. */
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         if (fills) return super.dispatchTouchEvent(e)

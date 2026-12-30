@@ -9,7 +9,7 @@
   const now = () => body.innerHTML;
   const changed = () => { clearTimeout(timer); timer = setTimeout(() => say('html', now()), 250); };
   const signature = () => body.querySelector('.posta-firma,[data-firma]');
-  const box = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round);
+  const box = (r) => [r.left + scrollX, r.top + scrollY, r.right + scrollX, r.bottom + scrollY].map(Math.round);
   // The screen scrolls, not the page: it has to know how tall this is, where the cursor is and where the picture's frame is.
   const where = () => {
     if (!grows) return;
@@ -19,7 +19,7 @@
       const r = document.createRange(); r.setStart(s.focusNode, s.focusOffset); r.collapse(true);
       line = r.getClientRects()[0] ?? (s.focusNode.nodeType === 1 ? s.focusNode.childNodes[s.focusOffset] ?? s.focusNode : s.focusNode.parentElement).getBoundingClientRect?.();
     }
-    const v = { tall: Math.ceil(body.getBoundingClientRect().height), line: line && box(line), picture: i && box(i.getBoundingClientRect()) }, t = JSON.stringify(v);
+    const v = { wide: document.documentElement.clientWidth, tall: Math.ceil(body.getBoundingClientRect().height), line: line && box(line), picture: i && box(i.getBoundingClientRect()) }, t = JSON.stringify(v);
     if (t !== places) { places = t; say('dove', v); }
   };
   // How the text at the cursor looks, for the bar. Elsewhere, as in a sheet, the bar stays as it was.

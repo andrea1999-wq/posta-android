@@ -53,15 +53,16 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 
 ## Compilare e provare
 
-Niente Gradle, niente emulatori: fa tutto GitHub Actions (`release.yml`).
+Niente Gradle: fa tutto GitHub Actions (`release.yml`).
 
-- A mano (`workflow_dispatch`): prove, compilazione e schermate vere con Robolectric contro il server di prova, fotografate (artefatti `foto-1` e `foto-2`: due metà insieme; una classe nuova va aggiunta a una delle due). Il server è quello della stessa versione uscita in `posta-webui`.
+- A mano (`workflow_dispatch`): prove, compilazione e schermate vere con Robolectric contro il server di prova, fotografate (artefatti `foto-1` e `foto-2`: due metà insieme; una classe nuova va aggiunta a una delle due). Usano la release di prova fissata di `posta-webui`; il suo numero non dipende da quello dell’APK.
+- Su PR, a mano e sulle release: `emulatore` installa l’APK su Android 15 e prova l’editor con temi chiaro, seppia e scuro, zoom dell’interfaccia e tastiera. Foto e resoconto in `foto-emulatore`.
 - Con un'etichetta `vX.Y.Z`: le stesse prove, poi firma e release con l'APK e `ultima.txt`.
 - Ogni cosa nuova esce con le sue prove: logica in `android/tests/Tests.kt`, schermate in `ScreensTest.kt`, barra di scrittura e iscrizioni in `WritingTest.kt` (gli attrezzi comuni sono in `OnScreen.kt`).
 
 ## Release
 
-La versione è la stessa di server e PC, su tre numeri. Prima esce il server, poi le app, perché si aggiornano da sole.
+Le tre app seguono le versioni dei rispettivi repository di vinciraia99. Android usa il numero breve (es. 1.29), ma per il codice APK si calcola sempre come se ci fossero tre numeri. Il canale e la firma restano quelli di Posta.
 
 ## Che cosa segue la pagina web dal 26/12/2026
 

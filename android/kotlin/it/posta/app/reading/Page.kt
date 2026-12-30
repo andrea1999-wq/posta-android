@@ -50,6 +50,13 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         loadDataWithBaseURL(null, document(adapt?.html(html) ?: html, withoutDark(css).let { adapt?.css(it) ?: it }, plain, laidOut, sheet, col, adapt != null), "text/html", "utf-8", null)
     }
 
+    /** Colors of the compose screen, not the colors of the paper used to read a message. */
+    fun revealEditor(html: String, css: String, col: Colors, background: Int) {
+        setBackgroundColor(background)
+        val theme = "html,body{background:${shade(background)};color:${shade(col.caption)};color-scheme:${if (col.dark) "dark" else "light"}}a{color:${shade(col.accent)}}"
+        loadDataWithBaseURL(null, document(html, css + theme, false, true, background, col, editor = true), "text/html", "utf-8", null)
+    }
+
     companion object {
         /** The same screen, as if the phone were dark. */
         fun night(c: Context): Context = android.view.ContextThemeWrapper(c, R.style.Theme).apply { applyOverrideConfiguration(android.content.res.Configuration().apply { uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES }) }
@@ -60,14 +67,14 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         private val DECLARE = Regex("(?<![\\w-])color-scheme\\s*:[^;}]*;?", RegexOption.IGNORE_CASE)
         fun withoutDark(css: String) = THEME.replace(DECLARE.replace(css, "")) { if (it.groupValues[1].equals("dark", true)) "(max-width: 0px)" else "(min-width: 0px)" }
         private fun shade(n: Int) = "#%06x".format(n and 0xFFFFFF)
-        fun document(html: String, css: String, plain: Boolean, laidOut: Boolean, sheet: Int, col: Colors, adapted: Boolean = false): String {
+        fun document(html: String, css: String, plain: Boolean, laidOut: Boolean, sheet: Int, col: Colors, adapted: Boolean = false, editor: Boolean = false): String {
             val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (laidOut) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}th,td{overflow-wrap:break-word}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${shade(col.border)}}table{max-width:100%}"
             val ending = if (plain) "html,body{background:${shade(sheet)};color:${shade(col.caption)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${shade(col.border)}!important}a,a *{color:${shade(col.accent)}!important}"
                 else if (adapted) "html,body{background:${shade(sheet)};color:${shade(col.caption)};color-scheme:dark}a{color:${shade(col.accent)}}"
                 else "html,body{background:${if (laidOut) "#fff" else shade(sheet)};color:#1d1f23}a{color:#1a5fd0}"
             // On a light sheet ours come before the message's: its own background stays, or its white text would vanish.
-            return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
+            return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width" + (if (editor) ",initial-scale=1" else "") + "\">" +
                 (if (plain || adapted) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (plain) "<style>$base</style><style>$css</style><style>$ending</style>" else "<style>$base$ending</style><style>$css</style>") + "</head><body>$html</body></html>"
         }
         /** Where the original starts: a quote, or the heading of a forwarded message. -1: there is none. */

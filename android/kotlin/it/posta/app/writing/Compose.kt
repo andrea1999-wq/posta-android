@@ -50,7 +50,8 @@ class Compose : Screen() {
             setCompoundDrawablesRelative(null, null, getDrawable(R.drawable.i_down)!!.mutate().apply { setTint(v.col.text2); setBounds(0, 0, v.dp(17), v.dp(17)) }, null) }
         a = addresses(); cc = addresses(); ccn = addresses()
         subjectLine = bare(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        caption = Editore(this).apply { heard = ::heard }
+        val sheet = if (v.col.dark) v.col.bottomOf else v.col.sheet
+        caption = Editore(this, background = sheet).apply { layoutParams = spot(); heard = ::heard }
         rest = v.stack(0, mailRow("Cc", cc), v.line(), mailRow(tr("Ccn"), ccn), v.line()).apply { visibility = View.GONE }
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }
@@ -65,7 +66,7 @@ class Compose : Screen() {
         save = v.button(tr("Salva bozza"), false, tall = 44) { saveDraft(false) }.apply { maxLines = 1; setPadding(v.dp(15), 0, v.dp(15), 0); layoutParams = spot(CORRECT).apply { marginStart = v.dp(7) } }
         eye = v.glyph(R.drawable.i_eye_off, tr("Pixel di lettura: spento"), measured = 44, inner = 19) { hideKeyboard(); pixelQuestion(tr("No, senza pixel"), R.drawable.i_eye_off) { pixel = it; markPixel() } }.apply { visibility = View.GONE }
         val footer = v.row(submit, clock, save, View(this).apply { layoutParams = spot(0, 1, 1f) }, eye, v.glyph(R.drawable.i_attachment, tr("Allega file"), measured = 44, inner = 19) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1) }).apply { setPadding(v.dp(12), v.dp(7), v.dp(8), v.dp(9)) }
-        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(inner) }, footer).apply { setBackgroundColor(v.col.sheet.takeIf { !v.col.dark } ?: v.col.bottomOf) }) }
+        everything = FrameLayout(this).apply { addView(v.stack(0, head, ScrollView(this@Compose).apply { isFillViewport = true; sideBar(v); layoutParams = spot(FULL, 0, 1f); addView(inner) }, footer).apply { setBackgroundColor(sheet) }) }
         reveal(everything)
         turnOn(false)
         toCompose = true
@@ -340,7 +341,7 @@ class Compose : Screen() {
             notice(tr("Bozza salvata"))
         }
     }
-    private fun fingerprint(html: String = caption.html) = listOf(a, cc, ccn, subjectLine).joinToString("\u0000") { it.text.toString() } + "\u0000" + html + oldOnes.size + "," + new.size + "\u0000" + quotation.isChecked + quoted
+    private fun fingerprint(html: String = caption.html) = listOf(a, cc, ccn, subjectLine).joinToString("^@") { it.text.toString() } + "^@" + html + oldOnes.size + "," + new.size + "^@" + quotation.isChecked + quoted
     private fun dropSaving() { val c = applicationContext; val id = saving; THREADS.execute { try { Api.text(c, "DELETE", "/api/autosaves/" + Api.q(id)) } catch (e: Exception) { } } }
     // Nobody will get these links: the files must not stay there for nothing.
     private fun leave() { orphans.forEach { BigFiles.takeAway(applicationContext, it) }; dropSaving(); ready = false; toCompose = false; finish() }
