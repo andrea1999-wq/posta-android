@@ -40,7 +40,7 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
         val p = try { Page(s) {} } catch (e: RuntimeException) { return s.notice(s.tr("Su questo telefono manca il componente per mostrare le pagine (Android System WebView).")) }
         page = p
         p.settings.apply { javaScriptEnabled = true; textZoom = 100; loadWithOverviewMode = false; builtInZoomControls = false }
-        if (fills) p.sideBar(s.v) else p.isVerticalScrollBarEnabled = false; p.contentDescription = s.tr("Testo del messaggio")
+        p.sideBar(s.v); p.contentDescription = s.tr("Testo del messaggio")
         p.addJavascriptInterface(Voice(p), "ipc")
         p.readyOne = { if (page === p && !ready) p.evaluateJavascript(script(), null) }
         // The system can take the page back when memory is short: it starts again from the last text said.
