@@ -6,38 +6,28 @@ D=$(mktemp -d)
 F="$PWD/foto-emulatore"
 mkdir -p "$F"
 server=
-emulator=
 ADB="$ANDROID_HOME/platform-tools/adb"
 cleanup() {
-  "$ADB" logcat -d -t 1500 > "$F/logcat.txt" 2>&1 || true
-  "$ADB" pull /data/local/tmp/posta-foto/. "$F" >/dev/null 2>&1 || true
-  "$ADB" emu kill >/dev/null 2>&1 || true
-  if [ -n "$emulator" ]; then kill "$emulator" 2>/dev/null || true; fi
+  timeout 10 "$ADB" logcat -d -t 1500 > "$F/logcat.txt" 2>&1 || true
+  timeout 10 "$ADB" pull /data/local/tmp/posta-foto/. "$F" >/dev/null 2>&1 || true
   if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
   rm -rf "$D"
 }
 trap cleanup EXIT
 
-sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 jar="$ANDROID_HOME/platforms/android-36/android.jar"
-image='system-images;android-35;default;x86_64'
-sudo chmod a+rw /dev/kvm
-"$sdk/sdkmanager" --install emulator platform-tools 'platforms;android-36' 'build-tools;36.0.0' "$image"
-printf 'no\n' | "$sdk/avdmanager" create avd --name posta-ci --package "$image" --device pixel_6 --force
-"$ANDROID_HOME/emulator/emulator" -avd posta-ci -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on > "$F/emulator.txt" 2>&1 &
-emulator=$!
-
+echo "Preparing the disposable mail server"
 fixture="$D/server"
 mkdir "$fixture"
-curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
+curl -fsSL --connect-timeout 10 --max-time 35 --retry 3 --retry-all-errors --retry-delay 5 \
   "https://github.com/$GITHUB_REPOSITORY_OWNER/posta-webui/releases/download/$POSTA_FIXTURE_TAG/posta-server.tgz" -o "$D/server.tgz"
 tar -xzf "$D/server.tgz" -C "$fixture" ./posta || tar -xzf "$D/server.tgz" -C "$fixture" posta
 chmod +x "$fixture/posta"
-curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
+curl -fsSL --connect-timeout 10 --max-time 35 --retry 3 --retry-all-errors --retry-delay 5 \
   https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar -o "$D/greenmail.jar"
 echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $D/greenmail.jar" | sha256sum -c
-npm install --no-save --no-package-lock --ignore-scripts imapflow
+timeout 90 npm install --no-save --no-package-lock --ignore-scripts imapflow
 JAVA=$(command -v java) GREENMAIL_JAR="$D/greenmail.jar" POSTA_BIN="$fixture/posta" \
   node android/tests/server.mjs "$fixture" 18443 > "$F/fixture.txt" 2>&1 &
 server=$!
@@ -61,12 +51,7 @@ for i in $(seq 1 90); do
   sleep 1
 done
 test -f "$fixture/pronto"
-timeout 180 "$ADB" wait-for-device
-for i in $(seq 1 120); do
-  if [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-  sleep 2
-done
-test "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1
+echo "Installing the two APKs on the booted emulator"
 "$ADB" shell wm dismiss-keyguard
 "$ADB" shell settings put secure show_ime_with_hard_keyboard 1
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
