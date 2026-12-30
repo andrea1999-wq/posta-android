@@ -72,3 +72,10 @@ timeout 180 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" \
   it.posta.ci/.ComposerChecks | tee "$F/resoconto.txt"
 grep -q '^INSTRUMENTATION_RESULT: screen-checks=3' "$F/resoconto.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto.txt"
+
+for theme in light sepia dark; do
+  for scena in editor tastiera; do
+    "$ADB" pull "/data/local/tmp/posta-foto/$theme-$scena.png" "$F/$theme-$scena.png"
+    test -s "$F/$theme-$scena.png"
+  done
+done

@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -16,7 +15,7 @@ import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import org.json.JSONObject;
-import java.io.OutputStream;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.concurrent.CountDownLatch;
@@ -131,12 +130,11 @@ public final class ComposerChecks extends Instrumentation {
     }
 
     private void shot(String label) throws Exception {
-        Bitmap image = getUiAutomation().takeScreenshot();
-        if (image == null) throw new AssertionError("No emulator screenshot: " + label);
-        ParcelFileDescriptor[] pipes = getUiAutomation().executeShellCommandRw("cat > /data/local/tmp/posta-foto/" + label + ".png");
-        try (ParcelFileDescriptor output = pipes[0]; OutputStream input = new ParcelFileDescriptor.AutoCloseOutputStream(pipes[1])) {
-            if (!image.compress(Bitmap.CompressFormat.PNG, 100, input)) throw new AssertionError("Cannot save " + label);
-        } finally { image.recycle(); }
+        ParcelFileDescriptor p = getUiAutomation().executeShellCommand(
+            "screencap -p /data/local/tmp/posta-foto/" + label + ".png");
+        try (InputStream output = new ParcelFileDescriptor.AutoCloseInputStream(p)) {
+            output.readAllBytes();
+        }
     }
 
     private String eval(WebView web, String code) throws Exception {
