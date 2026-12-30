@@ -39,15 +39,15 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         if (e.pointerCount > 1) parent?.requestDisallowInterceptTouchEvent(true)
         return super.onTouchEvent(e)
     }
-    fun reveal(html: String, css: String, laidOut: Boolean, col: Colors, /** Al buio, com'è: su foglio bianco. */ light: Boolean = false) {
-        if (Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = !light
+    fun reveal(html: String, css: String, laidOut: Boolean, col: Colors, /** Al buio, com'è: su foglio bianco. */ light: Boolean = false, /** Screen background to match seamlessly (e.g. composer). */ sheetOverride: Int? = null) {
+        if (Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = !light && sheetOverride == null
         // Un messaggio semplice prende i colori dell'app; uno impaginato al buio lo scurisce il sistema (da Android 13) o resta su foglio bianco.
-        val plain = col.dark && !laidOut && !light
-        val sheet = if (col.dark && (light || laidOut && Build.VERSION.SDK_INT < 33)) 0xFFFFFFFF.toInt() else col.surface
+        val plain = col.dark && !laidOut && !light && sheetOverride == null
+        val sheet = sheetOverride ?: if (col.dark && (light || laidOut && Build.VERSION.SDK_INT < 33)) 0xFFFFFFFF.toInt() else col.surface
         setBackgroundColor(sheet)
         // The message must never notice that the phone is dark. On a white sheet it would write in white on white; in the dark
         // Android darkens it whole, but not if it says it can do it by itself: then the sheet stays white, and so does the text.
-        loadDataWithBaseURL(null, document(html, withoutDark(css), plain, laidOut, sheet, col), "text/html", "utf-8", null)
+        loadDataWithBaseURL(null, document(html, withoutDark(css), plain, laidOut, sheet, col, sheetOverride != null), "text/html", "utf-8", null)
     }
 
     companion object {
@@ -60,14 +60,17 @@ internal class Page(c: Context, connection: (Uri) -> Unit) : WebView(c) {
         private val DECLARE = Regex("(?<![\\w-])color-scheme\\s*:[^;}]*;?", RegexOption.IGNORE_CASE)
         fun withoutDark(css: String) = THEME.replace(DECLARE.replace(css, "")) { if (it.groupValues[1].equals("dark", true)) "(max-width: 0px)" else "(min-width: 0px)" }
         private fun shade(n: Int) = "#%06x".format(n and 0xFFFFFF)
-        fun document(html: String, css: String, plain: Boolean, laidOut: Boolean, sheet: Int, col: Colors): String {
+        fun document(html: String, css: String, plain: Boolean, laidOut: Boolean, sheet: Int, col: Colors, matchSheet: Boolean = false): String {
             val base = "html{-webkit-text-size-adjust:100%}body{margin:0;padding:" + (if (laidOut) "0" else "4px 0") + ";font:16px/1.5 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}th,td{overflow-wrap:break-word}img{max-width:100%;height:auto}" +
                 "img:not([src]){display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}pre{white-space:pre-wrap}blockquote{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid ${shade(col.border)}}table{max-width:100%}"
-            val ending = if (plain) "html,body{background:${shade(sheet)};color:${shade(col.caption)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${shade(col.border)}!important}a,a *{color:${shade(col.accent)}!important}"
-                else "html,body{background:${if (laidOut) "#fff" else shade(sheet)};color:#1d1f23}a{color:#1a5fd0}"
+            val ending = when {
+                plain -> "html,body{background:${shade(sheet)};color:${shade(col.caption)};color-scheme:dark}body *{color:inherit!important;background-color:transparent!important;border-color:${shade(col.border)}!important}a,a *{color:${shade(col.accent)}!important}"
+                matchSheet -> "html,body{background:${shade(sheet)};color:${shade(col.caption)}${if (col.dark) ";color-scheme:dark" else ""}}a{color:${shade(col.accent)}}"
+                else -> "html,body{background:${if (laidOut) "#fff" else shade(sheet)};color:#1d1f23}a{color:#1a5fd0}"
+            }
             // On a light sheet ours come before the message's: its own background stays, or its white text would vanish.
             return "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width\">" +
-                (if (plain) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (plain) "<style>$base</style><style>$css</style><style>$ending</style>" else "<style>$base$ending</style><style>$css</style>") + "</head><body>$html</body></html>"
+                (if (plain || (matchSheet && col.dark)) "<meta name=\"color-scheme\" content=\"dark\">" else "") + (if (plain) "<style>$base</style><style>$css</style><style>$ending</style>" else "<style>$base$ending</style><style>$css</style>") + "</head><body>$html</body></html>"
         }
         /** Where the original starts: a quote, or the heading of a forwarded message. -1: there is none. */
         private val SPOTS = Regex("data-posta-part=\"([0-9.]+)\"")

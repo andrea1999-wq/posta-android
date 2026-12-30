@@ -29,24 +29,27 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
     var panel = false; private set
     private var page: Page? = null
     private var picture: Rect? = null; private var dragging = false
+    private var textHeight = 0
     private val density = resources.displayMetrics.density
 
     /** Begins again from here. */
     fun start(t: String) {
-        html = t; ready = false; panel = false; picture = null
+        html = t; ready = false; panel = false; picture = null; textHeight = 0
         page?.let { removeView(it); it.destroy() }
         // Without a system WebView there is nowhere to write.
         val p = try { Page(s) {} } catch (e: RuntimeException) { return s.notice(s.tr("Su questo telefono manca il componente per mostrare le pagine (Android System WebView).")) }
         page = p
         p.settings.apply { javaScriptEnabled = true; textZoom = 100; loadWithOverviewMode = false; builtInZoomControls = false }
-        p.isVerticalScrollBarEnabled = fills; p.contentDescription = s.tr("Testo del messaggio")
+        if (fills) p.sideBar(s.v) else p.isVerticalScrollBarEnabled = false; p.contentDescription = s.tr("Testo del messaggio")
         p.addJavascriptInterface(Voice(p), "ipc")
         p.readyOne = { if (page === p && !ready) p.evaluateJavascript(script(), null) }
         // The system can take the page back when memory is short: it starts again from the last text said.
         p.gone = { if (page === p) { page = null; if (!s.isDestroyed) start(html) } }
         val size = 16 * Store.sizeOf(s) * Store.zoom(s)
-        p.reveal(t, "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css"), true, s.v.col, fills)
-        addView(p, LayoutParams(FULL, if (fills) FULL else s.v.dp(200)))
+        val sheet = if (fills) null else s.v.col.sheet.takeIf { !s.v.col.dark } ?: s.v.col.bottomOf
+        p.reveal(t, "body{font-size:${size}px}" + asset("editor.css") + asset("pictures.css"), true, s.v.col, fills, sheet)
+        addView(p, LayoutParams(FULL, FULL))
+        if (!fills) setOnClickListener { keyboard() }
     }
     private inner class Voice(private val of: Page) {
         @JavascriptInterface fun postMessage(t: String) { Screen.THREAD.post { if (page === of) try { JSONObject(t).let { said(it.getString("t"), it.opt("v")) } } catch (e: JSONException) { android.util.Log.w("Posta", "editor: $e") } } }
@@ -86,10 +89,20 @@ internal class Editore(private val s: Screen, private val fills: Boolean = false
 
     // ---- inside a screen that scrolls ----
 
+    override fun onMeasure(w: Int, h: Int) {
+        if (fills) return super.onMeasure(w, h)
+        val min = maxOf(textHeight, s.v.dp(200))
+        val specH = when (MeasureSpec.getMode(h)) {
+            MeasureSpec.EXACTLY -> MeasureSpec.makeMeasureSpec(maxOf(MeasureSpec.getSize(h), min), MeasureSpec.EXACTLY)
+            MeasureSpec.AT_MOST -> MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(h), min), MeasureSpec.EXACTLY)
+            else -> MeasureSpec.makeMeasureSpec(min, MeasureSpec.EXACTLY)
+        }
+        super.onMeasure(w, specH)
+    }
     private fun place(x: JSONObject) {
         fun box(k: String) = x.optJSONArray(k)?.let { l -> Rect(px(l.getInt(0)), px(l.getInt(1)), px(l.getInt(2)), px(l.getInt(3))) }
         picture = box("picture"); val p = page ?: return
-        val tall = px(x.getInt("tall")); if (tall > 0 && p.layoutParams.height != tall) { p.layoutParams.height = tall; p.requestLayout() }
+        val tall = px(x.getInt("tall")); if (tall > 0 && tall != textHeight) { textHeight = tall; requestLayout() }
         // The line being written stays in sight, above the keyboard.
         val line = box("line") ?: return
         if (p.hasFocus() && !dragging) post { val m = s.v.dp(18); requestRectangleOnScreen(Rect(0, line.top - m, 1, line.bottom + m), false) }

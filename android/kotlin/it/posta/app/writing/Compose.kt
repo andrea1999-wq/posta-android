@@ -50,7 +50,7 @@ class Compose : Screen() {
             setCompoundDrawablesRelative(null, null, getDrawable(R.drawable.i_down)!!.mutate().apply { setTint(v.col.text2); setBounds(0, 0, v.dp(17), v.dp(17)) }, null) }
         a = addresses(); cc = addresses(); ccn = addresses()
         subjectLine = bare(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        caption = Editore(this).apply { heard = ::heard }
+        caption = Editore(this).apply { heard = ::heard; layoutParams = spot(FULL, CORRECT, bulk = 1f) }
         rest = v.stack(0, mailRow("Cc", cc), v.line(), mailRow(tr("Ccn"), ccn), v.line()).apply { visibility = View.GONE }
         attachments = v.stack(0)
         quotation = v.chosen(tr("Aggiungi sotto il messaggio originale"), true) { showOriginal(false) }.apply { visibility = View.GONE; textSize = 15f; setTextColor(v.col.text2) }
@@ -192,7 +192,7 @@ class Compose : Screen() {
         var startOf: String? = null
         val p = Page(this) {}
         fun readFrom(then: (String) -> Unit) = p.evaluateJavascript("document.body.innerHTML") { r -> (JSONTokener(r ?: "null").nextValue() as? String)?.let(then) }
-        p.settings.javaScriptEnabled = true; p.isVerticalScrollBarEnabled = true
+        p.settings.javaScriptEnabled = true; p.sideBar(v)
         p.readyOne = { if (startOf == null) p.evaluateJavascript("document.body.contentEditable='true';document.body.style.minHeight='90vh';document.body.style.outline='none'") { readFrom { startOf = it } } }
         val done = v.button(tr("Fatto"), tall = 40) { if (startOf == null) closeOriginal() else readFrom { after -> if (after != startOf) { quoted = if (Page.placeholder(after)) "" else after; showOriginal(true) }; closeOriginal() } }
         val head = v.row(v.caption(tr("Messaggio originale"), 20, true, rows = 1).apply { layoutParams = spot(0, bulk = 1f) }, v.button(tr("Annulla"), false, tall = 40) { closeOriginal() }.apply { layoutParams = spot(CORRECT).apply { marginEnd = v.dp(8) } }, done.apply { layoutParams = spot(CORRECT) }).apply { setPadding(v.dp(20), v.dp(8), v.dp(12), v.dp(8)) }
