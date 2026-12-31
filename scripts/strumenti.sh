@@ -1,6 +1,7 @@
 #!/bin/bash
-# Prepara in ../posta-strumenti/android gli strumenti di Android, presi dall'SDK in ANDROID_HOME e da Java in JAVA_HOME, e il compilatore Kotlin.
-# Con "firma" solo ciò che serve a firmare.
+# Prepares the Android tools in ../posta-strumenti/android, taken from the SDK in ANDROID_HOME and from Java in
+# JAVA_HOME, and the Kotlin compiler.
+# With "firma" only what is needed to sign.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 T=${POSTA_STRUMENTI:-../posta-strumenti}/android; mkdir -p "$T"

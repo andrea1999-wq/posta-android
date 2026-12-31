@@ -11,6 +11,13 @@ The same sections as the web page and the PC app.
 | `Security.kt` | two-step verification, passkeys, devices, activity, password |
 | `ServerSignIns.kt` | Google’s and Microsoft’s sign-ins, for the server’s manager |
 | `Users.kt` | the people on the server, and their limits |
+| `Assistants.kt` | the assistants: who may read or write, and what they did |
+| `Gauges.kt` | the bar that fills and the ring that empties |
+| `LookSettings.kt` | the look: theme, list, rows and text size |
+| `NoticeSettings.kt` | the notifications, and when they stay silent |
+| `ReadingSettings.kt` | reading, writing, filters, downloads and spam |
+| `ServerSettings.kt` | the app and the server: version, updates, protection, outbox |
+| `TrustSettings.kt` | signatures, and who is trusted: permissions and domains |
 
 ---
 
@@ -27,3 +34,10 @@ Le stesse sezioni della pagina web e dell’app per PC.
 | `Security.kt` | verifica in due passaggi, passkey, dispositivi, attività, password |
 | `ServerSignIns.kt` | gli accessi di Google e Microsoft, per chi gestisce il server |
 | `Users.kt` | le persone sul server, e i loro limiti |
+| `Assistants.kt` | gli assistenti: chi può leggere o scrivere, e che cosa hanno fatto |
+| `Gauges.kt` | la barra che si riempie e il cerchio che si svuota |
+| `LookSettings.kt` | l’aspetto: tema, elenco, righe e dimensione del testo |
+| `NoticeSettings.kt` | le notifiche, e quando tacciono |
+| `ReadingSettings.kt` | lettura, scrittura, filtri, scaricamenti e spam |
+| `ServerSettings.kt` | l’app e il server: versione, aggiornamenti, protezione, posta in uscita |
+| `TrustSettings.kt` | le firme, e di chi ci si fida: permessi e domini |

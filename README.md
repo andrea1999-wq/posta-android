@@ -70,11 +70,11 @@ and never sees a key; only the second one signs. A fork needs its own keys, and 
 - environment `pubblicazione`, limited to `v*` tags, with the secrets `CHIAVE_AGGIORNAMENTI` (the private one, PEM), `ANDROID_P12` (keystore in base64)
   and `ANDROID_PASSWORD`.
 
-Without a key in `android/firma/`, building on your own PC creates one: keep it safe, without it updates can't be installed over the old version. Code comments are in Italian.
+Without a key in `android/firma/`, building on your own PC creates one: keep it safe, without it updates can't be installed over the old version. Names and comments in the code are in English.
 
 ## How the code is laid out
 
-A folder for each component, each with its own README, and no file over 500 lines.
+A folder for each component, each with its own README, and no file over 800 lines.
 
 | Folder | What is inside |
 |---|---|
@@ -181,7 +181,7 @@ Senza una chiave in `android/firma/`, compilando sul proprio PC se ne crea una: 
 
 ## Com'è fatto il codice
 
-Una cartella per componente, ognuna con il suo README, e nessun file oltre 500 righe.
+Una cartella per componente, ognuna con il suo README, e nessun file oltre 800 righe.
 
 | Cartella | Che cosa c’è dentro |
 |---|---|

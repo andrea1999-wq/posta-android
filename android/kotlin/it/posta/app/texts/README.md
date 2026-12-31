@@ -14,8 +14,9 @@ Every sentence in Italian, English and German. The Italian one is the key used i
 | `TextsSignatures.kt` | signatures, and the page one writes in |
 | `TextsCopies.kt` | mail without the server, certified mail, export and import |
 | `TextsAnswers.kt` | ready-made replies, awaited answers, summaries, the settings in a file |
-| `TextsSettings.kt` | settings, mailboxes and security |
+| `TextsSettings.kt` | settings and mailboxes |
 | `TextsSite.kt` | sentences taken from the web page |
+| `TextsSecurity.kt` | security, assistants and what they did |
 
 ---
 
@@ -35,5 +36,6 @@ Ogni frase in italiano, inglese e tedesco. Quella italiana è la chiave usata ne
 | `TextsSignatures.kt` | firme, e la pagina in cui si scrive |
 | `TextsCopies.kt` | posta senza server, PEC, esporta e importa |
 | `TextsAnswers.kt` | risposte pronte, risposte attese, riassunti, le impostazioni in un file |
-| `TextsSettings.kt` | impostazioni, caselle e sicurezza |
+| `TextsSettings.kt` | impostazioni e caselle |
 | `TextsSite.kt` | frasi prese dalla pagina web |
+| `TextsSecurity.kt` | sicurezza, assistenti e che cosa hanno fatto |

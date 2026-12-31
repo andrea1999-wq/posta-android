@@ -20,32 +20,90 @@ import org.robolectric.annotation.*
 internal class InviteTest : OnScreen() {
     private fun pause(ms: Long) = thread.idleFor(java.time.Duration.ofMillis(ms))
 
-    @Test fun a_invited() {
-        enter(); val url = Api.obj(c, "POST", "/api/users/invites", JSONObject().put("note", "Bea")).getString("url"); val anna = Store.signIn(c)
-        Store.signIn(c, null); Mail.forgetIt(c)
-        val m = Robolectric.buildActivity(MainActivity::class.java).setup().get(); waitFor("modi") { c(m, "Ho un invito") }; touch(m, "Ho un invito"); foto(m, "100-incolla")
+    @Test
+    fun a_invited() {
+        enter()
+        val url = Api.obj(c, "POST", "/api/users/invites", JSONObject().put("note", "Bea")).getString("url")
+        val anna = Store.signIn(c)
+        Store.signIn(c, null)
+        Mail.forgetIt(c)
+        val m = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        waitFor("modi") { c(m, "Ho un invito") }
+        touch(m, "Ho un invito")
+        capture(m, "100-incolla")
         val tail = url.substring(url.indexOf('#'))
-        fields(m).single().setText("ciao"); touch(m, "Continua"); assertTrue(c(m, "Questo non è un invito di Posta."))
-        fields(m).single().setText("https://altro.example.com/$tail"); touch(m, "Continua"); assertTrue(c(m, "Questo invito è per un altro server"))
-        fields(m).single().setText(tail); touch(m, "Continua"); waitFor("invitata") { c(m, "Sei stato invitato: scegli come entrare.") }; foto(m, "100b-invitata")
-        fields(m).let { it[0].setText("bea"); it[1].setText("una frase molto lunga"); it[2].setText("un'altra") }; touch(m, "Crea utente"); assertTrue(c(m, "Le due password non coincidono"))
-        fields(m)[2].setText("una frase molto lunga"); touch(m, "Crea utente"); waitFor("dentro") { Store.signIn(c) != null }
-        assertEquals("bea", Api.obj(c, "GET", "/api/me").getString("name")); Store.signIn(c, anna); Mail.forgetIt(c)
+        fields(m).single().setText("ciao")
+        touch(m, "Continua")
+        assertTrue(c(m, "Questo non è un invito di Posta."))
+        fields(m).single().setText("https://altro.example.com/$tail")
+        touch(m, "Continua")
+        assertTrue(c(m, "Questo invito è per un altro server"))
+        fields(m).single().setText(tail)
+        touch(m, "Continua")
+        waitFor("invitata") { c(m, "Sei stato invitato: scegli come entrare.") }
+        capture(m, "100b-invitata")
+        fields(m).let {
+            it[0].setText("bea")
+            it[1].setText("una frase molto lunga")
+            it[2].setText("un'altra")
+        }
+        touch(m, "Crea utente")
+        assertTrue(c(m, "Le due password non coincidono"))
+        fields(m)[2].setText("una frase molto lunga")
+        touch(m, "Crea utente")
+        waitFor("dentro") { Store.signIn(c) != null }
+        assertEquals("bea", Api.obj(c, "GET", "/api/me").getString("name"))
+        Store.signIn(c, anna)
+        Mail.forgetIt(c)
     }
-    @Test fun b_menu_with_a_finger() {
-        enter(); val x = list().get(); val wide = x.window.decorView.width
+
+    @Test
+    fun b_menu_with_a_finger() {
+        enter()
+        val x = list().get()
+        val wide = x.window.decorView.width
         fun drag(to: Float, last: Int = MotionEvent.ACTION_UP) {
-            val d = x.window.decorView; val t = android.os.SystemClock.uptimeMillis(); val y = d.height * .5f; var p = 300f
-            fun e(a: Int) = MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, p, y, 0).let { d.dispatchTouchEvent(it); it.recycle() }
-            e(MotionEvent.ACTION_DOWN); while (p < to) { p += 40f; e(MotionEvent.ACTION_MOVE) }; e(last); pause(1000)
+            val d = x.window.decorView
+            val t = android.os.SystemClock.uptimeMillis()
+            val y = d.height * .5f
+            var p = 300f
+            fun e(a: Int) =
+                MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, p, y, 0).let {
+                    d.dispatchTouchEvent(it)
+                    it.recycle()
+                }
+            e(MotionEvent.ACTION_DOWN)
+            while (p < to) {
+                p += 40f
+                e(MotionEvent.ACTION_MOVE)
+            }
+            e(last)
+            pause(1000)
         }
         fun open(a: Activity) = c(a, "Iscrizioni")
-        drag(wide * .7f, MotionEvent.ACTION_CANCEL); assertFalse("di serie solo dal bordo", open(x))
-        Store.of(c).edit().putBoolean("menuGesto", true).commit(); drag(wide * .7f); assertTrue(open(x)); foto(x, "61-menu-col-dito"); Store.of(c).edit().remove("menuGesto").commit()
+        drag(wide * .7f, MotionEvent.ACTION_CANCEL)
+        assertFalse("di serie solo dal bordo", open(x))
+        Store.of(c).edit().putBoolean("menuGesto", true).commit()
+        drag(wide * .7f)
+        assertTrue(open(x))
+        capture(x, "61-menu-col-dito")
+        Store.of(c).edit().remove("menuGesto").commit()
     }
-    @Test fun c_updates_alone() {
-        enter(); list(); val i = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS)).setup().get(); waitFor("aggiornamenti") { c(i, "Aggiorna da sola") }
+
+    @Test
+    fun c_updates_alone() {
+        enter()
+        list()
+        val i =
+            Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", SettingsScreen.SIGN_INS))
+                .setup()
+                .get()
+        waitFor("aggiornamenti") { c(i, "Aggiorna da sola") }
         val lever = lookFor(i, "Aggiorna da sola").first { it is CompoundButton } as CompoundButton
-        assertTrue(Store.updatesAlone(c) && lever.isChecked); lever.isChecked = false; assertFalse(Store.updatesAlone(c)); lever.isChecked = true; assertTrue(Store.updatesAlone(c))
+        assertTrue(Store.updatesAlone(c) && lever.isChecked)
+        lever.isChecked = false
+        assertFalse(Store.updatesAlone(c))
+        lever.isChecked = true
+        assertTrue(Store.updatesAlone(c))
     }
 }

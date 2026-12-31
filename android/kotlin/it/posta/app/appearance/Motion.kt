@@ -10,33 +10,66 @@ import kotlin.math.abs
 internal object Motion {
     val CURVE by lazy { PathInterpolator(.3f, 0f, .15f, 1f) }
     const val DROPDOWN = 220L
-    /** The part of the way left decides the time: a menu almost closed by the finger doesn't take as long as a whole one. */
-    fun lasting(pathOf: Float, opens: Boolean) = ((if (opens) 320 else 280) * abs(pathOf).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
+
+    /**
+     * The part of the way left decides the time: a menu almost closed by the finger doesn't take as long as a whole
+     * one.
+     */
+    fun lasting(distance: Float, opens: Boolean) =
+        ((if (opens) 320 else 280) * abs(distance).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
+
     /** Where the refresh wheel is while the finger pulls: from hidden above the list down to its place. */
-    fun spinner(pulledOne: Float, tall: Int) = -tall * (1 - pulledOne.coerceIn(0f, 1f))
-    /** The rows that have just arrived: above one that was already there. As in web/src/list/arrivals.ts: many at once are another list. */
+    fun spinner(pulled: Float, tall: Int) = -tall * (1 - pulled.coerceIn(0f, 1f))
+
+    /**
+     * The rows that have just arrived: above one that was already there. As in web/src/list/arrivals.ts: many at once
+     * are another list.
+     */
     fun <T> arrivals(before: List<T>, after: List<T>): Set<T> {
-        val noteList = before.toHashSet(); val lastOne = after.indexOfLast { it in noteList }
-        return after.take(maxOf(0, lastOne)).filter { it !in noteList }.takeIf { it.size <= 12 }.orEmpty().toSet()
+        val notes = before.toHashSet()
+        val lastKnown = after.indexOfLast { it in notes }
+        return after.take(maxOf(0, lastKnown)).filter { it !in notes }.takeIf { it.size <= 12 }.orEmpty().toSet()
     }
+
     /** The rows that have just gone, deleted or moved elsewhere. */
-    fun <T> vanished(before: List<T>, after: List<T>): Set<T> { val there = after.toHashSet(); return before.filter { it !in there }.takeIf { it.size <= 12 }.orEmpty().toSet() }
+    fun <T> vanished(before: List<T>, after: List<T>): Set<T> {
+        val there = after.toHashSet()
+        return before.filter { it !in there }.takeIf { it.size <= 12 }.orEmpty().toSet()
+    }
+
     /** Opens or closes what is inside `x`, pushing what comes below. Closed, it is emptied. */
     fun dropdown(x: ViewGroup, opens: Boolean) {
         (x.tag as? ValueAnimator)?.cancel()
-        x.measure(View.MeasureSpec.makeMeasureSpec((x.parent as View).width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        x.measure(
+            View.MeasureSpec.makeMeasureSpec((x.parent as View).width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.UNSPECIFIED,
+        )
         val from = if (opens && x.height == 0) 0 else x.height
-        fun tall(n: Int) { x.layoutParams.height = n; x.requestLayout() }
-        tall(from)
-        x.tag = ValueAnimator.ofInt(from, if (opens) x.measuredHeight else 0).apply {
-            duration = DROPDOWN; interpolator = CURVE
-            var halt = false
-            addUpdateListener { tall(it.animatedValue as Int) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationCancel(a: android.animation.Animator) { halt = true }
-                override fun onAnimationEnd(a: android.animation.Animator) { if (halt) return; if (!opens) x.removeAllViews(); tall(ViewGroup.LayoutParams.WRAP_CONTENT) }
-            })
-            start()
+        fun tall(n: Int) {
+            x.layoutParams.height = n
+            x.requestLayout()
         }
+        tall(from)
+        x.tag =
+            ValueAnimator.ofInt(from, if (opens) x.measuredHeight else 0).apply {
+                duration = DROPDOWN
+                interpolator = CURVE
+                var halt = false
+                addUpdateListener { tall(it.animatedValue as Int) }
+                addListener(
+                    object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationCancel(a: android.animation.Animator) {
+                            halt = true
+                        }
+
+                        override fun onAnimationEnd(a: android.animation.Animator) {
+                            if (halt) return
+                            if (!opens) x.removeAllViews()
+                            tall(ViewGroup.LayoutParams.WRAP_CONTENT)
+                        }
+                    }
+                )
+                start()
+            }
     }
 }

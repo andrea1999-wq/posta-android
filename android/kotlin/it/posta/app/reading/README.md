@@ -17,6 +17,8 @@ An open conversation.
 | `PdfReader.kt` | a PDF attachment, read inside the app |
 | `PdfSheets.kt` | its pages: scrolling, enlarging, links |
 | `Darken.kt` | the colours of a designed message, adapted to the dark theme |
+| `MessageBody.kt` | the inside of an open message: text, pictures, openings, links |
+| `MessageCheck.kt` | the shield: the check of a message and what it found |
 
 ---
 
@@ -39,3 +41,5 @@ Una conversazione aperta.
 | `PdfReader.kt` | un PDF allegato, letto dentro l’app |
 | `PdfSheets.kt` | le sue pagine: scorrere, ingrandire, collegamenti |
 | `Darken.kt` | i colori di un messaggio impaginato, adattati al tema scuro |
+| `MessageBody.kt` | l’interno di un messaggio aperto: testo, immagini, aperture, collegamenti |
+| `MessageCheck.kt` | lo scudo: il controllo di un messaggio e che cosa ha trovato |

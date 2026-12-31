@@ -1,6 +1,22 @@
 /* Where one writes: the text goes from edge to edge, the room around it is the screen's. */
-html { overflow-x: auto; }
-body { display: flow-root; box-sizing: border-box; min-height: 190px; padding: 12px 1px 20px !important; outline: none; }
-body.fills { min-height: 88vh; padding: 14px 18px 40px !important; }
-body > p { margin: 0 0 .35em; }
-td, th { min-width: 1.5em; }
+html {
+  overflow-x: auto;
+}
+body {
+  display: flow-root;
+  box-sizing: border-box;
+  min-height: 190px;
+  padding: 12px 1px 20px !important;
+  outline: none;
+}
+body.fills {
+  min-height: 88vh;
+  padding: 14px 18px 40px !important;
+}
+body > p {
+  margin: 0 0 0.35em;
+}
+td,
+th {
+  min-width: 1.5em;
+}

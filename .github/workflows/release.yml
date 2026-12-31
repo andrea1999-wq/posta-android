@@ -1,4 +1,4 @@
-# Compila l'APK senza chiavi. Con un'etichetta vX.Y.Z un secondo passaggio, il solo che vede le chiavi, lo firma e lo pubblica.
+# Builds the APK without keys. With a vX.Y.Z tag a second step, the only one that sees the keys, signs and publishes it.
 name: Versione
 on:
   push: { tags: ["v*"] }
@@ -35,7 +35,7 @@ jobs:
     # Two halves at the same time, each with a server of its own.
     strategy:
       fail-fast: false
-      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest it.posta.app.TabletTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.AnswersTest it.posta.app.PdfTest it.posta.app.InviteTest }] }
+      matrix: { include: [{ parte: 1, prove: it.posta.app.ScreensTest it.posta.app.MailScreensTest it.posta.app.TabletTest }, { parte: 2, prove: it.posta.app.WritingTest it.posta.app.NewsTest it.posta.app.AnswersTest it.posta.app.PdfTest it.posta.app.InviteTest }] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -49,7 +49,7 @@ jobs:
           echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $T/greenmail.jar" | sha256sum -c
           # Maven Central sometimes refuses for a while (429): a limit, and another try.
           for i in 1 2 3; do timeout 180 mvn -q -f android/tests/pom.xml dependency:build-classpath -Dmdep.outputFile=/tmp/cp && break; sleep 45; done; [ -s /tmp/cp ]
-          # Delle librerie di Android (.aar) serve solo il codice che hanno dentro.
+          # Of Android's libraries (.aar) only the code inside is needed.
           R=$(cd $T/android/robolectric && pwd)
           tr : '\n' < /tmp/cp | while read -r f || [ -n "$f" ]; do case $f in *.aar) j=$R/$(basename "$f" .aar).jar; unzip -p "$f" classes.jar > "$j"; echo "$j";; *) echo "$f";; esac; done > $R/lista.txt
           pip install -q --target $T/radicale radicale

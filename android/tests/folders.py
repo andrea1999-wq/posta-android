@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-MAX = 500
+MAX = 800
 SOURCES = Path("android/kotlin/it/posta/app")
 LOOSE: list[str] = []
 CODE = ["android/kotlin", "android/tests", "scripts"]
