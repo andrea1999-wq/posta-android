@@ -390,11 +390,10 @@ internal fun MainActivity.views() {
                 folders()
             },
         )
-    if (d.usage != "inbox") {
-        choose(
-            null,
-            listOf(Screen.Entry(tr("Tutti i messaggi"), R.drawable.i_unread, !d.notRead, perform = all {})) + toRead,
-        )
+    // Results are never split either: there the choice would change nothing on screen.
+    if (d.usage != "inbox" || d.search.isNotEmpty()) {
+        val plain = if (d.usage == "inbox") tr("Elenco semplice") else tr("Tutti i messaggi")
+        choose(null, listOf(Screen.Entry(plain, R.drawable.i_unread, !d.notRead, perform = all {})) + toRead)
         return
     }
     choose(

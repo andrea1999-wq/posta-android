@@ -263,7 +263,20 @@ internal class MailScreensTest : OnScreen() {
         // The title opens the ways of seeing the list.
         touch(x, "Posta in arrivo")
         waitFor("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }
+        assertTrue(c(x, "Posta smart"))
         capture(x, "98-viste")
+    }
+
+    /** Results are never split into groups: Smart mail isn't offered there. */
+    @Test
+    fun zh_no_smart_mail_while_searching() {
+        enter()
+        val x = list().get()
+        x.passes(Where(search = "prova"))
+        x.views()
+        waitFor("viste") { c(x, "Elenco semplice") && c(x, "Da leggere") }
+        assertFalse(c(x, "Posta smart"))
+        capture(x, "98-viste-ricerca")
     }
 
     /** The shared entries go below the mailboxes when chosen in the settings. */

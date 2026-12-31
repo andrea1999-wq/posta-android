@@ -1,11 +1,11 @@
-The list refreshes quietly
+Newsletters that opened blank, and no Smart mail while searching
 
-- **Android**: the wheel at the top of the list appears only when you refresh it yourself, by pulling the list down or from the menu. Every other refresh happens in the background and shows nothing.
-- **Android**: a refresh you ask for while another one is already running is no longer turned into an ordinary one.
+- **Messages**: some newsletters sent through Amazon's service opened as an empty page, although nothing was missing. They show again everywhere: web, iPhone, PC and Android.
+- **Search**: "Smart mail" is no longer offered in the view menu while searching, on Android and on the phone page: results are never split into groups.
 
 ---
 
-L'elenco si aggiorna in silenzio
+Newsletter che si aprivano bianche, e niente Posta smart durante la ricerca
 
-- **Android**: la rotellina in alto nell'elenco compare solo quando aggiorni tu, trascinando l'elenco verso il basso o dal menu. Tutti gli altri aggiornamenti avvengono in background senza mostrare nulla.
-- **Android**: se chiedi un aggiornamento mentre ne è già in corso un altro, non viene più trattato come uno normale.
+- **Messaggi**: alcune newsletter spedite con il servizio di Amazon si aprivano come una pagina vuota, anche se non mancava niente. Ora si vedono di nuovo ovunque: web, iPhone, PC e Android.
+- **Ricerca**: durante la ricerca il menu delle viste non propone più "Posta smart", su Android e nella pagina per telefono: i risultati non vengono mai divisi in gruppi.
