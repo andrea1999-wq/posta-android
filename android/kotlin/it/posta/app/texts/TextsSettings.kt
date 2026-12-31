@@ -424,6 +424,12 @@ internal val TEXTS_SETTINGS =
             "Um deine E-Mails zu lesen, musst du dich wieder mit Benutzername und Passwort anmelden.",
         ),
         listOf("Esci", "Sign out", "Abmelden"),
+        listOf("Sì, esci", "Yes, sign out", "Ja, abmelden"),
+        listOf(
+            "Su questo dispositivo non arriveranno più avvisi finché non rientri.",
+            "This device won’t get notifications until you sign in again.",
+            "Auf diesem Gerät kommen keine Benachrichtigungen mehr an, bis du dich wieder anmeldest.",
+        ),
         // Sounds, direct answer, PDF
         listOf("Quello del dispositivo", "The device’s own", "Der des Geräts"),
         listOf("Campanella", "Bell", "Glocke"),

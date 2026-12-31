@@ -467,17 +467,27 @@ class SettingsScreen : Screen() {
                 s.tr("Esci"),
                 true,
             ) {
-                s.perform({
-                    try {
-                        Api.text(s, "POST", "/auth/logout")
-                    } catch (e: java.io.IOException) {
-                        ""
-                    }
-                }) {
-                    Store.signIn(s, null)
-                    Notices.wake(s)
-                    s.goneOut()
+                s.ask(
+                    s.tr("Confermi di nuovo?"),
+                    s.tr("Su questo dispositivo non arriveranno più avvisi finché non rientri."),
+                    s.tr("Sì, esci"),
+                    true,
+                ) {
+                    signOut(s)
                 }
+            }
+
+        private fun signOut(s: Screen) =
+            s.perform({
+                try {
+                    Api.text(s, "POST", "/auth/logout")
+                } catch (e: java.io.IOException) {
+                    ""
+                }
+            }) {
+                Store.signIn(s, null)
+                Notices.wake(s)
+                s.goneOut()
             }
     }
 }

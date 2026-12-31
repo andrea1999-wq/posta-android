@@ -1,15 +1,13 @@
-Wrong warnings teach Posta
+Signing out is asked twice
 
-- **"Wrong warning"** on the check of a message: it holds at once, Posta learns from it and warns less about similar ones. It can be taken back. It needs the server 1.36.
-- **"Not a newsletter"** teaches Posta from that message too.
+- **Sign out**: Posta asks, and then asks again, so a wrong touch no longer takes you out.
 
 No function was removed.
 
 ---
 
-Gli avvisi sbagliati insegnano a Posta
+L'uscita si conferma due volte
 
-- **«Avviso sbagliato»** nel controllo di un messaggio: vale subito, Posta ne impara e avvisa meno per quelli simili. Si può ritirare. Serve il server 1.36.
-- **«Non è una newsletter»** insegna a Posta anche da quel messaggio.
+- **Esci**: Posta lo chiede, e poi lo chiede di nuovo: un tocco sbagliato non fa più uscire.
 
 Nessuna funzione è stata tolta.
