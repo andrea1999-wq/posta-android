@@ -68,6 +68,12 @@ internal fun appointments() {
             !Invites.isIcs("x.pdf", "application/pdf"),
         "file di un invito",
     )
+    ok(
+        EventFile.textIn("Città".byteInputStream()) == "Città" &&
+            EventFile.textIn("Città".toByteArray(Charsets.ISO_8859_1).inputStream()) == "Città" &&
+            EventFile.textIn(ByteArray(EventFile.LARGEST + 1).inputStream()).isEmpty(),
+        "testo di un file .ics",
+    )
 }
 
 /** An invitation's code, alone or in its link. */

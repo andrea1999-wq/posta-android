@@ -4,22 +4,26 @@ import android.widget.LinearLayout
 import java.time.ZoneId
 import org.json.*
 
+/** Where the appointments come from: a message, or a file opened from the phone. */
+internal sealed interface InviteOrigin {
+    class Attached(val q: MailRef, val download: (JSONObject) -> Unit) : InviteOrigin
+
+    /** `answered`: the server has read it, or what went wrong; here it's all there is to see. */
+    class OnDevice(val content: String, val answered: (Exception?) -> Unit) : InviteOrigin
+}
+
 /**
  * The appointments attached to a message, as web/src/calendar/invites.ts: when they are, answering whoever invites, and
- * which calendar to keep them in.
+ * which calendar to keep them in. Those of a file opened from the phone look the same.
  */
-internal class Invites(
-    private val s: Screen,
-    private val q: MailRef,
-    attachments: List<JSONObject>,
-    private val download: (JSONObject) -> Unit,
-) {
+internal class Invites(private val s: Screen, private val origin: InviteOrigin, attachments: List<JSONObject>) {
     private val v = s.v
     private val col = v.col
     private val words = EventWords(s)
     private val files =
-        if (Reminders.alerts == null) emptyList()
+        if (origin is InviteOrigin.Attached && Reminders.alerts == null) emptyList()
         else attachments.filter { isIcs(it.optString("filename"), it.optString("mimeType")) }.take(MOST_FILES)
+    private val fromMail = origin is InviteOrigin.Attached
     private val cards = ArrayList<Card>()
     private var agendas = emptyList<Agenda>()
     val view = v.stack(0)
@@ -39,7 +43,9 @@ internal class Invites(
      * First what the files say, then whether a calendar already has them. One that can't be read is only an attachment.
      */
     fun look() {
-        for (x in files) s.perform({ asked(x, false) }, {}) { j ->
+        val answered = (origin as? InviteOrigin.OnDevice)?.answered ?: {}
+        for (x in files) s.perform({ asked(x, false) }, answered) { j ->
+            answered(null)
             // The same appointment attached twice shows once.
             fun which(j: JSONObject) =
                 j.optJSONArray("events").subjects().map { it.optString("uid") + it.optString("start") }
@@ -53,18 +59,26 @@ internal class Invites(
     }
 
     private fun asked(x: JSONObject, saved: Boolean) =
-        Api.obj(
-            s,
-            "GET",
-            "/api/invite?" +
-                q.asked +
-                "&" +
-                (x.str("part")?.let { "part=" + Api.escape(it) } ?: "index=${x.optInt("index")}") +
-                "&tz=" +
-                Api.escape(ZoneId.systemDefault().id) +
-                if (saved) "&saved=1" else "",
-            timeout = 60_000,
-        )
+        when (origin) {
+            is InviteOrigin.OnDevice ->
+                Api.obj(s, "POST", "/api/invite/file", inFile(origin).put("saved", saved), 60_000)
+            is InviteOrigin.Attached ->
+                Api.obj(
+                    s,
+                    "GET",
+                    "/api/invite?" +
+                        origin.q.asked +
+                        "&" +
+                        (x.str("part")?.let { "part=" + Api.escape(it) } ?: "index=${x.optInt("index")}") +
+                        "&tz=" +
+                        Api.escape(ZoneId.systemDefault().id) +
+                        if (saved) "&saved=1" else "",
+                    timeout = 60_000,
+                )
+        }
+
+    private fun inFile(o: InviteOrigin.OnDevice) =
+        JSONObject().put("content", o.content).put("tz", ZoneId.systemDefault().id)
 
     private fun check(c: Card) =
         s.perform(
@@ -163,7 +177,14 @@ internal class Invites(
                     "remove" -> s.tr("Togli dal calendario")
                     else -> null
                 }
-            if (add != null && (c.checked || left == "add")) alone = v.button(add, false, tall = 40) { put(c, left!!) }
+            // A file already comes from another app: without a calendar there is nowhere to put it.
+            val stuck = left == "add" && !fromMail && c.checked && agendas.isEmpty()
+            if (stuck)
+                inner.addView(
+                    v.explain(s.tr("Per creare un evento collega prima un calendario, dal menu Calendario."))
+                )
+            else if (add != null && (c.checked || left == "add" && fromMail))
+                alone = v.button(add, false, tall = 40) { put(c, left!!) }
         }
         // Next to the three answers it would squeeze them.
         for (row in listOf(push, listOfNotNull(alone))) if (row.isNotEmpty())
@@ -185,18 +206,22 @@ internal class Invites(
     /** Where the settings say to put them; null: to be asked, also when the calendar chosen is no longer there. */
     private fun target() = Mail.prefs.optString("inviteTarget").takeIf { t -> t == APP || agendas.any { it.id == t } }
 
-    private fun choose(none: String, done: (String?) -> Unit) =
+    /** `none`: the last choice, that gives no calendar; without it, one has to be chosen. */
+    private fun choose(none: String?, done: (String?) -> Unit) =
         s.choose(
             s.tr("Dove lo metto?"),
             agendas.map { a -> Screen.Entry(a.label, R.drawable.i_calendar, shade = a.hue) { done(a.id) } } +
-                Screen.Entry(none) { done(null) },
+                listOfNotNull(none?.let { Screen.Entry(it) { done(null) } }),
         )
 
     private fun put(c: Card, left: String) {
         // Those already in a calendar stay there: nothing to choose.
         if (left != "add") return keep(c, "")
-        val usual = target() ?: if (agendas.isEmpty() && c.checked) APP else null
-        if (usual != null) keep(c, usual) else choose(s.tr("Un'altra app")) { keep(c, it ?: APP) }
+        val usual =
+            if (fromMail) target() ?: if (agendas.isEmpty() && c.checked) APP else null
+            else target()?.takeIf { it != APP } ?: agendas.singleOrNull()?.id
+        if (usual != null) keep(c, usual)
+        else choose(if (fromMail) s.tr("Un'altra app") else null) { keep(c, it ?: APP) }
     }
 
     /** Yes and maybe go in the calendar too: where it already is, the usual one, the only one, or ask. */
@@ -208,19 +233,24 @@ internal class Invites(
         else choose(s.tr("In nessuno, rispondi soltanto")) { reply(c, how, it) }
     }
 
-    private fun message(c: Card) =
+    private fun message(c: Card, q: MailRef) =
         q.json().put("tz", ZoneId.systemDefault().id).apply {
             c.file.str("part")?.let { put("part", it) } ?: put("index", c.file.optInt("index"))
         }
 
     private fun keep(c: Card, calendar: String) {
         if (calendar == APP) {
-            download(c.file)
+            (origin as? InviteOrigin.Attached)?.download?.invoke(c.file)
             c.said = s.tr("Scaricato: aprilo per aggiungerlo all'altra app.") to false
             draw(c)
             return
         }
-        send(c, "/api/invite", JSONObject().put("calendarId", calendar)) { j ->
+        val (route, body) =
+            when (origin) {
+                is InviteOrigin.OnDevice -> "/api/invite/file/keep" to inFile(origin)
+                is InviteOrigin.Attached -> "/api/invite" to JSONObject().put("message", message(c, origin.q))
+            }
+        send(c, route, body.put("calendarId", calendar)) { j ->
             s.tr(
                 if (j.optInt("added") > 0) "Aggiunto al calendario"
                 else if (j.optInt("updated") > 0) "Aggiornato nel calendario"
@@ -229,10 +259,11 @@ internal class Invites(
         }
     }
 
-    private fun reply(c: Card, how: String, calendar: String?) =
-        send(c, "/api/invite/answer", JSONObject().put("answer", how).put("calendarId", calendar ?: JSONObject.NULL)) {
-            s.tr("Risposta inviata")
-        }
+    private fun reply(c: Card, how: String, calendar: String?) {
+        val q = (origin as? InviteOrigin.Attached)?.q ?: return
+        val body = JSONObject().put("message", message(c, q)).put("answer", how)
+        send(c, "/api/invite/answer", body.put("calendarId", calendar ?: JSONObject.NULL)) { s.tr("Risposta inviata") }
+    }
 
     private fun send(c: Card, route: String, body: JSONObject, said: (JSONObject) -> String) {
         c.busy = true
@@ -240,7 +271,7 @@ internal class Invites(
         draw(c)
         s.perform(
             {
-                Api.text(s, "POST", route, body.put("message", message(c)), 60_000).let {
+                Api.text(s, "POST", route, body, 60_000).let {
                     if (it.isBlank()) JSONObject() else JSONObject(it)
                 }
             },

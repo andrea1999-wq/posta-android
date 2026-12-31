@@ -73,6 +73,19 @@ internal val TEXTS_CALENDAR =
         ),
         listOf("Nome (facoltativo)", "Name (optional)", "Name (optional)"),
         listOf("Collega", "Connect", "Verbinden"),
+        // EventFile.kt
+        listOf("Evento", "Event", "Termin"),
+        listOf("Questo file non si riesce a leggere.", "This file can’t be read.", "Diese Datei lässt sich nicht lesen."),
+        listOf(
+            "Questo file è troppo grande per essere un evento.",
+            "This file is too large to be an event.",
+            "Diese Datei ist zu groß für einen Termin.",
+        ),
+        listOf(
+            "Per aprire i file .ics il server di Posta va aggiornato.",
+            "To open .ics files, the Posta server has to be updated.",
+            "Zum Öffnen von .ics-Dateien muss der Posta-Server aktualisiert werden.",
+        ),
         // Calendar.kt
         listOf("Oggi", "Today", "Heute"),
         listOf("Indietro", "Back", "Zurück"),

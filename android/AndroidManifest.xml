@@ -26,6 +26,8 @@
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW" /><action android:name="android.intent.action.SENDTO" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="mailto" /></intent-filter>
+      <!-- I file .ics aperti da un'altra app o dai download. Solo "content": un indirizzo di file potrebbe puntare dentro Posta. -->
+      <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="content" android:mimeType="text/calendar" /><data android:scheme="content" android:mimeType="application/ics" /></intent-filter>
       <!-- Il ritorno dal browser dopo l'accesso con la passkey: vale solo con il segreto rimasto nell'app. -->
       <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="it.posta.app" /></intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />

@@ -126,6 +126,30 @@ internal class NewsTest : OnScreen() {
         capture(y, "84-invito")
     }
 
+    /** An .ics handed over by another app: the event shows, and goes in the calendar without any message. */
+    @Test
+    fun d_event_file() {
+        enter()
+        val x = list().get()
+        val u = android.net.Uri.parse("content://com.example.files/concerto.ics")
+        val day = LocalDate.now().toString().replace("-", "")
+        val ics =
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:concerto@example.com\r\n" +
+                "DTSTAMP:20260101T000000Z\r\nSUMMARY:Concerto\r\nDTSTART:${day}T190000Z\r\nDTEND:${day}T200000Z\r\n" +
+                "END:VEVENT\r\nEND:VCALENDAR\r\n"
+        Shadows.shadowOf(x.contentResolver).registerInputStream(u, ics.byteInputStream())
+        x.onNewIntent(android.content.Intent(android.content.Intent.ACTION_VIEW, u))
+        waitFor("evento del file") { c(x, "Concerto") && c(x, "Aggiungi al calendario") }
+        capture(x, "88-file-ics")
+        touch(x, "Aggiungi al calendario")
+        // With more than one calendar it asks which.
+        waitFor("aggiunto") {
+            if (c(x, "Dove lo metto?")) touch(x, "Lavoro")
+            c(x, "Aggiunto al calendario") || c(x, "È già in")
+        }
+        assertFalse(EventFile.isOne(android.net.Uri.parse("file:///data/data/it.posta.app/x.ics")))
+    }
+
     @Test
     fun e_calendar() {
         enter()

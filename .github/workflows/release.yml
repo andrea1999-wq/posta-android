@@ -9,7 +9,7 @@ env:
   POSTA_UPDATE_BASE: "https://github.com/${{ github.repository }}/releases"
   POSTA_UPDATE_KEY: "${{ vars.CHIAVE_PUBBLICA }}"
   # The clients follow upstream independently. Fixtures use a known working server release: the first with ready-made replies, awaited answers and summaries.
-  POSTA_FIXTURE_TAG: "v1.36.0" # the first where a wrong warning can be reported
+  POSTA_FIXTURE_TAG: "v1.38.0" # the first that reads an .ics opened from the device
 jobs:
   compila:
     runs-on: ubuntu-24.04

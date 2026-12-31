@@ -35,7 +35,7 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 | `answers/` | `Replies.kt`, `PlainText.kt`, `Away.kt`, `Waiting.kt` |
 | `signatures/` | `Signatures.kt`, `SignatureSettings.kt`, `SignatureEditor.kt`, `SignatureWords.kt` |
 | `sorting/` | `Categories.kt`, `StarRules.kt`, `Subscriptions.kt` |
-| `calendar/` | `Calendar.kt`, `WeekHours.kt`, `EventLookup.kt`, `Events.kt`, `EventSheet.kt`, `Reminders.kt`, `Places.kt`, `Invites.kt`, `Calendars.kt`, `CalendarSettings.kt` |
+| `calendar/` | `Calendar.kt`, `WeekHours.kt`, `EventLookup.kt`, `Events.kt`, `EventSheet.kt`, `EventFile.kt`, `Reminders.kt`, `Places.kt`, `Invites.kt`, `Calendars.kt`, `CalendarSettings.kt` |
 | `notices/` | `Notices.kt`, `Appointment.kt`, `NoticeAction.kt`, `Sounds.kt`, `Restart.kt` |
 | `offline/` | `Kept.kt`, `Collect.kt`, `Find.kt`, `OfflineSettings.kt` |
 | `transfer/` | `Transfers.kt`, `TransferSettings.kt`, `SettingsFile.kt` |

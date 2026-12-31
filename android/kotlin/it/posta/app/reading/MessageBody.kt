@@ -243,7 +243,7 @@ internal fun Conversation.fill(q: MailRef, place: LinearLayout, d: JSONObject) {
     val files = Attachments(s, q, ::connection) { checks[q]?.outcome }
     val envelope = if (d.optBoolean("inside")) d.optJSONObject("envelope") else null
     if (envelope == null)
-        Invites(s, q, attachments) { files.download(it) }
+        Invites(s, InviteOrigin.Attached(q) { files.download(it) }, attachments)
             .let {
                 place.addView(it.view)
                 it.look()

@@ -105,7 +105,7 @@ class MainActivity : Screen() {
         super.onDestroy()
     }
 
-    override fun onNewIntent(i: Intent) {
+    public override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         setIntent(i)
         openUp(i)
@@ -133,6 +133,7 @@ class MainActivity : Screen() {
         if (Store.signIn(this) == null) return
         if (store != null && "mailto".equals(store.scheme, true))
             startActivity(Intent(this, Compose::class.java).putExtra("mailto", store.toString()))
+        else if (EventFile.isOne(store)) EventFile.open(this, store!!)
         else if (place != null && place != "/") go(Uri.parse("https://x$place"))
     }
 

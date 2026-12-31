@@ -14,6 +14,7 @@ The calendar and the ones connected.
 | `Reminders.kt` | when to be reminded |
 | `Places.kt` | places suggested while one types, and the map |
 | `Invites.kt` | invitations found in a message, and the answer |
+| `EventFile.kt` | the appointments of an .ics opened from the phone |
 | `Calendars.kt` | connecting calendars |
 | `CalendarSettings.kt` | the section “Calendario” of the settings |
 
@@ -35,5 +36,6 @@ Il calendario e quelli collegati.
 | `Reminders.kt` | quando farsi avvisare |
 | `Places.kt` | luoghi proposti mentre si scrive, e la mappa |
 | `Invites.kt` | gli inviti trovati in una mail, e la risposta |
+| `EventFile.kt` | gli appuntamenti di un .ics aperto dal telefono |
 | `Calendars.kt` | collegare calendari |
 | `CalendarSettings.kt` | la sezione “Calendario” delle impostazioni |

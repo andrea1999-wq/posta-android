@@ -1,13 +1,13 @@
-Signing out is asked twice
+Open .ics files with Posta
 
-- **Sign out**: Posta asks, and then asks again, so a wrong touch no longer takes you out.
+- **.ics files**: from the downloads or another app choose Posta. It shows the event, and one touch puts it in the calendar you choose. If it's already there, it's updated.
 
-No function was removed.
+It needs a Posta server 1.38 or newer. No function was removed.
 
 ---
 
-L'uscita si conferma due volte
+I file .ics si aprono con Posta
 
-- **Esci**: Posta lo chiede, e poi lo chiede di nuovo: un tocco sbagliato non fa più uscire.
+- **File .ics**: dai download o da un'altra app scegli Posta. Mostra l'evento, e con un tocco lo metti nel calendario che scegli. Se c'è già, si aggiorna.
 
-Nessuna funzione è stata tolta.
+Serve un server Posta 1.38 o più nuovo. Nessuna funzione è stata tolta.
