@@ -662,6 +662,22 @@ internal class ScreensTest : OnScreen() {
         assertFalse(c(y, "Controllo non riuscito"))
     }
 
+    /** A link that shows one site and leads to another: a warning. The user says it's wrong, then takes it back. */
+    @Test
+    fun u_wrong_warning() {
+        enter()
+        val y = openUp(list().get(), "Messaggio vecchio 7")
+        fun shield(title: String) =
+            views(y.window.decorView).any { it is ImageButton && it.contentDescription?.toString() == title }
+        waitFor("avviso", 100) { shield("Fai attenzione") && c(y, "Avviso sbagliato") }
+        capture(y, "56-avviso")
+        written(y, "Avviso sbagliato")
+        waitFor("segnalato") { shield("Non ho trovato niente di sospetto") && c(y, "Ritira la segnalazione") }
+        capture(y, "57-segnalato")
+        written(y, "Ritira la segnalazione")
+        waitFor("ritirato") { shield("Fai attenzione") && c(y, "Avviso sbagliato") }
+    }
+
     @Test
     fun p_first_startup() {
         Store.of(c).edit().clear().commit()

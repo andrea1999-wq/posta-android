@@ -204,7 +204,10 @@ internal fun Conversation.fill(q: MailRef, place: LinearLayout, d: JSONObject) {
                                     s,
                                     "POST",
                                     "/api/categories",
-                                    JSONObject().put("address", p.address).put("category", "notification"),
+                                    JSONObject()
+                                        .put("address", p.address)
+                                        .put("category", "notification")
+                                        .put("message", q.json()),
                                 )
                             }) {
                                 Screen.news()

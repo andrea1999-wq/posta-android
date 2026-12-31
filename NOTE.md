@@ -1,11 +1,15 @@
-Newsletters that opened blank, and no Smart mail while searching
+Wrong warnings teach Posta
 
-- **Messages**: some newsletters sent through Amazon's service opened as an empty page, although nothing was missing. They show again everywhere: web, iPhone, PC and Android.
-- **Search**: "Smart mail" is no longer offered in the view menu while searching, on Android and on the phone page: results are never split into groups.
+- **"Wrong warning"** on the check of a message: it holds at once, Posta learns from it and warns less about similar ones. It can be taken back. It needs the server 1.36.
+- **"Not a newsletter"** teaches Posta from that message too.
+
+No function was removed.
 
 ---
 
-Newsletter che si aprivano bianche, e niente Posta smart durante la ricerca
+Gli avvisi sbagliati insegnano a Posta
 
-- **Messaggi**: alcune newsletter spedite con il servizio di Amazon si aprivano come una pagina vuota, anche se non mancava niente. Ora si vedono di nuovo ovunque: web, iPhone, PC e Android.
-- **Ricerca**: durante la ricerca il menu delle viste non propone più "Posta smart", su Android e nella pagina per telefono: i risultati non vengono mai divisi in gruppi.
+- **«Avviso sbagliato»** nel controllo di un messaggio: vale subito, Posta ne impara e avvisa meno per quelli simili. Si può ritirare. Serve il server 1.36.
+- **«Non è una newsletter»** insegna a Posta anche da quel messaggio.
+
+Nessuna funzione è stata tolta.

@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 env:
-  POSTA_AGG_BASE: "https://github.com/${{ github.repository }}/releases"
-  POSTA_AGG_CHIAVE: "${{ vars.CHIAVE_PUBBLICA }}"
+  POSTA_UPDATE_BASE: "https://github.com/${{ github.repository }}/releases"
+  POSTA_UPDATE_KEY: "${{ vars.CHIAVE_PUBBLICA }}"
   # The clients follow upstream independently. Fixtures use a known working server release: the first with ready-made replies, awaited answers and summaries.
-  POSTA_FIXTURE_TAG: "v1.30.0"
+  POSTA_FIXTURE_TAG: "v1.36.0" # the first where a wrong warning can be reported
 jobs:
   compila:
     runs-on: ubuntu-24.04
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
-      - env: { POSTA_ROBOLECTRIC_RETE: "1", POSTA_PROVE: "${{ matrix.prove }}" }
+      - env: { POSTA_ROBOLECTRIC_ONLINE: "1", POSTA_TESTS: "${{ matrix.prove }}" }
         run: |
           T=../posta-strumenti; mkdir -p $T/android/robolectric foto
           # Reuse the known working server release, independently of the APK version.
@@ -56,7 +56,7 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts imapflow
           T=$(cd $T && pwd); JAVA=$(command -v java) GREENMAIL_JAR=$T/greenmail.jar POSTA_BIN=$T/posta RADICALE=$T/radicale node android/tests/server.mjs /tmp/prova 18443 > /tmp/server.txt 2>&1 &
           for i in $(seq 90); do [ -f /tmp/prova/pronto ] && break; sleep 1; done; [ -f /tmp/prova/pronto ] || { cat /tmp/server.txt; exit 1; }
-          POSTA_SERVER=https://127.0.0.1:18443 POSTA_FOTO=$PWD/foto android/tests/screenshots.sh
+          POSTA_SERVER=https://127.0.0.1:18443 POSTA_PHOTOS=$PWD/foto android/tests/screenshots.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: "foto-${{ matrix.parte }}", path: foto, retention-days: 3 }
@@ -104,7 +104,7 @@ jobs:
         env:
           P12: "${{ secrets.ANDROID_P12 }}"
           PASSWORD: "${{ secrets.ANDROID_PASSWORD }}"
-          POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}"
+          POSTA_UPDATE_SIGNING_KEY: "${{ secrets.CHIAVE_AGGIORNAMENTI }}"
         run: |
           V=${GITHUB_REF_NAME#v}; test "$(node -p 'require("./package.json").version')" = "$V"
           umask 077; mkdir -p android/firma; trap 'rm -rf android/firma' EXIT

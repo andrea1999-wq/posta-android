@@ -64,7 +64,7 @@ try {
       q = (s) => JSON.stringify(s ?? '');
     writeFileSync(
       join(O, 'gen/Channel.java'),
-      `package it.posta.app;\nfinal class Channel { static final String BASE = ${q(k.POSTA_AGG_BASE)}, SIGNATURE = ${q(k.POSTA_AGG_SPKI)}; }\n`,
+      `package it.posta.app;\nfinal class Channel { static final String BASE = ${q(k.POSTA_UPDATE_BASE)}, SIGNATURE = ${q(k.POSTA_UPDATE_SPKI)}; }\n`,
     );
     const std = join(T, 'kotlinc/lib/kotlin-stdlib.jar');
     // First the two generated classes (R and Channel), then the Kotlin code that uses them.

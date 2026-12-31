@@ -26,7 +26,7 @@ internal fun Conversation.inspect(q: MailRef, askedFor: Boolean) {
     }
     if (askedFor) k.shown = true
     k.outcome?.let {
-        if (k.shown) only(outcome(it, k))
+        if (k.shown) only(outcome(q, it, k))
         return
     }
     val waiting =
@@ -59,16 +59,47 @@ internal fun Conversation.inspect(q: MailRef, askedFor: Boolean) {
         },
     ) { j ->
         k.inRunning = false
-        k.outcome = j
-        val how = j.optString("verdict")
-        k.shield.setImageResource(shieldOf(how))
-        k.shield.imageTintList = android.content.res.ColorStateList.valueOf(tintOf(how))
-        titleOf(how).let {
-            k.shield.contentDescription = it
-            k.shield.tooltipText = it
+        learned(k, j)
+        if (j.optString("verdict") != "ok") k.shown = true
+        if (k.shown) only(outcome(q, j, k))
+    }
+}
+
+/** The shield takes the colour and the words of the outcome. */
+private fun Conversation.learned(k: Conversation.Checker, j: JSONObject) {
+    val how = j.optString("verdict")
+    k.outcome = j
+    k.shield.setImageResource(shieldOf(how))
+    k.shield.imageTintList = android.content.res.ColorStateList.valueOf(tintOf(how))
+    titleOf(how).let {
+        k.shield.contentDescription = it
+        k.shield.tooltipText = it
+    }
+}
+
+/** The warning was wrong, or it wasn't after all: the server learns it and answers with the new outcome. */
+private fun Conversation.wrongWarning(q: MailRef, k: Conversation.Checker, wrong: Boolean) {
+    if (k.inRunning) return
+    k.inRunning = true
+    perform(
+        { Api.obj(s, "POST", "/api/message/check/wrong", q.json().put("wrong", wrong), 95_000) },
+        { e ->
+            k.inRunning = false
+            notice(Api.explain(s, e))
+        },
+    ) { j ->
+        k.inRunning = false
+        // The same file or a similar message may have been checked already: next time they're asked for again.
+        checks.values.forEach { if (it !== k) it.outcome = null }
+        learned(k, j)
+        if (k.shown) {
+            k.place.removeAllViews()
+            k.place.addView(outcome(q, j, k))
         }
-        if (how != "ok") k.shown = true
-        if (k.shown) only(outcome(j, k))
+        notice(
+            if (wrong) tr("Fatto: Posta ne impara e avviserà meno per messaggi simili.")
+            else tr("Segnalazione ritirata.")
+        )
     }
 }
 
@@ -93,7 +124,7 @@ internal fun Conversation.titleOf(how: String) =
         else -> tr("Fai attenzione")
     }
 
-internal fun Conversation.outcome(j: JSONObject, k: Conversation.Checker): View {
+internal fun Conversation.outcome(q: MailRef, j: JSONObject, k: Conversation.Checker): View {
     val how = j.optString("verdict")
     val shade = tintOf(how)
     val c =
@@ -146,6 +177,36 @@ internal fun Conversation.outcome(j: JSONObject, k: Conversation.Checker): View 
             )
             .apply { layoutParams = spot(above = v.dp(10)) }
     )
+    // There is a warning to call wrong, or a report to take back; an older server can't learn it and doesn't say.
+    val reported = j.optBoolean("reported")
+    if (reported || (j.has("reported") && how != "ok")) {
+        c.addView(
+            v.button(if (reported) tr("Ritira la segnalazione") else tr("Avviso sbagliato"), false, tall = 40) {
+                    // It opens again what was blocked: that's worth a question.
+                    if (!reported && how == "danger")
+                        s.ask(
+                            tr("Segnalare l'avviso come sbagliato?"),
+                            tr(
+                                "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri."
+                            ),
+                            tr("Avviso sbagliato"),
+                            true,
+                        ) {
+                            wrongWarning(q, k, true)
+                        }
+                    else wrongWarning(q, k, !reported)
+                }
+                .apply { layoutParams = spot(CORRECT, above = v.dp(10)) }
+        )
+        c.addView(
+            v.explain(
+                    tr(
+                        "Vale per questo messaggio e i suoi allegati. Posta ne impara e avviserà meno per quelli simili."
+                    )
+                )
+                .apply { layoutParams = spot(above = v.dp(6)) }
+        )
+    }
     return c.apply {
         background = v.rounded(v.col.veiled(shade, .11f), 18)
         setPadding(v.dp(14), v.dp(8), v.dp(8), v.dp(13))

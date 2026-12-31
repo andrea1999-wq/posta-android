@@ -689,4 +689,23 @@ internal val TEXTS_SITE =
             "Who uses this server, who manages it and how much they can use",
             "Wer diesen Server nutzt, wer ihn verwaltet und wie viel jeder nutzen darf",
         ),
+        listOf("Avviso sbagliato", "Wrong warning", "Falsche Warnung"),
+        listOf("Ritira la segnalazione", "Take the report back", "Meldung zurückziehen"),
+        listOf(
+            "Vale per questo messaggio e i suoi allegati. Posta ne impara e avviserà meno per quelli simili.",
+            "It holds for this message and its attachments. Posta learns from it and will warn less about similar ones.",
+            "Gilt für diese Nachricht und ihre Anhänge. Posta lernt daraus und warnt bei ähnlichen seltener.",
+        ),
+        listOf("Segnalare l'avviso come sbagliato?", "Report the warning as wrong?", "Warnung als falsch melden?"),
+        listOf(
+            "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri.",
+            "This message and its attachments will no longer be blocked. Do it only if you know for sure they are safe.",
+            "Diese Nachricht und ihre Anhänge werden nicht mehr blockiert. Nur tun, wenn du sicher weißt, dass sie ungefährlich sind.",
+        ),
+        listOf(
+            "Fatto: Posta ne impara e avviserà meno per messaggi simili.",
+            "Done: Posta learns from it and will warn less about similar messages.",
+            "Erledigt: Posta lernt daraus und warnt bei ähnlichen Nachrichten seltener.",
+        ),
+        listOf("Segnalazione ritirata.", "Report taken back.", "Meldung zurückgezogen."),
     )

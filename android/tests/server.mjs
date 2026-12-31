@@ -81,15 +81,15 @@ http
 const mailServer = spawn(process.env.POSTA_BIN, [], {
   stdio: ['ignore', 'pipe', 'pipe'],
   env: {
-    POSTA_ASCOLTO: `127.0.0.1:${P + 4}`,
-    POSTA_INDIRIZZO: base,
-    POSTA_CHIAVE: randomBytes(48).toString('base64'),
-    POSTA_DATI: join(D, 'dati'),
+    POSTA_LISTEN: `127.0.0.1:${P + 4}`,
+    POSTA_ADDRESS: base,
+    POSTA_KEY: randomBytes(48).toString('base64'),
+    POSTA_DATA: join(D, 'dati'),
     POSTA_WEB: process.env.POSTA_WEB ?? '/nessuna',
-    POSTA_HOST_INTERNI: '1',
-    POSTA_REGISTRAZIONE: 'aperta',
-    POSTA_SVILUPPO: '1',
-    POSTA_PROVA_IMMAGINI: `http://127.0.0.1:${P + 3}/immagini`,
+    POSTA_INTERNAL_HOSTS: '1',
+    POSTA_REGISTRATION: 'open',
+    POSTA_DEVELOPMENT: '1',
+    POSTA_TEST_IMAGES: `http://127.0.0.1:${P + 3}/immagini`,
   },
 });
 children.push(mailServer);
@@ -316,7 +316,10 @@ await attempt(async () => {
         id: 'v' + i,
         from: `Persona ${i} <p${i}@example.com>`,
         subject: `Messaggio vecchio ${i}`,
-        text: 'Testo di prova',
+        text: i === 7 ? undefined : 'Testo di prova',
+        // A link that isn't what it says: the check warns.
+        html:
+          i === 7 ? '<p><a href="https://altrove.example.net/x">https://www.negozio.example.com</a></p>' : undefined,
         headers: i === 6 ? 'Authentication-Results: mx.example.com; dmarc=fail header.from=example.com\r\n' : '',
         date: hours(50 + i * 20),
       },
@@ -385,7 +388,7 @@ if (process.env.RADICALE) {
 }
 await api('POST', '/api/replies', { name: 'Conferma CI', html: '<div>Ciao {{destinatario}}, confermo.</div>' });
 // Someone's assistant, connected as anybody would: it looks for a request and hands back a text. No model runs here.
-if (process.env.POSTA_ASSISTENTE) {
+if (process.env.POSTA_ASSISTANT) {
   const { token } = await api('POST', '/api/assistants', {
     name: 'Assistente CI',
     scopes: ['mail:read', 'mail:draft'],

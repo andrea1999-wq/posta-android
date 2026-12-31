@@ -18,7 +18,7 @@ import org.robolectric.annotation.*
 import org.robolectric.shadows.*
 
 /**
- * What the tests of the real screens share: they talk to the test server (android/tests/server.mjs). POSTA_FOTO: where
+ * What the tests of the real screens share: they talk to the test server (android/tests/server.mjs). POSTA_PHOTOS: where
  * to leave the pictures.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -97,13 +97,13 @@ internal abstract class OnScreen {
 
     /** The box is not clipped by what contains it. */
     protected fun whole(a: Activity, label: String) {
-        if (System.getenv("POSTA_FOTO") == null) return
+        if (System.getenv("POSTA_PHOTOS") == null) return
         val x = views(a.window.decorView).first { it.contentDescription == label }
         assertTrue("$label rifilato", x.top >= 0 && x.bottom <= (x.parent as View).height)
     }
 
     protected fun capture(a: Activity, label: String) {
-        val d = System.getenv("POSTA_FOTO") ?: return
+        val d = System.getenv("POSTA_PHOTOS") ?: return
         val v = a.window.decorView
         val w = a.resources.displayMetrics.widthPixels
         val h = a.resources.displayMetrics.heightPixels

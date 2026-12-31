@@ -4,7 +4,7 @@
 # With "firma" only what is needed to sign.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-T=${POSTA_STRUMENTI:-../posta-strumenti}/android; mkdir -p "$T"
+T=${POSTA_TOOLS:-../posta-strumenti}/android; mkdir -p "$T"
 J=${JAVA_HOME_21_X64:-${JAVA_HOME:?}}; : "${ANDROID_HOME:?}"
 if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]; then
   (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' > /dev/null

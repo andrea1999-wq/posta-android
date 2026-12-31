@@ -108,17 +108,17 @@ public final class MailChecks extends Checks {
         find("Scrivi meglio il mio testo", 10);
         shot("assistente-richiesta");
         tap("Scrivi meglio il mio testo");
-        find("La proposta di Assistente CI", 30);
-        shot("assistente-proposta");
+        // Straight into the message, as the settings say from the start; it can be taken back.
+        find("Il testo di Assistente CI è nel messaggio", 30);
+        shot("assistente-testo");
         if (page.getHits() != 1)
             throw new AssertionError(
                     "The assistant's page was opened " + page.getHits() + " times");
-        tap("Usa al posto del mio testo");
         awaitPage(
                 web,
                 "the text of the assistant",
                 "(()=>{const t=document.body.innerText;return t.includes('Testo migliorato') && !t.includes('Testo da migliorare')})()");
-        sendStatus(0, message("assistente: richiesta, proposta e testo nel messaggio ok"));
+        sendStatus(0, message("assistente: richiesta e testo nel messaggio ok"));
         return web;
     }
 

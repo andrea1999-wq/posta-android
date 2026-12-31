@@ -28,7 +28,7 @@ curl -fsSL --connect-timeout 10 --max-time 35 --retry 3 --retry-all-errors --ret
   https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.19/greenmail-standalone-2.1.19.jar -o "$D/greenmail.jar"
 echo "0c605452f271d1c4e5a8f063f289b52703440f09fc53f9a835819175c15b5be8  $D/greenmail.jar" | sha256sum -c
 timeout 90 npm install --no-save --no-package-lock --ignore-scripts imapflow
-JAVA=$(command -v java) POSTA_ASSISTENTE=1 GREENMAIL_JAR="$D/greenmail.jar" POSTA_BIN="$fixture/posta" \
+JAVA=$(command -v java) POSTA_ASSISTANT=1 GREENMAIL_JAR="$D/greenmail.jar" POSTA_BIN="$fixture/posta" \
   node android/tests/server.mjs "$fixture" 18443 > "$F/fixture.txt" 2>&1 &
 server=$!
 

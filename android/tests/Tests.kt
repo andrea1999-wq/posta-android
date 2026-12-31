@@ -707,8 +707,8 @@ fun main(a: Array<String>) {
     appointments()
     panes()
     // The app's repository doesn't contain the site: the comparison is made only where the other repository is there
-    // too, saying where with POSTA_SITO (its web/src folder).
-    val src = System.getenv("POSTA_SITO")?.let(::File) ?: File(a[0], "../../web/src")
+    // too, saying where with POSTA_SITE (its web/src folder).
+    val src = System.getenv("POSTA_SITE")?.let(::File) ?: File(a[0], "../../web/src")
     tints(File(src, "core/util.ts").takeIf { it.exists() }?.readText())
     users()
     darken()

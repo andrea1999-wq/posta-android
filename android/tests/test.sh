@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 python3 android/tests/folders.py
-T=${POSTA_ANDROID:-${POSTA_STRUMENTI:-../posta-strumenti}/android}; O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
+T=${POSTA_ANDROID:-${POSTA_TOOLS:-../posta-strumenti}/android}; O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
 "$T/bt/aapt2" compile --dir android/res -o "$O/res.zip"
 "$T/bt/aapt2" link -o "$O/x.apk" -I "$T/android.jar" --manifest android/AndroidManifest.xml -A android/assets --java "$O/gen" --auto-add-overlay "$O/res.zip"
 echo 'package it.posta.app; final class Channel { static final String BASE = "", SIGNATURE = ""; }' > "$O/gen/Channel.java"
