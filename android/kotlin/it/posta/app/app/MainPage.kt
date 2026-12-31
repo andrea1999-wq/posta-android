@@ -353,7 +353,6 @@ internal fun MainActivity.mailPageView(): FrameLayout {
 
 /** The wheel comes down from under the header, and goes back up there when done. */
 internal fun MainActivity.showRound(yes: Boolean) {
-    Screen.THREAD.removeCallbacks(lateTurn)
     if (yes) {
         spinner.visibility = View.VISIBLE
         spinner

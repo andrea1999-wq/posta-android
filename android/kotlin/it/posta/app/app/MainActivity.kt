@@ -65,7 +65,7 @@ class MainActivity : Screen() {
     /** The chosen messages, when acting on more than one. */
     internal val selected = LinkedHashSet<MailRef>()
     internal var uploading = false
-    /** The first page is being read: the wheel at the top is about that, not about older mail. */
+    /** A refresh asked for by pulling the list is running: only then the wheel at the top shows. */
     internal var renew = false
     /** Searching, some mailboxes haven't answered yet. */
     internal var lookUp = false
@@ -352,8 +352,6 @@ class MainActivity : Screen() {
 
     internal val spinnerTall
         get() = v.dp(60)
-
-    internal val lateTurn = Runnable { if (renew) showRound(true) }
 
     // ---- folders -------------------------------------------------------------------------------------
 

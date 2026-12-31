@@ -12,6 +12,7 @@ internal fun MainActivity.passes(d: Where) {
     pagesRead = 1
     uploading = false
     renew = false
+    showRound(false)
     lookUp = false
     toReload = false
     selected.clear()
@@ -81,24 +82,31 @@ internal fun MainActivity.messages(j: JSONObject, k: String) = j.optJSONArray(k)
 internal fun MainActivity.readFrom(quick: Boolean, fresh: Boolean = false) {
     if (uploading) {
         toReload = true
-        if (fresh) showRound(true)
+        if (fresh) {
+            renew = true
+            showRound(true)
+        }
         return
     }
     val d = Mail.place
     val g = Actions.turn
     uploading = true
-    renew = true
-    // A refresh nobody asked for shows only if it takes a while.
-    if (Mail.messages.isEmpty() || fresh) showRound(true) else Screen.THREAD.postDelayed(lateTurn, 700)
+    // Only a refresh asked for with the finger shows; all the others stay in the background.
+    if (fresh) {
+        renew = true
+        showRound(true)
+    }
     fun ending() {
         if (d != Mail.place) return
         uploading = false
-        renew = false
         redraw()
         if (toReload) {
             toReload = false
-            readFrom(false)
-        } else showRound(false)
+            readFrom(false, fresh = renew)
+        } else if (renew) {
+            renew = false
+            showRound(false)
+        }
     }
     if (Mail.messages.isEmpty() && !fresh)
         Screen.THREAD.postDelayed({ if (uploading && d == Mail.place && !isDestroyed) copyMeanwhile(d) }, Kept.WAIT)
@@ -211,6 +219,6 @@ internal fun MainActivity.loadMore() {
 internal fun MainActivity.thenReload() {
     if (toReload) {
         toReload = false
-        readFrom(false, fresh = true)
+        readFrom(false, fresh = renew)
     }
 }
