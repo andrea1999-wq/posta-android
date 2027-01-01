@@ -1,13 +1,15 @@
-Open .ics files with Posta
+Product photos visible in the dark theme, and a list that is up to date sooner
 
-- **.ics files**: from the downloads or another app choose Posta. It shows the event, and one touch puts it in the calendar you choose. If it's already there, it's updated.
+- **Dark theme**: the product photos of some shops, Amazon among them, turned black on black and could not be seen. Now they show as they are.
+- **List**: opening Posta again, new mail appears sooner instead of the old list staying there for seconds.
 
-It needs a Posta server 1.38 or newer. No function was removed.
+No function was removed.
 
 ---
 
-I file .ics si aprono con Posta
+Le foto dei prodotti si vedono nel tema scuro, e l'elenco è aggiornato prima
 
-- **File .ics**: dai download o da un'altra app scegli Posta. Mostra l'evento, e con un tocco lo metti nel calendario che scegli. Se c'è già, si aggiorna.
+- **Tema scuro**: le foto dei prodotti di alcuni negozi, tra cui Amazon, diventavano nere su nero e non si vedevano. Ora si vedono come sono.
+- **Elenco**: riaprendo Posta la posta nuova compare prima, invece dell'elenco vecchio fermo per secondi.
 
-Serve un server Posta 1.38 o più nuovo. Nessuna funzione è stata tolta.
+Nessuna funzione è stata tolta.

@@ -78,8 +78,11 @@ internal fun MainActivity.copyMeanwhile(d: Where) =
 
 internal fun MainActivity.messages(j: JSONObject, k: String) = j.optJSONArray(k).subjects().map(::Message)
 
-/** The first page. `quick`: first what the server already remembers, then the real one. */
-internal fun MainActivity.readFrom(quick: Boolean, fresh: Boolean = false) {
+/**
+ * The first page. `quick`: first what this phone already remembers, then the real one. `prepared`: first what the server
+ * keeps ready, new mail included, because asking every mailbox takes seconds and the old list would stay there meanwhile.
+ */
+internal fun MainActivity.readFrom(quick: Boolean, fresh: Boolean = false, prepared: Boolean = false) {
     if (uploading) {
         toReload = true
         if (fresh) {
@@ -119,7 +122,7 @@ internal fun MainActivity.readFrom(quick: Boolean, fresh: Boolean = false) {
             val ready = if (quick) Stash.readFrom(app, Stash.list(d))?.put("stale", true) else null
             val j =
                 ready
-                    ?: asked(d, null, quick, fresh, full).also {
+                    ?: asked(d, null, quick || prepared && d.search.isEmpty(), fresh, full).also {
                         if (Stash.isWhole(it) && !it.optBoolean("copy"))
                             Screen.THREADS.execute { Stash.writeOut(app, Stash.list(d), it, from) }
                     }

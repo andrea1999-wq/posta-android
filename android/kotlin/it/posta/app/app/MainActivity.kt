@@ -512,7 +512,7 @@ class MainActivity : Screen() {
             return
         }
         redraw()
-        readFrom(false)
+        readFrom(false, prepared = true)
         THREAD.removeCallbacks(refresh)
         THREAD.postDelayed(refresh, 1200)
     }
@@ -533,7 +533,7 @@ class MainActivity : Screen() {
                 return
             }
             redraw()
-            readFrom(false)
+            readFrom(false, prepared = true)
             folders()
             if (currentPage == 1) calendar?.readFrom()
         }

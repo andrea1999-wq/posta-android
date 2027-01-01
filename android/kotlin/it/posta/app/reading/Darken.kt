@@ -75,7 +75,7 @@ internal class Darken(bottom: Int, caption: Int) {
             searchFrom = from
         }
         s.append(c, from, c.length)
-        val o =
+        val coloured =
             PROPERTIES.replace(s) { m ->
                 val (before, name, colon, value) = m.destructured
                 val p = name.lowercase()
@@ -89,6 +89,7 @@ internal class Darken(bottom: Int, caption: Int) {
                     PIECES.replace(value) { darken(it.value, use) } +
                     if (use == Use.BACK && '\u0000' in value) ";background-blend-mode:multiply" else ""
             }
+        val o = DARKENING_BLEND.replace(coloured) { it.groupValues[1] + it.groupValues[2] + "normal" }
         return if (removed.isEmpty()) o else SPOTS.replace(o) { removed[it.groupValues[1].toInt()] }
     }
 
@@ -139,6 +140,15 @@ internal class Darken(bottom: Int, caption: Int) {
         private val PROPERTIES =
             Regex(
                 "(^|[;{\\s])(color|-webkit-text-fill-color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?|text-decoration(?:-color)?)(\\s*:)([^;{}]+)",
+                RegexOption.IGNORE_CASE,
+            )
+        /**
+         * Shops multiply product photos into their light box, to hide the white border, and undo it only in their own
+         * dark rules, which are switched off here: on a dark background the photo would turn black.
+         */
+        private val DARKENING_BLEND =
+            Regex(
+                "(^|[;{\\s])(mix-blend-mode\\s*:)\\s*(?:multiply|darken|color-burn)(?![\\w-])",
                 RegexOption.IGNORE_CASE,
             )
         private val PIECES =

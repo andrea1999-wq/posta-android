@@ -112,6 +112,13 @@ internal fun darken() {
             "background:#fff" !in u,
         u,
     )
+    ok(
+        t.html("<img style=\"width:90px;mix-blend-mode: multiply\">") ==
+            "<img style=\"width:90px;mix-blend-mode:normal\">" &&
+            t.css(".a{mix-blend-mode:multiply!important}.b{mix-blend-mode:screen}") ==
+                ".a{mix-blend-mode:normal!important}.b{mix-blend-mode:screen}",
+        "foto di un prodotto",
+    )
     val h =
         t.html(
             "<table bgcolor=\"ffffff\" width=\"600\"><tr><td style=\"color: #000\" title=\"color:#000 style=\"><font color=\"black\">scrivi style=\"color:#000\"</font></td></tr></table>"
