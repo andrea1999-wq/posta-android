@@ -87,6 +87,21 @@ internal enum class MailFilter(keyNames: String, values: String?, private val wr
                 q.substring(0, it.range.first) + it.groupValues[1] + it.groupValues[2] + ":" + address
             } ?: address
 
+        /** "dopo:" set to a day later than "prima:": no message can match. */
+        fun datesReversed(q: String): Boolean {
+            val after = AFTER.amount(q)?.let(Find::dayOf) ?: return false
+            val before = BEFORE.amount(q)?.let(Find::dayOf) ?: return false
+            return after > before
+        }
+
+        /** The same search with the two days exchanged. */
+        fun datesSwapped(q: String, language: String) =
+            BEFORE.having(
+                AFTER.having(q, language, BEFORE.amount(q).orEmpty()),
+                language,
+                AFTER.amount(q).orEmpty(),
+            )
+
         /** Without accents and capitals. */
         fun foldAccents(s: String) =
             java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()

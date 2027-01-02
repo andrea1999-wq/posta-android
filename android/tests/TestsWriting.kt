@@ -177,6 +177,21 @@ internal fun touchedRecipients() {
         "filtro lasciato a metà",
     )
     ok(
+        listOf("dopo:2027-01-02 prima:2027-01-01", "before:1/1/2027 luce after:2.1.27")
+            .all(MailFilter::datesReversed) &&
+            listOf(
+                    "dopo:2027-01-01 prima:2027-01-02",
+                    "dopo:2027-01-01 prima:2027-01-01",
+                    "dopo:2027-01-02",
+                    "dopo:x prima:y",
+                    "",
+                )
+                .none(MailFilter::datesReversed) &&
+            MailFilter.datesSwapped("luce dopo:2027-01-02 prima:2027-01-01", "it") ==
+                "luce dopo:2027-01-01 prima:2027-01-02",
+        "date invertite",
+    )
+    ok(
         listOf("casella:casa", "mailbox: casa", "fattura POSTFACH:casa luce").all {
             MailFilter.MAILBOX.amount(it) == "casa"
         } &&

@@ -133,6 +133,7 @@ internal fun MainActivity.readFrom(quick: Boolean, fresh: Boolean = false, prepa
             if (d == Mail.place) {
                 if (Mail.messages.isEmpty()) {
                     placeholderText.text = Api.explain(this, e)
+                    swapDates.visibility = View.GONE
                     placeholder.visibility = View.VISIBLE
                 } else showError(e)
             }

@@ -31,6 +31,7 @@ class MainActivity : Screen() {
     internal var tintsOpened = false
     internal lateinit var placeholder: LinearLayout
     internal lateinit var placeholderText: TextView
+    internal lateinit var swapDates: TextView
     internal lateinit var spinner: ProgressBar
     internal lateinit var others: ProgressBar
     internal lateinit var search: TextView
@@ -492,9 +493,12 @@ class MainActivity : Screen() {
             if (choices.isEmpty() && !uploading && !lookUp && Mail.arrival && Mail.mailboxes.isNotEmpty()) View.VISIBLE
             else View.GONE
         others.visibility = if (Mail.cursor != null && (choices.isNotEmpty() || lookUp)) View.VISIBLE else View.GONE
+        val reversed = MailFilter.datesReversed(d.search)
+        swapDates.visibility = if (reversed) View.VISIBLE else View.GONE
         if (!uploading)
             placeholderText.text =
-                if (d.search.isNotEmpty()) tr("Nessun messaggio trovato.")
+                if (reversed) tr("Le date sono invertite: il primo giorno viene dopo l’ultimo.")
+                else if (d.search.isNotEmpty()) tr("Nessun messaggio trovato.")
                 else if (d.notRead) tr("Hai letto tutto.") else tr("Qui non c’è niente.")
         for ((k, x) in before) if (k in gone) fade(l, x)
         ((l.adapter as HeaderViewListAdapter).wrappedAdapter as Rows).notifyDataSetChanged()

@@ -304,11 +304,26 @@ internal fun MainActivity.mailPageView(): FrameLayout {
             gravity = Gravity.CENTER
             layoutParams = spot(above = v.dp(10))
         }
+    swapDates =
+        v.button(tr("Scambia le date"), false) {
+                val d = Mail.place
+                passes(d.copy(search = MailFilter.datesSwapped(d.search, Texts.language(this))))
+            }
+            .apply {
+                visibility = View.GONE
+                layoutParams = spot(above = v.dp(14))
+            }
     placeholder =
-        v.stack(0, v.figure(R.drawable.i_mark_read, v.col.veiled(v.col.muted, .55f), 34), placeholderText).apply {
-            gravity = Gravity.CENTER
-            setPadding(v.dp(32), v.dp(100), v.dp(32), 0)
-        }
+        v.stack(
+                0,
+                v.figure(R.drawable.i_mark_read, v.col.veiled(v.col.muted, .55f), 34),
+                placeholderText,
+                swapDates,
+            )
+            .apply {
+                gravity = Gravity.CENTER
+                setPadding(v.dp(32), v.dp(100), v.dp(32), 0)
+            }
     // A full circle in the opposite tone of the theme, or it gets lost over the rows.
     val (bottom, tick) = if (v.col.dark) Color.WHITE to 0xFF17181C.toInt() else 0xFF17181C.toInt() to Color.WHITE
     spinner =

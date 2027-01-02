@@ -279,6 +279,21 @@ internal class MailScreensTest : OnScreen() {
         capture(x, "98-viste-ricerca")
     }
 
+    /** Days the wrong way round: the list says so, and the button puts them right. */
+    @Test
+    fun zh_reversed_dates() {
+        enter()
+        val x = list().get()
+        x.passes(Where(search = "dopo:2027-01-02 prima:2027-01-01"))
+        waitFor("date invertite") { c(x, "Scambia le date") }
+        assertFalse(c(x, "Nessun messaggio trovato."))
+        capture(x, "102-date-invertite")
+        touch(x, "Scambia le date")
+        waitFor("date scambiate") { Mail.place.search == "dopo:2027-01-01 prima:2027-01-02" }
+        thread.idle()
+        assertFalse(c(x, "Scambia le date"))
+    }
+
     /** The shared entries go below the mailboxes when chosen in the settings. */
     @Test
     fun zf_shared_entries_place() {

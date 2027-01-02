@@ -222,6 +222,12 @@ internal val TEXTS_APP =
         ),
         listOf("Già letti", "Already read", "Schon gelesen"),
         listOf("Nessun messaggio trovato.", "No messages found.", "Keine Nachrichten gefunden."),
+        listOf(
+            "Le date sono invertite: il primo giorno viene dopo l’ultimo.",
+            "The dates are the wrong way round: the first day comes after the last.",
+            "Die Daten sind vertauscht: Der erste Tag liegt nach dem letzten.",
+        ),
+        listOf("Scambia le date", "Swap the dates", "Daten tauschen"),
         listOf("Hai letto tutto.", "You’re all caught up.", "Alles gelesen."),
         listOf("Qui non c’è niente.", "Nothing here.", "Hier ist nichts."),
         listOf("Segna tutti letti", "Mark all as read", "Alle als gelesen markieren"),
