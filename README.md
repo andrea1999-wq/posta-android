@@ -50,9 +50,10 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 | 🎨 **Yours** | nine themes, size of the text and of the whole interface |
 
 - **Private**: no address, account or key inside the app. Notifications come straight from your server, with no Google in between.
+- **Private networks**: WireGuard, OpenVPN, ZeroTier or a proxy inside the app, for a server closed to the internet. Nothing else to install, it isn't Android's VPN and only Posta goes through it.
 - **Careful**: a self-made certificate is accepted only after you compare its fingerprint.
 - **Up to date**: it updates itself. From Android 12 it installs new versions by itself, on Wi-Fi and while you are not using it (the first time Android may ask you to confirm; it can be turned off). On older versions it asks first. Only what is signed with this project's key is installed. Holding "Check for updates" in the settings lets you choose another repo, private ones included.
-- **Light**: entirely in Kotlin, without other libraries and without Gradle.
+- **Simple**: entirely in Kotlin, without other libraries and without Gradle. Only the private networks are a program apart, [`posta-tunnel`](https://github.com/andrea1999-wq/posta-windows/tree/main/tunnel), shared with the app for PC.
 
 ## Building your own
 
@@ -61,7 +62,7 @@ the JDK is only needed on the PC, because the Kotlin compiler and the Android to
 
     scripts/strumenti.sh           # finds or installs platform 36, build-tools 36 and Kotlin
     android/tests/test.sh         # tests that don't need a phone
-    node scripts/android.mjs       # uscita/Posta-….apk
+    node scripts/android.mjs       # uscita/Posta-….apk; it wants posta-tunnel in uscita/tunnel/<abi>/
 
 On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
 and never sees a key; only the second one signs. A fork needs its own keys, and its apps look for updates in the fork:
@@ -157,9 +158,10 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 | 🎨 **Come piace a te** | nove temi, dimensione del testo e di tutta l'interfaccia |
 
 - **Privata**: dentro non ci sono indirizzi, account né chiavi. Gli avvisi arrivano direttamente dal server, senza Google in mezzo.
+- **Reti private**: WireGuard, OpenVPN, ZeroTier o un proxy dentro l'app, per un server chiuso a internet. Non c'è altro da installare, non è la VPN di Android e ci passa solo Posta.
 - **Attenta**: un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta.
 - **Aggiornata**: si aggiorna da sola. Da Android 12 installa da sola le versioni nuove, con il Wi-Fi e mentre non la usi (la prima volta Android può chiedere conferma; si può spegnere). Sulle versioni precedenti chiede prima. Si installa solo ciò che è firmato con la chiave di questo progetto. Tenendo premuto "Cerca aggiornamenti" nelle impostazioni si sceglie un'altra repo, anche privata.
-- **Leggera**: tutta in Kotlin, senza altre librerie e senza Gradle.
+- **Semplice**: tutta in Kotlin, senza altre librerie e senza Gradle. Solo le reti private sono un programma a parte, [`posta-tunnel`](https://github.com/andrea1999-wq/posta-windows/tree/main/tunnel), in comune con l'app per PC.
 
 ## Compilarla da sé
 
@@ -168,7 +170,7 @@ il JDK serve solo sul PC, perché ci girano sopra il compilatore Kotlin e gli st
 
     scripts/strumenti.sh           # trova o installa platform 36, build-tools 36 e Kotlin
     android/tests/test.sh         # prove che non vogliono un telefono
-    node scripts/android.mjs       # uscita/Posta-….apk
+    node scripts/android.mjs       # uscita/Posta-….apk; vuole posta-tunnel in uscita/tunnel/<abi>/
 
 Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila
 e non vede mai le chiavi; solo il secondo firma. A una copia del repo servono chiavi proprie, e le sue app cercano lì gli aggiornamenti:
