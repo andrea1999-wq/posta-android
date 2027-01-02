@@ -438,9 +438,24 @@ internal val TEXTS_SETTINGS =
             "Nachrichten kommen von rechts herein, Menüs und Blätter gleiten. Ausgeschaltet erscheint alles sofort. Nur auf diesem Gerät.",
         ),
         listOf(
-            "Come si arriva al server",
-            "How to reach the server",
-            "Weg zum Server",
+            "Non vuoi esporre il server su internet?",
+            "Don’t want to expose the server to the internet?",
+            "Soll der Server nicht im Internet erreichbar sein?",
+        ),
+        listOf(
+            "Impostazioni proxy / VPN",
+            "Proxy / VPN settings",
+            "Proxy- / VPN-Einstellungen",
+        ),
+        listOf(
+            "Posta può raggiungerlo con un proxy della tua rete.",
+            "Posta can reach it through a proxy on your network.",
+            "Posta kann ihn über einen Proxy in deinem Netz erreichen.",
+        ),
+        listOf(
+            "In uso: {0}",
+            "In use: {0}",
+            "In Verwendung: {0}",
         ),
         listOf(
             "Diretto",

@@ -29,8 +29,6 @@ class SettingsScreen : Screen() {
     /** Certificate shown and waiting for confirmation, only for that address. */
     internal var seenFor: String? = null
     internal var viewKey: String? = null
-    /** The way to the server as it is on the page now; null if it was typed badly, and it has been said. */
-    internal var typedWay: () -> Way? = { Store.way(this) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)

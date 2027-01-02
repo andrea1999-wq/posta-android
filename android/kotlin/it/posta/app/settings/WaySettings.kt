@@ -6,7 +6,27 @@ import android.widget.*
 
 // How one gets to the server: straight or through a proxy. Part of SettingsScreen, next to the server's address.
 
+/** The question, what is in use now, and the button to the page with the fields. */
 internal fun SettingsScreen.way() {
+    val now = v.explain("")
+    fun reveal() {
+        val w = Store.way(this)
+        now.text =
+            if (w.isOn) tr("In uso: {0}", "${if (w.kind == Way.Kind.HTTP) "HTTP" else "SOCKS5"} · ${w.host}:${w.port}")
+            else tr("Posta può raggiungerlo con un proxy della tua rete.")
+    }
+    reveal()
+    boxOf(
+        v.caption(tr("Non vuoi esporre il server su internet?"), 16, true),
+        now,
+        v.button(tr("Impostazioni proxy / VPN"), false, tall = 42) { waySheet(::reveal) }
+            .apply { layoutParams = spot(CORRECT, above = v.dp(10)) },
+    )
+}
+
+/** `kept`: something was saved. */
+private fun SettingsScreen.waySheet(kept: () -> Unit) {
+    val f = Sheet(this, tr("Impostazioni proxy / VPN"))
     val now = Store.way(this)
     val kinds = Way.Kind.entries
     var kind = now.kind
@@ -43,39 +63,29 @@ internal fun SettingsScreen.way() {
         // The connection of the notices is still on the old way.
         stopService(android.content.Intent(this, Notices::class.java))
         Notices.wake(this)
+        kept()
+        f.shut()
+        notice(tr("Salvato"))
     }
     // Only the answer to the last try is shown.
     var turn = 0
-    val push =
-        v.row(
-                v.button(tr("Prova"), false, tall = 42) {
-                        val base = Store.base(this)
-                        val w = typed()
-                        if (w != null && base != null) {
-                            val n = ++turn
-                            hideKeyboard()
-                            says(tr("Provo…"))
-                            perform({ w.mistake(base) }) {
-                                if (n == turn) says(tr(it ?: "Funziona: il proxy arriva al server di Posta."))
-                            }
-                        }
-                    }
-                    .apply {
-                        // Before there is a server, "Connect" tries them both.
-                        visibility = if (Store.base(this@way) == null) View.GONE else View.VISIBLE
-                        layoutParams = spot(CORRECT).apply { marginEnd = v.dp(10) }
-                    },
-                v.button(tr("Salva"), tall = 42) {
-                        typed()?.let {
-                            hideKeyboard()
-                            says("")
-                            keep(it)
-                            notice(tr("Salvato"))
-                        }
-                    }
-                    .apply { layoutParams = spot(CORRECT) },
-            )
-            .apply { layoutParams = spot(above = v.dp(12)) }
+    val tries =
+        v.button(tr("Prova"), false) {
+            val base = Store.base(this)
+            val w = typed()
+            if (w != null && base != null) {
+                val n = ++turn
+                hideKeyboard()
+                says(tr("Provo…"))
+                perform({ w.mistake(base) }) {
+                    if (n == turn) says(tr(it ?: "Funziona: il proxy arriva al server di Posta."))
+                }
+            }
+        }
+    fun triable() {
+        // Before there is a server, "Connect" tries them both.
+        tries.visibility = if (kind == Way.Kind.STRAIGHT || Store.base(this) == null) View.GONE else View.VISIBLE
+    }
     fun under(s: String) = v.labelOf(s).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = v.dp(14) }
     val details =
         v.stack(
@@ -92,30 +102,36 @@ internal fun SettingsScreen.way() {
             orStraight.apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = v.dp(10) },
             v.explain(tr("Spento, se il proxy non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.")),
             outcome,
-            push,
         )
     fun reveal() {
         details.visibility = if (kind == Way.Kind.STRAIGHT) View.GONE else View.VISIBLE
         port.hint = "${kind.port}"
+        triable()
     }
     reveal()
-    typedWay = { if (kind == Way.Kind.STRAIGHT) Way() else typed() }
-    boxOf(
-        v.labelOf(tr("Come si arriva al server")),
-        v.segments(listOf(tr("Diretto"), "HTTP", "SOCKS5"), kinds.indexOf(kind)) {
-            kind = kinds[it]
-            says("")
-            reveal()
-            if (kind == Way.Kind.STRAIGHT && Store.way(this).isOn) {
-                keep(Way())
-                notice(tr("Salvato"))
+    f.body.addView(
+        v.tab(
+            v.segments(listOf(tr("Diretto"), "HTTP", "SOCKS5"), kinds.indexOf(kind)) {
+                kind = kinds[it]
+                says("")
+                reveal()
+            },
+            v.explain(
+                tr(
+                    "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no."
+                )
+            ),
+            details,
+        )
+    )
+    f.push(
+        tries,
+        v.button(tr("Salva")) {
+            (if (kind == Way.Kind.STRAIGHT) Way() else typed())?.let {
+                hideKeyboard()
+                keep(it)
             }
         },
-        v.explain(
-            tr(
-                "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no."
-            )
-        ),
-        details,
     )
+    f.openUp()
 }

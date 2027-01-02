@@ -217,7 +217,9 @@ internal class InviteTest : OnScreen() {
             Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", Sections.at("sicurezza")))
                 .setup()
                 .get()
-        waitFor("sicurezza") { c(i, "Come si arriva al server") }
+        waitFor("sicurezza") { c(i, "Non vuoi esporre il server su internet?") }
+        capture(i, "112-domanda")
+        touch(i, "Impostazioni proxy / VPN")
         fun field(label: String) =
             views(i.window.decorView).first { it is EditText && it.contentDescription == label } as EditText
         assertFalse(field("Indirizzo del proxy").isShown)
@@ -227,19 +229,23 @@ internal class InviteTest : OnScreen() {
         assertTrue(c(i, "una porta da 1 a 65535") && !Store.way(c).isOn)
         field("Indirizzo del proxy").setText("127.0.0.1")
         field("Porta").setText("1")
-        capture(i, "112-proxy")
+        capture(i, "113-proxy")
         touch(i, "Prova")
         waitFor("prova") { c(i, "Il proxy non risponde") }
         assertFalse("provare non salva", Store.way(c).isOn)
         touch(i, "Salva")
         assertEquals(Way(Way.Kind.SOCKS, "127.0.0.1", 1), Store.way(c))
+        pause(1000)
         try {
             Api.obj(c, "GET", "/api/me")
             fail("ci è arrivata senza proxy")
         } catch (e: java.io.IOException) {
             assertTrue("il proxy" in Api.explain(c, e))
         }
+        assertTrue(c(i, "In uso: SOCKS5 · 127.0.0.1:1"))
+        touch(i, "Impostazioni proxy / VPN")
         touch(i, "Diretto")
+        touch(i, "Salva")
         assertFalse(Store.way(c).isOn)
         Api.obj(c, "GET", "/api/me")
     }

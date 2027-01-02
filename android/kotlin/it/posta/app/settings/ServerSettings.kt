@@ -270,7 +270,6 @@ internal fun SettingsScreen.server() {
             linkUp.text = tr("È il mio server, collega")
             return
         }
-        typedWay()?.let { Store.way(this, it) }
         val m = Store.of(this).edit().putString("indirizzo", base).putString("chiave", keyName)
         // On another server the earlier sign-in and data must not stay.
         if (base != Store.base(this)) {
@@ -294,11 +293,8 @@ internal fun SettingsScreen.server() {
             if (base == null) {
                 cleanUp()
                 says(tr("Indirizzo non valido: deve iniziare con https://"))
-                return@button
-            }
-            // On the first start the way typed here is the one to use, even without touching "Save".
-            val way = typedWay() ?: return@button
-            run {
+            } else {
+                val way = Store.way(this)
                 val keyName = if (base == seenFor) viewKey else null
                 linkUp.isEnabled = false
                 says("")
