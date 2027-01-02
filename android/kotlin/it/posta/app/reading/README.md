@@ -18,6 +18,7 @@ An open conversation.
 | `PdfSheets.kt` | its pages: scrolling, enlarging, links |
 | `Darken.kt` | the colours of a designed message, adapted to the dark theme |
 | `MessageBody.kt` | the inside of an open message: text, pictures, openings, links |
+| `Browsers.kt` | the browser chosen for the links of the mail, and those installed |
 | `MessageCheck.kt` | the shield: the check of a message and what it found |
 
 ---
@@ -42,4 +43,5 @@ Una conversazione aperta.
 | `PdfSheets.kt` | le sue pagine: scorrere, ingrandire, collegamenti |
 | `Darken.kt` | i colori di un messaggio impaginato, adattati al tema scuro |
 | `MessageBody.kt` | l’interno di un messaggio aperto: testo, immagini, aperture, collegamenti |
+| `Browsers.kt` | il browser scelto per i collegamenti delle mail, e quelli installati |
 | `MessageCheck.kt` | lo scudo: il controllo di un messaggio e che cosa ha trovato |

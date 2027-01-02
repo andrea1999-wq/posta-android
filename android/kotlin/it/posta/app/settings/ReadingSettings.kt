@@ -22,6 +22,7 @@ internal fun SettingsScreen.reading() {
             )
         ),
     )
+    boxOf(*browserChoice())
     // A server not updated yet may not have them.
     if (p.has("alwaysShowImages"))
         boxOf(
@@ -66,6 +67,33 @@ internal fun SettingsScreen.reading() {
     if (p.optBoolean("blockTrackers")) body.addView(grants())
     if (Mail.knows("1.25", "0.40")) body.addView(OfflineSettings(this).view)
     downloads()
+}
+
+/** Which browser opens the links of the mail: those installed, or as Android decides. On this phone only. */
+private fun SettingsScreen.browserChoice(): Array<View> {
+    val label = tr("Apri i link delle mail con")
+    val browsers = Browsers.installed(this)
+    fun current() = Browsers.chosen(this)
+    fun name() = browsers.find { it.first == current() }?.second ?: tr("Come decide Android")
+    return arrayOf(
+        v.labelOf(label),
+        v.dropdown(name(), label) { t ->
+            choose(
+                label,
+                (listOf("" to tr("Come decide Android")) + browsers).map { (k, n) ->
+                    Screen.Entry(n, chosen = k == current().orEmpty()) {
+                        Store.browser(this, k)
+                        t.text = name()
+                    }
+                },
+            )
+        },
+        v.explain(
+            tr(
+                "Con un browser scelto, i link delle mail si aprono sempre lì, anche quando un'altra app vorrebbe aprirli al suo posto, per esempio quella di un negozio. Solo su questo dispositivo."
+            )
+        ),
+    )
 }
 
 internal fun SettingsScreen.writing() {

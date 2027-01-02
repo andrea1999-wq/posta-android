@@ -505,6 +505,11 @@ abstract class Screen : Activity() {
             notice(tr("Nessuna app per aprire questo collegamento"))
         }
 
+    /** A link found in a mail: in the browser chosen in the settings, if there is one. */
+    internal fun openLink(u: String) {
+        if (!Browsers.open(this, u)) openInTheBrowser(u)
+    }
+
     internal fun copyOut(s: String) {
         getSystemService(android.content.ClipboardManager::class.java)
             .setPrimaryClip(android.content.ClipData.newPlainText("", s))

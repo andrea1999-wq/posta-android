@@ -172,7 +172,7 @@ internal class Subscriptions(private val s: Screen, private val see: (mailbox: S
             when {
                 u == null -> v.caption(s.tr("Non lo permette"), 14, hue = v.col.muted)
                 u.optString("kind") == "pagina" ->
-                    v.button(s.tr("Sul sito"), false, tall = 40) { s.openInTheBrowser(u.optString("url")) }
+                    v.button(s.tr("Sul sito"), false, tall = 40) { s.openLink(u.optString("url")) }
                 else ->
                     v.button(s.tr("Disiscriviti"), false, tall = 40) {
                             if (u.optString("kind") == "mail")

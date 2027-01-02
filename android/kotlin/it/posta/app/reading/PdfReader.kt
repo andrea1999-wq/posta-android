@@ -218,7 +218,7 @@ class PdfReader : Screen() {
             },
             v.button(tr("Apri")) {
                 f.shut()
-                openInTheBrowser(u.toString())
+                openLink(u.toString())
             },
         )
         f.openUp()

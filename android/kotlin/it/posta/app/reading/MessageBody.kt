@@ -518,7 +518,7 @@ internal fun Conversation.connection(u: Uri) {
         },
         v.button(tr("Apri")) {
             f.shut()
-            s.openInTheBrowser(u.toString())
+            s.openLink(u.toString())
         },
     )
     f.openUp()

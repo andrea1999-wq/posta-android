@@ -253,6 +253,13 @@ internal val TEXTS_SETTINGS =
             "From left to right on the open message, like the Back button. Only on this device.",
             "Von links nach rechts auf der geöffneten Nachricht, wie die Zurück-Taste. Nur auf diesem Gerät.",
         ),
+        listOf("Apri i link delle mail con", "Open links in mail with", "Links in E-Mails öffnen mit"),
+        listOf("Come decide Android", "As Android decides", "Wie Android entscheidet"),
+        listOf(
+            "Con un browser scelto, i link delle mail si aprono sempre lì, anche quando un'altra app vorrebbe aprirli al suo posto, per esempio quella di un negozio. Solo su questo dispositivo.",
+            "With a browser chosen, links in mail always open there, even when another app would like to open them instead, a shop's for example. Only on this device.",
+            "Mit einem gewählten Browser öffnen sich Links in E-Mails immer dort, auch wenn eine andere App sie stattdessen öffnen möchte, zum Beispiel die eines Geschäfts. Nur auf diesem Gerät.",
+        ),
         listOf("Dopo “Invia” aspetta", "After “Send”, wait", "Nach „Senden“ warten"),
         listOf(
             "Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.",

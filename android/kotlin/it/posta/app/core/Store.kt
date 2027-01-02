@@ -116,6 +116,11 @@ internal object Store {
 
     fun swipeBack(c: Context, yes: Boolean) = of(c).edit().putBoolean("esciScorrendo", yes).apply()
 
+    /** The browser for the links of the mail, by its package; empty: Android decides. On this phone only. */
+    fun browser(c: Context) = of(c).getString("browser", "").orEmpty()
+
+    fun browser(c: Context, its: String) = of(c).edit().putString("browser", its).apply()
+
     /** Updates install by themselves while the app isn't used. On this phone only. */
     fun updatesAlone(c: Context) = of(c).getBoolean("aggiornaSola", true)
 
