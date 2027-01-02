@@ -20,6 +20,12 @@ internal object Sections {
                 "Testi pronti, e la risposta automatica quando sei via",
                 0xFF4D7C0F.toInt(),
             ),
+            Section(
+                "maschere",
+                "Indirizzi maschera",
+                "Indirizzi da dare in giro al posto del tuo, con DuckDuckGo e Firefox Relay",
+                0xFF92400E.toInt(),
+            ),
             Section("filtri", "Filtri", "Gruppi, categorie, contrassegni e spam", 0xFF15803D.toInt()),
             Section("notifiche", "Notifiche", "Quando avvisarti della posta e che cosa mostrare", 0xFFDC2626.toInt()),
             Section(

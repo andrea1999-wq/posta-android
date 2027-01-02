@@ -155,10 +155,11 @@ internal fun sections(site: String?) {
         Sections.way(0, 4) == 1 &&
             Sections.way(8, 1) == -1 &&
             Sections.at("risposte") == 5 &&
-            Sections.at("filtri") == 6 &&
-            Sections.at("calendario") == 8 &&
-            Sections.at("utenti") == 12 &&
-            Sections.at("accessi") == 13,
+            Sections.at("maschere") == 6 &&
+            Sections.at("filtri") == 7 &&
+            Sections.at("calendario") == 9 &&
+            Sections.at("utenti") == 13 &&
+            Sections.at("accessi") == 14,
         "verso e posto delle sezioni",
     )
     ok(

@@ -162,6 +162,7 @@ class SettingsScreen : Screen() {
                 .filter { it.id != "calendario" || Reminders.alerts != null }
                 .filter { it.id != "firme" || Signatures.known }
                 .filter { it.id != "risposte" || Waiting.known }
+                .filter { it.id != "maschere" || Mail.knows("1.42", "99") }
                 .filter { it.id != "trasferimenti" || Mail.knows("1.26", "0.40") }
                 .filter { it.id != "utenti" || manager && Mail.me?.has("role") == true }
 
@@ -359,6 +360,7 @@ class SettingsScreen : Screen() {
             "calendario" -> CalendarSettings(this, body)
             "firme" -> SignatureSettings(this, body)
             "risposte" -> Replies(this, body)
+            "maschere" -> Masks(this, body)
             "trasferimenti" -> {
                 TransferSettings(this, body)
                 if (Waiting.known) SettingsFile(this, body)
@@ -447,6 +449,7 @@ class SettingsScreen : Screen() {
                 "filtri" to R.drawable.i_filter,
                 "firme" to R.drawable.i_signature,
                 "risposte" to R.drawable.i_ready,
+                "maschere" to R.drawable.i_at,
                 "notifiche" to R.drawable.i_bell,
                 "calendario" to R.drawable.i_calendar,
                 "trasferimenti" to R.drawable.i_transfer,
