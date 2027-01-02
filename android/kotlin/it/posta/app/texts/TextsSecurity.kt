@@ -186,6 +186,13 @@ internal val TEXTS_SECURITY =
         listOf("usata {0} da {1}", "used {0} from {1}", "benutzt {0} von {1}"),
         listOf("Scollegare {0}?", "Disconnect {0}?", "{0} trennen?"),
         listOf("Collega un assistente", "Connect an assistant", "Assistenten verbinden"),
+        listOf("collegato da {0}", "connected from {0}", "verbunden über {0}"),
+        listOf("Senza chiave", "Without a key", "Ohne Schlüssel"),
+        listOf(
+            "Per ChatGPT, Claude e gli altri assistenti che chiedono il permesso da soli: aggiungi questo indirizzo come connettore (MCP) e scegli OAuth. Ti portano qui a dire che cosa possono fare, senza copiare chiavi.",
+            "For ChatGPT, Claude and the other assistants that ask for permission by themselves: add this address as a connector (MCP) and choose OAuth. They bring you here to say what they may do, with no keys to copy.",
+            "Für ChatGPT, Claude und andere Assistenten, die selbst um Erlaubnis fragen: Füge diese Adresse als Connector (MCP) hinzu und wähle OAuth. Sie bringen dich hierher, damit du festlegst, was sie dürfen – ohne Schlüssel zu kopieren.",
+        ),
         listOf(
             "Attenzione: una mail scritta apposta può provare a dare ordini all'assistente. Con questo permesso potrebbe spedire a tuo nome. Le bozze sono più sicure.",
             "Careful: a specially written email can try to give the assistant orders. With this permission it could send in your name. Drafts are safer.",

@@ -1,15 +1,15 @@
-Newsletters are always recognisable
+Assistants without a key
 
-- **Always says so**: an open newsletter is called a newsletter even when there is no way to unsubscribe, with “Not a newsletter” to correct it.
-- With server 1.40.1 the unsubscribe link written at the bottom of the text is offered too.
+- **Without a key**: in Settings → Assistants there is now the address to give to ChatGPT, Claude and the other assistants that ask for permission by themselves (OAuth). It needs server 1.41.0; with an older server it stays hidden.
+- An assistant connected this way shows the site it connected from.
 
 No function was removed.
 
 ---
 
-Le newsletter si riconoscono sempre
+Assistenti senza chiave
 
-- **Lo dice sempre**: una newsletter aperta viene indicata come tale anche quando non c'è modo di disiscriversi, con «Non è una newsletter» per correggere.
-- Con il server 1.40.1 viene proposto anche il link per disiscriversi scritto in fondo al testo.
+- **Senza chiave**: in Impostazioni → Assistenti c'è ora l'indirizzo da dare a ChatGPT, Claude e agli altri assistenti che chiedono il permesso da soli (OAuth). Serve il server 1.41.0; con un server più vecchio resta nascosto.
+- Un assistente collegato così mostra il sito da cui si è collegato.
 
 Nessuna funzione è stata tolta.

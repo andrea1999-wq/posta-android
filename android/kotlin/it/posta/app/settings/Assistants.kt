@@ -82,6 +82,7 @@ internal class Assistants(private val s: Screen, private val body: LinearLayout)
                             .joinToString(" · ")
                     )
                 )
+                t.str("site")?.takeIf { it.isNotEmpty() }?.let { who.addView(v.explain(s.tr("collegato da {0}", it))) }
                 who.addView(
                     v.explain(
                         listOf(
@@ -119,6 +120,20 @@ internal class Assistants(private val s: Screen, private val body: LinearLayout)
                 v.button(s.tr("Collega un assistente"), glyph = R.drawable.i_assistant) { newAssistant(url) }
                     .apply { layoutParams = spot(CORRECT, above = if (who.childCount > 0) v.dp(16) else 0) }
             )
+            // Only a server that lets an assistant connect by itself says so (1.41.0).
+            if (j.optBoolean("keyless")) {
+                who.addView(
+                    v.labelOf(s.tr("Senza chiave")).apply { layoutParams = spot(above = v.dp(18), below = v.dp(8)) }
+                )
+                who.addView(copyOut(url))
+                who.addView(
+                    v.explain(
+                        s.tr(
+                            "Per ChatGPT, Claude e gli altri assistenti che chiedono il permesso da soli: aggiungi questo indirizzo come connettore (MCP) e scegli OAuth. Ti portano qui a dire che cosa possono fare, senza copiare chiavi."
+                        )
+                    )
+                )
+            }
         }
         s.perform({ Api.listing(s, "/api/assistants/activity") }, {}) { register(it, false) }
     }
@@ -230,6 +245,19 @@ internal class Assistants(private val s: Screen, private val body: LinearLayout)
         f.openUp()
     }
 
+    /** A text to copy, with its button. */
+    private fun copyOut(t: String) =
+        v.row(
+                v.caption(t, 14.5).apply {
+                    typeface = Typeface.MONOSPACE
+                    setTextIsSelectable(true)
+                    layoutParams = spot(0, bulk = 1f)
+                },
+                v.button(s.tr("Copia"), false, tall = 40) { s.copyOut(t) }
+                    .apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } },
+            )
+            .apply { layoutParams = spot(below = v.dp(12)) }
+
     private fun keyName(f: Sheet, ticket: String, url: String) {
         f.emptyOut()
         f.inTop()
@@ -237,17 +265,6 @@ internal class Assistants(private val s: Screen, private val body: LinearLayout)
             s.notice(s.tr("Prima copia la chiave, poi tocca “L'ho copiata”."))
             true
         }
-        fun copyOut(t: String) =
-            v.row(
-                    v.caption(t, 14.5).apply {
-                        typeface = Typeface.MONOSPACE
-                        setTextIsSelectable(true)
-                        layoutParams = spot(0, bulk = 1f)
-                    },
-                    v.button(s.tr("Copia"), false, tall = 40) { s.copyOut(t) }
-                        .apply { layoutParams = spot(CORRECT).apply { marginStart = v.dp(8) } },
-                )
-                .apply { layoutParams = spot(below = v.dp(12)) }
         f.body.addView(
             v.tab(
                 v.caption(s.tr("Fatto. Copia la chiave adesso: non la rivedrai più."), 16, true).apply {
