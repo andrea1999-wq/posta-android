@@ -248,6 +248,30 @@ internal object Providers {
                 copyOut = true,
             ),
             Provider(
+                "postecert",
+                "Poste PEC (postecert.it)",
+                listOf("postecert.it", "ecp.postecert.it", "postemail.postecert.it", "pcert.postecert.it"),
+                Server("mail.postecert.it", 993, "tls"),
+                Server("mail.postecert.it", 465, "tls"),
+                copyOut = true,
+                note =
+                    s(
+                        "Serve la “password per client”, non quella del sito: si crea nella dashboard della PEC, in “Password per accesso da client”. Dopo 90 giorni va rifatta."
+                    ),
+            ),
+            Provider(
+                "postecertifica",
+                "Poste PEC (postecertifica.it)",
+                listOf("postecertifica.it"),
+                Server("mail.postecertifica.it", 993, "tls"),
+                Server("mail.postecertifica.it", 465, "tls"),
+                copyOut = true,
+                note =
+                    s(
+                        "Serve la “password per client”, non quella del sito: si crea nella dashboard della PEC, in “Password per accesso da client”. Dopo 90 giorni va rifatta."
+                    ),
+            ),
+            Provider(
                 "posteo",
                 "Posteo",
                 listOf("posteo.de", "posteo.net", "posteo.eu"),

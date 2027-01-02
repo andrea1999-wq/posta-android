@@ -153,6 +153,11 @@ internal val TEXTS_SETTINGS =
         listOf("IONOS (Italia)", "IONOS (Italy)", "IONOS (Italien)"),
         listOf("IONOS (Germania)", "IONOS (Germany)", "IONOS (Deutschland)"),
         listOf(
+            "Serve la “password per client”, non quella del sito: si crea nella dashboard della PEC, in “Password per accesso da client”. Dopo 90 giorni va rifatta.",
+            "You need the “password per client”, not the website one: create it in the PEC dashboard, under “Password per accesso da client”. It has to be renewed every 90 days.",
+            "Du brauchst die „password per client“, nicht das Passwort der Website: Du erstellst sie im PEC-Dashboard unter „Password per accesso da client“. Nach 90 Tagen muss sie erneuert werden.",
+        ),
+        listOf(
             "Serve la “Passwort für E-Mail-Programme”, diversa da quella del sito.",
             "You need the “Passwort für E-Mail-Programme”, which differs from the website password.",
             "Du brauchst das „Passwort für E-Mail-Programme“, nicht das der Website.",

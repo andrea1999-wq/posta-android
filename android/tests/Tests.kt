@@ -573,6 +573,11 @@ private fun signIns() {
 private fun logos() {
     val l = Providers.all { it }
     ok(l.filter { it.first }.all { Logos.full(it.id) != 0 }, "prime scelte senza logo")
+    for (d in listOf("postecert.it", "postecertifica.it")) {
+        val f = Providers.ofAddress(l, "a@$d")
+        ok(f?.imap?.host == "mail.$d" && f.smtp?.portOf == 465 && f.note != null, "PEC di Poste: $d")
+        ok(f != null && Logos.full(f.id) == R.drawable.s_postecert, "logo della PEC di Poste: $d")
+    }
     ok(Logos.full("m365") == R.drawable.s_microsoft && Logos.full("inventato") == 0, "logo condiviso o assente")
     // Outlook stays among the first choices even if the server hasn't turned it on yet.
     ok(l.take(3).map { it.id } == listOf("gmail", "outlook", "m365") && l.take(3).all { it.first }, "prime scelte")

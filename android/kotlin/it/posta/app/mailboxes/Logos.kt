@@ -6,7 +6,14 @@ package it.posta.app
  */
 internal object Logos {
     /** Services that use another one's logo, as in Logo.tsx. */
-    private val HOW = mapOf("m365" to "microsoft", "alice" to "tim", "ionosde" to "ionos", "zohocom" to "zoho")
+    private val HOW =
+        mapOf(
+            "m365" to "microsoft",
+            "alice" to "tim",
+            "ionosde" to "ionos",
+            "postecertifica" to "postecert",
+            "zohocom" to "zoho",
+        )
     private val MONO =
         mapOf(
             "aol" to R.drawable.m_aol,
@@ -24,6 +31,7 @@ internal object Logos {
             "microsoft" to R.drawable.m_microsoft,
             "outlook" to R.drawable.m_outlook,
             "ovh" to R.drawable.m_ovh,
+            "postecert" to R.drawable.m_postecert,
             "posteo" to R.drawable.m_posteo,
             "strato" to R.drawable.m_strato,
             "tim" to R.drawable.m_tim,
@@ -53,6 +61,7 @@ internal object Logos {
             "nextcloud" to R.drawable.s_nextcloud,
             "outlook" to R.drawable.s_outlook,
             "ovh" to R.drawable.s_ovh,
+            "postecert" to R.drawable.s_postecert,
             "posteo" to R.drawable.s_posteo,
             "strato" to R.drawable.s_strato,
             "tim" to R.drawable.s_tim,
