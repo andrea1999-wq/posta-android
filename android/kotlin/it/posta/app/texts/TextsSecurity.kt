@@ -207,6 +207,18 @@ internal val TEXTS_SECURITY =
         listOf("30 giorni", "30 days", "30 Tage"),
         listOf("3 mesi", "3 months", "3 Monate"),
         listOf("Un anno", "One year", "Ein Jahr"),
+        listOf("Un mese", "One month", "Ein Monat"),
+        listOf("{0} mesi", "{0} months", "{0} Monate"),
+        listOf(
+            "Scollega un dispositivo che non usi da",
+            "Sign out a device you haven't used for",
+            "Frist, nach der ein ungenutztes Gerät abgemeldet wird",
+        ),
+        listOf(
+            "Un dispositivo che usi resta collegato. Vale per tutti i tuoi: browser, telefono e computer.",
+            "A device you use stays signed in. It holds for all of yours: browser, phone and computer.",
+            "Ein Gerät, das du benutzt, bleibt angemeldet. Gilt für alle deine Geräte: Browser, Telefon und Computer.",
+        ),
         listOf("Senza scadenza", "No expiry", "Unbegrenzt"),
         listOf("Vale per", "Valid for", "Gültig für"),
         listOf("La tua password di Posta", "Your Posta password", "Dein Posta-Passwort"),

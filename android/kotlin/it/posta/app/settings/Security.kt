@@ -10,7 +10,8 @@ import org.json.*
  * Two-step verification, passkeys, devices, activity and password: like
  * web/src/settings/components/SecuritySettings.tsx.
  */
-internal class Security(private val s: Screen, body: LinearLayout) {
+/** `unused`: the choice of how long a device may stay unused, shown under the devices. */
+internal class Security(private val s: Screen, body: LinearLayout, unused: View? = null) {
     private val v = s.v
     private val two = v.tab()
     private val passkey = v.tab()
@@ -19,7 +20,7 @@ internal class Security(private val s: Screen, body: LinearLayout) {
     private var withCode = false
 
     init {
-        for (x in listOf(two, passkey, devices, activity)) body.addView(x)
+        for (x in listOfNotNull(two, passkey, devices, unused, activity)) body.addView(x)
         body.addView(changePassword())
         passkey.visibility = View.GONE
         readFrom()
@@ -497,3 +498,23 @@ internal class Security(private val s: Screen, body: LinearLayout) {
         )
     }
 }
+
+/** After how many months without use a device is signed out. An older server doesn't say, and decides by itself. */
+internal fun SettingsScreen.unused(): View? =
+    if (!Mail.prefs.has("sessionMonths")) null
+    else
+        v.tab(
+            *choice(
+                tr("Scollega un dispositivo che non usi da"),
+                "sessionMonths",
+                listOf(1, 3, 6, 9, 12).map {
+                    it to
+                        when (it) {
+                            1 -> tr("Un mese")
+                            12 -> tr("Un anno")
+                            else -> tr("{0} mesi", it)
+                        }
+                },
+            ),
+            v.explain(tr("Un dispositivo che usi resta collegato. Vale per tutti i tuoi: browser, telefono e computer.")),
+        )

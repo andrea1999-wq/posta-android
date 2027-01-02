@@ -352,7 +352,7 @@ class SettingsScreen : Screen() {
             "notifiche" -> notifications()
             "sicurezza" -> {
                 protection()
-                if (withPassword) Security(this, body)
+                if (withPassword) Security(this, body, unused()) else unused()?.let(body::addView)
                 server()
                 way()
                 outbox()
