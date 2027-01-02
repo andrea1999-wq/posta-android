@@ -167,11 +167,11 @@ internal fun sections(site: String?) {
         "colori mescolati",
     )
     ok(
-        SwipeBack.starts(3f, 2f, 8f, 50) == null &&
-            SwipeBack.starts(30f, 4f, 8f, 50) == true &&
-            SwipeBack.starts(-30f, 4f, 8f, 50) == false &&
-            SwipeBack.starts(4f, 30f, 8f, 50) == false &&
-            SwipeBack.starts(30f, 4f, 8f, 5000) == false,
+        SwipeBack.starts(3f, 2f, 8f, false) == null &&
+            SwipeBack.starts(30f, 4f, 8f, false) == true &&
+            SwipeBack.starts(-30f, 4f, 8f, false) == false &&
+            SwipeBack.starts(4f, 30f, 8f, false) == false &&
+            SwipeBack.starts(30f, 4f, 8f, true) == false,
         "uscire scorrendo: solo verso destra, e non mentre si sceglie il testo",
     )
     ok(

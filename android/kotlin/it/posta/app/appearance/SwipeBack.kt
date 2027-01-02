@@ -51,8 +51,9 @@ internal class SwipeBack(
             // Two fingers enlarge the message.
             MotionEvent.ACTION_POINTER_DOWN -> if (!taken) free = false
             MotionEvent.ACTION_MOVE -> {
-                if (free && !taken)
-                    when (starts(e.x - x0, e.y - y0, threshold, e.eventTime - e.downTime)) {
+                if (free && !taken) {
+                    val held = e.eventTime - e.downTime >= ViewConfiguration.getLongPressTimeout()
+                    when (starts(e.x - x0, e.y - y0, threshold, held)) {
                         true -> {
                             taken = true
                             x0 = e.x
@@ -62,6 +63,7 @@ internal class SwipeBack(
                         false -> free = false
                         null -> {}
                     }
+                }
                 if (taken) page.translationX = maxOf(0f, e.x - x0)
             }
             MotionEvent.ACTION_UP,
@@ -103,8 +105,8 @@ internal class SwipeBack(
          * True: the finger is leaving; false: it's doing something else; null: too early to tell. After a long press one
          * is selecting text.
          */
-        fun starts(dx: Float, dy: Float, threshold: Float, held: Long): Boolean? =
-            if (held >= ViewConfiguration.getLongPressTimeout()) false
+        fun starts(dx: Float, dy: Float, threshold: Float, held: Boolean): Boolean? =
+            if (held) false
             else Turning.sideways(dx, dy, threshold)?.let { it && dx > 0 }
 
         /** Once the finger is up: a flick (dp per second) decides by itself, otherwise how much of the page was pushed. */
