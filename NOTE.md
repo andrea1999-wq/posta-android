@@ -1,23 +1,15 @@
-WireGuard, OpenVPN and ZeroTier inside Posta
+Newsletters are always recognisable
 
-- **Private networks**: in “Proxy / VPN settings”, besides the proxies, you can now choose WireGuard (its `.conf` file), OpenVPN (its `.ovpn` file, with username and password if needed) or ZeroTier (the network ID). The server can stay closed to the internet.
-- **Only Posta goes through it**: the network lives inside the app. There is nothing else to install, and the rest of the phone doesn’t use it.
-- **ZeroTier**: Posta shows this device’s address, to authorise once in the ZeroTier panel.
-- **If it fails**, Posta stops and says why. A switch lets it try without.
-- **Notifications with the app closed**: always connected, or a look every so many minutes, which spares the battery. You choose the minutes.
-- The app is larger: it contains the three networks.
+- **Always says so**: an open newsletter is called a newsletter even when there is no way to unsubscribe, with “Not a newsletter” to correct it.
+- With server 1.40.1 the unsubscribe link written at the bottom of the text is offered too.
 
 No function was removed.
 
 ---
 
-WireGuard, OpenVPN e ZeroTier dentro Posta
+Le newsletter si riconoscono sempre
 
-- **Reti private**: in “Impostazioni proxy / VPN”, oltre ai proxy, ora si può scegliere WireGuard (il suo file `.conf`), OpenVPN (il suo file `.ovpn`, con nome utente e password se servono) o ZeroTier (il codice della rete). Il server può restare chiuso a internet.
-- **Ci passa solo Posta**: la rete sta dentro l'app. Non c'è altro da installare, e il resto del telefono non la usa.
-- **ZeroTier**: Posta mostra il codice di questo dispositivo, da autorizzare una volta nel pannello di ZeroTier.
-- **Se non va**, Posta si ferma e dice perché. Un interruttore le permette di provare senza.
-- **Notifiche con l’app chiusa**: sempre collegata, oppure un’occhiata ogni tot minuti, che risparmia batteria. I minuti li scegli tu.
-- L’app pesa di più: contiene le tre reti.
+- **Lo dice sempre**: una newsletter aperta viene indicata come tale anche quando non c'è modo di disiscriversi, con «Non è una newsletter» per correggere.
+- Con il server 1.40.1 viene proposto anche il link per disiscriversi scritto in fondo al testo.
 
 Nessuna funzione è stata tolta.

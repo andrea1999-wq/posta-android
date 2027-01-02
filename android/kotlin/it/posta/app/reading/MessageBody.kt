@@ -173,7 +173,8 @@ internal fun Conversation.fill(q: MailRef, place: LinearLayout, d: JSONObject) {
             )
         )
     }
-    d.optJSONObject("unsubscribe")?.let { u ->
+    val leaving = d.optJSONObject("unsubscribe")
+    if (leaving != null || d.str("category") == "newsletter") {
         val spot = FrameLayout(s).apply { layoutParams = spot() }
         fun putIn(x: View) {
             spot.removeAllViews()
@@ -188,15 +189,22 @@ internal fun Conversation.fill(q: MailRef, place: LinearLayout, d: JSONObject) {
                     if (d.optBoolean("unsubscribeForged"))
                         tr("È una newsletter, ma il mittente potrebbe essere falso. Disiscriviti solo se lo conosci.")
                     else tr("È una newsletter o una lista."),
-                    iconButton(
-                        if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito") else tr("Disiscriviti")
-                    ) {
-                        unsubscribe(q, u, d.optBoolean("unsubscribeForged")) {
-                            d.put("unsubscribedAt", java.time.Instant.now().toString())
-                            already()
-                            notice(tr("Richiesta accettata. Può servire qualche giorno perché smettano."))
-                        }
-                    },
+                    // Without a way to leave it only says what the message is.
+                    *listOfNotNull(
+                            leaving?.let { u ->
+                                iconButton(
+                                    if (u.optString("kind") == "pagina") tr("Disiscriviti sul sito")
+                                    else tr("Disiscriviti")
+                                ) {
+                                    unsubscribe(q, u, d.optBoolean("unsubscribeForged")) {
+                                        d.put("unsubscribedAt", java.time.Instant.now().toString())
+                                        already()
+                                        notice(tr("Richiesta accettata. Può servire qualche giorno perché smettano."))
+                                    }
+                                }
+                            }
+                        )
+                        .toTypedArray(),
                     iconButton(tr("Non è una newsletter"), true) {
                         d.people("from").firstOrNull()?.let { p ->
                             perform({

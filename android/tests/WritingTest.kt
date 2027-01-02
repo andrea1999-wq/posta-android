@@ -168,5 +168,12 @@ internal class WritingTest : OnScreen() {
         assertFalse(c(z, "Disiscriviti"))
         assertFalse(c(z, "Non è una newsletter"))
         capture(z, "78-disiscritto")
+        for (d in Mail.fetched.values) if (d.remove("unsubscribe") != null) {
+            d.remove("unsubscribedAt")
+            d.put("category", "newsletter")
+        }
+        val w = openUp(list().get(), "Offerte")
+        waitFor("senza modo di disiscriversi lo dice lo stesso") { c(w, "Non è una newsletter") }
+        assertFalse(c(w, "Disiscriviti"))
     }
 }
