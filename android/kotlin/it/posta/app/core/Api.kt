@@ -108,8 +108,12 @@ internal object Api {
                     ". " +
                     Texts.of(
                         c,
-                        if (Store.way(c).isOn) "Controlla la rete e il proxy, nelle impostazioni di Posta."
-                        else "Controlla la rete e, se serve, che la VPN sia accesa.",
+                        Store.way(c).let {
+                            if (it.isPrivate) Tunnel.trouble(it)
+                            else if (it.isOn) "Controlla la rete e il proxy, nelle impostazioni di Posta."
+                            else "Controlla la rete e, se serve, che la VPN sia accesa."
+                        },
+                        Tunnel.node,
                     )
             else -> {
                 android.util.Log.w("Posta", e)

@@ -111,6 +111,12 @@ grep -q '^INSTRUMENTATION_RESULT: screen-checks=1' "$F/resoconto-tablet.txt"
 grep -q "passa da HTTP" "$F/proxy.txt"
 grep -q "passa da SOCKS5" "$F/proxy.txt"
 
+echo "Through an OpenVPN inside the app, with the real engine: on the other side the server answers only there"
+profile=$(sudo bash android/tests/emulator/openvpn.sh "$D/vpn" | base64 -w0)
+timeout 150 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" -e tablet 2 -e way openvpn -e profile "$profile" it.posta.ci/.MailChecks | tee "$F/resoconto-openvpn.txt" || true
+sudo cp "$D/vpn/log" "$F/openvpn.txt"; sudo chmod a+r "$F/openvpn.txt"; sudo kill "$(sudo cat "$D/vpn/pid")"; sudo rm -rf "$D/vpn"
+grep -q '^INSTRUMENTATION_RESULT: screen-checks=1' "$F/resoconto-openvpn.txt"
+
 for theme in light sepia dark; do
   for scena in editor tastiera; do
     "$ADB" pull "/data/local/tmp/posta-foto/$theme-$scena.png" "$F/$theme-$scena.png"

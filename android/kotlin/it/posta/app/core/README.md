@@ -6,7 +6,8 @@ Talking to the server, and what the phone keeps.
 
 | File | What it does |
 |---|---|
-| `Way.kt` | the way to the server: straight or through a proxy |
+| `Way.kt` | the way to the server: straight, through a proxy or through a private network |
+| `Tunnel.kt` | starts and listens to `posta-tunnel`, the private networks inside Posta |
 | `Net.kt` | the connection, and the certificates accepted |
 | `Api.kt` | the requests to the server |
 | `Models.kt` | messages, folders, mailboxes and conversations |
@@ -25,7 +26,8 @@ Il dialogo con il server, e ciò che il telefono conserva.
 
 | File | Che cosa fa |
 |---|---|
-| `Way.kt` | la strada per il server: diretta o con un proxy |
+| `Way.kt` | la strada per il server: diretta, con un proxy o con una rete privata |
+| `Tunnel.kt` | accende e ascolta `posta-tunnel`, le reti private dentro Posta |
 | `Net.kt` | il collegamento, e i certificati accettati |
 | `Api.kt` | le richieste al server |
 | `Models.kt` | messaggi, cartelle, caselle e conversazioni |

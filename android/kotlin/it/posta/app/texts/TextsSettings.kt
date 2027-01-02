@@ -453,9 +453,174 @@ internal val TEXTS_SETTINGS =
             "Proxy- / VPN-Einstellungen",
         ),
         listOf(
-            "Posta può raggiungerlo con un proxy della tua rete.",
-            "Posta can reach it through a proxy on your network.",
-            "Posta kann ihn über einen Proxy in deinem Netz erreichen.",
+            "Posta può raggiungerlo con un proxy, WireGuard, OpenVPN o ZeroTier.",
+            "Posta can reach it through a proxy, WireGuard, OpenVPN or ZeroTier.",
+            "Posta kann ihn über einen Proxy, WireGuard, OpenVPN oder ZeroTier erreichen.",
+        ),
+        listOf(
+            "Con un proxy o una rete privata il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.",
+            "With a proxy or a private network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
+            "Mit einem Proxy oder einem privaten Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht.",
+        ),
+        listOf(
+            "Se non va, prova senza",
+            "If it fails, try without it",
+            "Wenn es nicht geht, ohne versuchen",
+        ),
+        listOf(
+            "Spento, se il proxy o la rete privata non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.",
+            "Off, if the proxy or the private network fails Posta stops and says so. Messages already downloaded stay readable.",
+            "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy oder das private Netz ausfällt. Bereits geladene Nachrichten bleiben lesbar.",
+        ),
+        listOf(
+            "Funziona: da qui si arriva al server di Posta.",
+            "It works: the Posta server can be reached this way.",
+            "Es klappt: Auf diesem Weg ist der Posta-Server erreichbar.",
+        ),
+        listOf(
+            "Codice della rete ZeroTier",
+            "ZeroTier network ID",
+            "ZeroTier-Netzwerk-ID",
+        ),
+        listOf(
+            "File scelto: {0}",
+            "Chosen file: {0}",
+            "Gewählte Datei: {0}",
+        ),
+        listOf(
+            "Scegli il file .conf",
+            "Choose the .conf file",
+            "Die .conf-Datei wählen",
+        ),
+        listOf(
+            "Scegli il file .ovpn",
+            "Choose the .ovpn file",
+            "Die .ovpn-Datei wählen",
+        ),
+        listOf(
+            "Scegli il file .conf di WireGuard.",
+            "Choose the WireGuard .conf file.",
+            "Wähle die .conf-Datei von WireGuard.",
+        ),
+        listOf(
+            "Scegli il file .ovpn di OpenVPN.",
+            "Choose the OpenVPN .ovpn file.",
+            "Wähle die .ovpn-Datei von OpenVPN.",
+        ),
+        listOf(
+            "Nome utente di OpenVPN",
+            "OpenVPN username",
+            "OpenVPN-Benutzername",
+        ),
+        listOf(
+            "Password di OpenVPN",
+            "OpenVPN password",
+            "OpenVPN-Passwort",
+        ),
+        listOf(
+            "Nome e password solo se il server li chiede.",
+            "Username and password only if the server asks for them.",
+            "Benutzername und Passwort nur, wenn der Server sie verlangt.",
+        ),
+        listOf(
+            "Il codice della rete ZeroTier ha 16 caratteri, cifre e lettere dalla a alla f.",
+            "A ZeroTier network ID has 16 characters, digits and letters from a to f.",
+            "Eine ZeroTier-Netzwerk-ID hat 16 Zeichen, Ziffern und Buchstaben von a bis f.",
+        ),
+        listOf(
+            "OpenVPN non accetta il nome utente o la password.",
+            "OpenVPN doesn’t accept the username or password.",
+            "OpenVPN akzeptiert Benutzername oder Passwort nicht.",
+        ),
+        listOf(
+            "Autorizza questo dispositivo nel pannello di ZeroTier, poi riprova. Il suo codice è {0}.",
+            "Authorise this device in the ZeroTier panel, then try again. Its address is {0}.",
+            "Gib dieses Gerät in der ZeroTier-Verwaltung frei und versuche es dann noch einmal. Seine Adresse ist {0}.",
+        ),
+        listOf(
+            "Questa rete ZeroTier non esiste. Controlla il codice.",
+            "This ZeroTier network doesn’t exist. Check the ID.",
+            "Dieses ZeroTier-Netz gibt es nicht. Prüfe die ID.",
+        ),
+        listOf(
+            "Questa rete ZeroTier chiede un accesso dal browser, che qui non si può fare.",
+            "This ZeroTier network asks for a sign-in in the browser, which isn’t possible here.",
+            "Dieses ZeroTier-Netz verlangt eine Anmeldung im Browser, die hier nicht möglich ist.",
+        ),
+        listOf(
+            "La rete ZeroTier non ha dato un indirizzo a questo dispositivo: assegnalo nel pannello.",
+            "The ZeroTier network hasn’t given this device an address: assign one in the panel.",
+            "Das ZeroTier-Netz hat diesem Gerät keine Adresse gegeben: Weise sie in der Verwaltung zu.",
+        ),
+        listOf(
+            "La rete privata è collegata.",
+            "The private network is connected.",
+            "Das private Netz ist verbunden.",
+        ),
+        listOf(
+            "La rete privata è collegata, ma il server di Posta non risponde da lì.",
+            "The private network is connected, but the Posta server doesn’t answer from there.",
+            "Das private Netz ist verbunden, aber der Posta-Server antwortet von dort nicht.",
+        ),
+        listOf(
+            "La rete privata sta dentro Posta: non c'è altro da installare, e il resto del telefono non ci passa.",
+            "The private network lives inside Posta: there’s nothing else to install, and the rest of the phone doesn’t use it.",
+            "Das private Netz steckt in Posta: Es ist nichts weiter zu installieren, und der Rest des Telefons nutzt es nicht.",
+        ),
+        listOf(
+            "La prima volta Posta ti dà il codice di questo dispositivo, da autorizzare nel pannello di ZeroTier.",
+            "The first time, Posta gives you this device’s address, to authorise in the ZeroTier panel.",
+            "Beim ersten Mal zeigt dir Posta die Adresse dieses Geräts, die du in der ZeroTier-Verwaltung freigibst.",
+        ),
+        listOf(
+            "Codice di questo dispositivo, da autorizzare nel pannello di ZeroTier: {0}",
+            "This device’s address, to authorise in the ZeroTier panel: {0}",
+            "Adresse dieses Geräts, in der ZeroTier-Verwaltung freizugeben: {0}",
+        ),
+        listOf(
+            "Il file non va bene. Scaricalo di nuovo dal tuo server.",
+            "This file doesn’t work. Download it from your server again.",
+            "Diese Datei passt nicht. Lade sie noch einmal von deinem Server herunter.",
+        ),
+        listOf(
+            "La rete privata non si è avviata. Riprova.",
+            "The private network didn’t start. Try again.",
+            "Das private Netz ist nicht gestartet. Versuche es noch einmal.",
+        ),
+        listOf(
+            "La rete privata non si collega. Controlla la rete e che dall'altra parte sia accesa.",
+            "The private network can’t connect. Check your network and that the other side is on.",
+            "Das private Netz verbindet sich nicht. Prüfe das Netz und ob die Gegenseite eingeschaltet ist.",
+        ),
+        listOf(
+            "Notifiche con l'app chiusa",
+            "Notifications with the app closed",
+            "Benachrichtigungen bei geschlossener App",
+        ),
+        listOf(
+            "Sempre collegata",
+            "Always connected",
+            "Immer verbunden",
+        ),
+        listOf(
+            "Ogni tanto",
+            "Now and then",
+            "Ab und zu",
+        ),
+        listOf(
+            "Ogni quanti minuti",
+            "Every how many minutes",
+            "Alle wie viele Minuten",
+        ),
+        listOf(
+            "Sempre collegata avvisa subito ma usa più batteria. Ogni tanto apre la rete privata, guarda se c'è posta e la chiude.",
+            "Always connected tells you at once but uses more battery. Now and then opens the private network, looks for mail and closes it.",
+            "Immer verbunden meldet sofort, braucht aber mehr Akku. Ab und zu öffnet das private Netz, sieht nach Post und schließt es wieder.",
+        ),
+        listOf(
+            "Guardo la posta ogni tanto, come hai scelto",
+            "Checking mail now and then, as you chose",
+            "Ich sehe ab und zu nach Post, wie gewählt",
         ),
         listOf(
             "In uso: {0}",
@@ -466,11 +631,6 @@ internal val TEXTS_SETTINGS =
             "Diretto",
             "Direct",
             "Direkt",
-        ),
-        listOf(
-            "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.",
-            "With a proxy on your network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
-            "Mit einem Proxy in deinem Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht.",
         ),
         listOf(
             "Indirizzo del proxy",
@@ -493,24 +653,9 @@ internal val TEXTS_SETTINGS =
             "Benutzername und Passwort nur, wenn der Proxy sie verlangt.",
         ),
         listOf(
-            "Se il proxy non va, prova senza",
-            "If the proxy fails, try without it",
-            "Wenn der Proxy ausfällt, ohne ihn versuchen",
-        ),
-        listOf(
-            "Spento, se il proxy non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.",
-            "Off, if the proxy fails Posta stops and says so. Messages already downloaded stay readable.",
-            "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy ausfällt. Bereits geladene Nachrichten bleiben lesbar.",
-        ),
-        listOf(
             "Scrivi l'indirizzo del proxy e una porta da 1 a 65535.",
             "Enter the proxy address and a port from 1 to 65535.",
             "Gib die Adresse des Proxys und einen Port von 1 bis 65535 ein.",
-        ),
-        listOf(
-            "Funziona: il proxy arriva al server di Posta.",
-            "It works: the proxy reaches the Posta server.",
-            "Es klappt: Der Proxy erreicht den Posta-Server.",
         ),
         listOf(
             "Il proxy non risponde. Controlla indirizzo e porta.",

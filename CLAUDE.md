@@ -26,7 +26,7 @@ Il codice sta in `android/kotlin/it/posta/app/`, in cartelle per componente. **L
 | `app/` | `MainActivity.kt`, `MainMenu.kt`, `MainRows.kt`, `MainChoices.kt`, `MainPanes.kt`, `Screen.kt`, `MainPage.kt`, `MainReading.kt`, `MainStart.kt` |
 | `texts/` | `Texts.kt`, `TextsApp.kt`, `TextsMail.kt`, `TextsWriting.kt`, `TextsCalendar.kt`, `TextsSignatures.kt`, `TextsCopies.kt`, `TextsAnswers.kt`, `TextsSettings.kt`, `TextsSite.kt`, `TextsSecurity.kt` |
 | `appearance/` | `Ui.kt`, `Themes.kt`, `Motion.kt`, `Sheet.kt`, `PullBox.kt`, `Drawer.kt`, `SidePages.kt`, `SwipeBack.kt`, `Avatar.kt`, `Colors.kt`, `Controls.kt`, `Pickers.kt`, `Tabs.kt` |
-| `core/` | `Net.kt`, `Way.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Vault.kt`, `Stash.kt` |
+| `core/` | `Net.kt`, `Way.kt`, `Tunnel.kt`, `Api.kt`, `Models.kt`, `Preferences.kt`, `Store.kt`, `Vault.kt`, `Stash.kt` |
 | `signin/` | `SignIn.kt`, `FromTheSite.kt`, `PrivateWindow.kt`, `Invitation.kt`, `Lock.kt` |
 | `mailboxes/` | `Mailboxes.kt`, `Providers.kt`, `Logos.kt`, `Tints.kt` |
 | `list/` | `MessageList.kt`, `Search.kt`, `Filters.kt`, `Actions.kt` |

@@ -84,7 +84,8 @@ internal object Net {
             hostnameVerifier = k.label
             instanceFollowRedirects = false
             useCaches = false
-            connectTimeout = 15_000
+            // At the door of a private network one also waits for the network itself.
+            connectTimeout = if (way.isPrivate) 45_000 else 15_000
             readTimeout = 20_000
         }
     }

@@ -30,6 +30,13 @@ public final class MailChecks extends Checks {
                 new Intent()
                         .setClassName(getTargetContext(), "it.posta.app.MainActivity")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if ("2".equals(args.getString("tablet"))) {
+            find("Fattura di dicembre", 60);
+            shot("rete-privata");
+            tap("Fattura di dicembre");
+            find("Rispondi", 30);
+            return 1;
+        }
         if ("1".equals(args.getString("tablet"))) {
             besideTheList();
             return 1;

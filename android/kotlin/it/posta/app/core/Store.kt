@@ -18,6 +18,7 @@ internal object Store {
         val d = of(c)
         val kind = Way.Kind.entries.find { it.id == d.getString("via", "") } ?: Way.Kind.STRAIGHT
         if (kind == Way.Kind.STRAIGHT) return Way()
+        if (kind >= Way.Kind.WIREGUARD) readyForTunnels(c)
         return Way(
             kind,
             d.getString("viaIndirizzo", null) ?: "",
@@ -25,7 +26,23 @@ internal object Store {
             d.getString("viaNome", null) ?: "",
             d.getString("viaPassword", null) ?: "",
             d.getBoolean("viaODiretto", false),
+            d.getString("viaFile", null) ?: "",
         )
+    }
+
+    /** The program comes with the app; who this phone is for ZeroTier stays the same on every network. */
+    fun readyForTunnels(c: Context) {
+        val d = of(c)
+        Tunnel.program = c.applicationInfo.nativeLibraryDir + "/libposta-tunnel.so"
+        Tunnel.device = { d.getString("zerotier", null) ?: "" }
+        Tunnel.keep = { d.edit().putString("zerotier", it).commit() }
+    }
+
+    /** With the app closed the private network stays on (0), or comes back every so many minutes to look for mail. */
+    fun noticesEvery(c: Context) = if (way(c).isPrivate) of(c).getInt("avvisiOgni", 0) else 0
+
+    fun noticesEvery(c: Context, minutes: Int) {
+        of(c).edit().putInt("avvisiOgni", minutes).commit()
     }
 
     fun way(c: Context, w: Way) {
@@ -37,6 +54,7 @@ internal object Store {
             .putString("viaNome", w.user)
             .putString("viaPassword", w.word)
             .putBoolean("viaODiretto", w.orStraight)
+            .putString("viaFile", w.file)
             .commit()
     }
 

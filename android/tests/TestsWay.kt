@@ -90,6 +90,64 @@ private class SmallProxy(val kind: Way.Kind, val to: InetSocketAddress?) : Close
     override fun close() = door.close()
 }
 
+/** A pretend engine: the user's name says what it answers. What matters is who starts it, listens and lets it go. */
+internal fun tunnels() {
+    ok(Tunnel.fields("""{"port":7,"word":"a\"b\\\u003c\n","state":"up"}""")["word"] == "a\"b\\<\n", "riga del tunnel")
+    ok(Tunnel.quoted("è\n\"\\") == "\"\\u00e8\\u000a\\u0022\\u005c\"", "testo per il tunnel")
+    val conf = "\uFEFF[Interface]\nPrivateKey = x\n"
+    val good = Way.network(Way.Kind.WIREGUARD, "casa.conf", conf, "anna", "x", false)
+    ok(good.isPrivate && good.user.isEmpty() && good.word.isEmpty() && Way.unfit(good) == null, "file di WireGuard")
+    ok(Way.network(Way.Kind.ZEROTIER, " 8056C2E21C000001 ", "", "", "", false).file == "8056c2e21c000001", "rete ZeroTier")
+    for ((k, l, f) in
+        listOf(
+            Triple(Way.Kind.WIREGUARD, "a", ""),
+            Triple(Way.Kind.WIREGUARD, "a", "client\nremote x"),
+            Triple(Way.Kind.OPENVPN, "a", conf),
+            Triple(Way.Kind.ZEROTIER, "8056", ""),
+        )) ok(Way.unfit(Way.network(k, l, f, "", "", false)) != null, "non va bene: $k $l")
+
+    val dir = File(System.getProperty("java.io.tmpdir"), "posta-tunnel-${System.nanoTime()}").apply { mkdirs() }
+    val ended = File(dir, "ended")
+    val engine = File(dir, "engine")
+    val far = "https://posta.rete-privata:8443"
+    SmallProxy(Way.Kind.SOCKS, null).use { p ->
+        engine.writeText(
+            """#!/bin/sh
+read -r start
+case "${'$'}start" in
+  *'"user":"sbagliato"'*) echo '{"state":"off","why":"auth"}'; exit 1;;
+  *'"kind":"zerotier"'*) echo '{"node":"abcdef1234","keep":"chi sono"}'; echo '{"port":5,"user":"u","word":"p","state":"wait"}'; echo '{"state":"wait","why":"denied"}';;
+  *) echo '{"port":${p.port},"user":"anna","word":"segreta","state":"wait"}'; sleep 0.3; echo '{"state":"up"}';;
+esac
+while read -r x; do :; done
+echo >> ${ended.path}
+"""
+        )
+        engine.setExecutable(true)
+        Tunnel.program = engine.path
+        var kept = ""
+        Tunnel.keep = { kept = it }
+        ok(good.mistake(far) == Tunnel.FAR && p.asked == "posta.rete-privata:8443", "il nome va alla rete privata")
+        ok((good.through(far)?.address() as InetSocketAddress).port == p.port, "si passa dalla sua porta")
+        ok(Tunnel.trouble(good) == Tunnel.FAR, "collegata, ma il server non c'è")
+        ok(good.copy(orStraight = true).through(far) == null, "ferma, si va diretti se lo si vuole")
+        val out = Way.network(Way.Kind.ZEROTIER, "8056c2e21c000001", "", "", "", false)
+        ok("Autorizza" in out.mistake(far)!! && Tunnel.node == "abcdef1234" && kept == "chi sono", "da autorizzare")
+        val wrong = Way.network(Way.Kind.OPENVPN, "a", "remote x", "sbagliato", "x", false)
+        ok("non accetta" in wrong.mistake(far)!!, "password di OpenVPN sbagliata")
+        ok(runCatching { wrong.through(far) }.exceptionOrNull() is IOException, "non si insiste, e non si va diretti")
+        Tunnel.letGo()
+        ok(Tunnel.status(good) == null, "lasciata andare")
+        for (i in 0..50) if (!ended.exists()) Thread.sleep(100)
+        ok(ended.exists(), "lasciata andare, finisce")
+        Tunnel.program = File(dir, "non c'è").path
+        ok("non si è avviata" in good.mistake(far)!!, "senza programma lo dice")
+        ok(runCatching { good.through(far) }.exceptionOrNull() is IOException, "senza programma non si va diretti")
+    }
+    Tunnel.letGo()
+    dir.deleteRecursively()
+}
+
 /** Java doesn't give a password to a proxy for encrypted connections, unless told to before the first one. Android does. */
 internal fun proxiesMayAsk() {
     System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "")

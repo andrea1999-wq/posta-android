@@ -694,6 +694,7 @@ fun main(a: Array<String>) {
     proxiesMayAsk()
     network(a.drop(1))
     ways(a.drop(1))
+    tunnels()
     parcel()
     conversations()
     texts(a[0])

@@ -16,7 +16,7 @@ The same sections as the web page and the PC app.
 | `LookSettings.kt` | the look: theme, list, rows and text size |
 | `NoticeSettings.kt` | the notifications, and when they stay silent |
 | `ReadingSettings.kt` | reading, writing, filters, downloads and spam |
-| `WaySettings.kt` | the way to the server: straight or through a proxy |
+| `WaySettings.kt` | the way to the server: straight, through a proxy or through a private network |
 | `ServerSettings.kt` | the app and the server: version, updates, protection, outbox |
 | `TrustSettings.kt` | signatures, and who is trusted: permissions and domains |
 
@@ -40,6 +40,6 @@ Le stesse sezioni della pagina web e dell’app per PC.
 | `LookSettings.kt` | l’aspetto: tema, elenco, righe e dimensione del testo |
 | `NoticeSettings.kt` | le notifiche, e quando tacciono |
 | `ReadingSettings.kt` | lettura, scrittura, filtri, scaricamenti e spam |
-| `WaySettings.kt` | la strada per il server: diretta o con un proxy |
+| `WaySettings.kt` | la strada per il server: diretta, con un proxy o con una rete privata |
 | `ServerSettings.kt` | l’app e il server: versione, aggiornamenti, protezione, posta in uscita |
 | `TrustSettings.kt` | le firme, e di chi ci si fida: permessi e domini |

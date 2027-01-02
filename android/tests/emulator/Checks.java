@@ -43,12 +43,13 @@ abstract class Checks extends Instrumentation {
     /** Signed in to the fixture, as if it had been done by hand. */
     protected void signIn(String theme, int zoom, float fontSize) {
         Context c = getTargetContext();
+        // With `-e way openvpn`, through a real OpenVPN server: 10.99.0.1 is there only inside it.
         // With `-e way http` or `socks5`, through a proxy that is the only one to know the server's name.
         String way = args.getString("way");
         c.getSharedPreferences("posta", Context.MODE_PRIVATE).edit()
-            .putString("indirizzo", way == null ? "https://127.0.0.1:18443" : "https://posta.rete-privata:18443")
+            .putString("indirizzo", way == null ? "https://127.0.0.1:18443" : "openvpn".equals(way) ? "https://10.99.0.1:18443" : "https://posta.rete-privata:18443")
             .putString("via", way == null ? "" : way).putString("viaIndirizzo", "127.0.0.1")
-            .putInt("viaPorta", "http".equals(way) ? 18448 : 18449).putString("viaNome", "anna").putString("viaPassword", "segreta").putString("chiave", args.getString("pin"))
+            .putInt("viaPorta", "http".equals(way) ? 18448 : 18449).putString("viaNome", "anna").putString("viaPassword", "segreta").putString("viaFile", way == null || !way.equals("openvpn") ? "" : new String(android.util.Base64.decode(args.getString("profile"), 0))).putString("chiave", args.getString("pin"))
             .putString("accesso", args.getString("cookie")).putBoolean("avvisi", false)
             .putBoolean("avvisiCalendario", false).putString("lingua", "it").putString("tema", theme)
             .putInt("scala", zoom).putFloat("dimensione", fontSize).commit();

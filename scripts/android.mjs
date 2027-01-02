@@ -147,6 +147,21 @@ try {
       join(O, 'base.apk'),
       join(O, 'dex/classes.dex'),
     );
+    // The private networks (posta-tunnel): built before, by posta-windows/tunnel/build.sh, one for each kind of phone.
+    const N = process.env.POSTA_TUNNEL_LIBS ?? join(U, 'tunnel');
+    for (const abi of ['arm64-v8a', 'armeabi-v7a', 'x86_64']) {
+      const lib = join(N, abi, 'libposta-tunnel.so');
+      if (!existsSync(lib)) throw new Error(`Manca ${lib}`);
+      run(
+        'python3',
+        '-I',
+        '-c',
+        "import sys,zipfile; zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED,compresslevel=9).write(sys.argv[2],sys.argv[3])",
+        join(O, 'base.apk'),
+        lib,
+        `lib/${abi}/libposta-tunnel.so`,
+      );
+    }
     run(join(bt, 'zipalign'), '-P', '16', '-f', '4', join(O, 'base.apk'), join(O, 'ok.apk'));
     copyFileSync(join(O, 'ok.apk'), rawText);
   }

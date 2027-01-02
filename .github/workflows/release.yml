@@ -10,8 +10,30 @@ env:
   POSTA_UPDATE_KEY: "${{ vars.CHIAVE_PUBBLICA }}"
   # The clients follow upstream independently. Fixtures use a known working server release: the first with ready-made replies, awaited answers and summaries.
   POSTA_FIXTURE_TAG: "v1.38.0" # the first that reads an .ics opened from the device
+  # The private networks inside the app (posta-tunnel) come from the repo of the app for PC, at this point of it.
+  TUNNEL_COMMIT: "7ce71f9e935465e606f3a8d80ae7e39ae91957b2"
 jobs:
+  # One for each kind of phone; tried against real servers there, and through a real OpenVPN by `emulatore` here.
+  tunnel:
+    strategy: { matrix: { include: [{ target: android, abi: arm64-v8a }, { target: android-arm, abi: armeabi-v7a }, { target: android-emulator, abi: x86_64 }] } }
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env: { TUNNEL_BUILD: "${{ github.workspace }}/../tunnel-build" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, repository: "${{ github.repository_owner }}/posta-windows", ref: "${{ env.TUNNEL_COMMIT }}" }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ../tunnel-build/${{ matrix.target }}/lib
+            ../tunnel-build/${{ matrix.target }}/openssl/include
+          key: "tunnel-${{ matrix.target }}-${{ hashFiles('tunnel/versions.sh') }}"
+      - run: tunnel/go.sh
+      - run: tunnel/build.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "tunnel-${{ matrix.abi }}", path: "tunnel/out/${{ matrix.target }}", retention-days: 7, if-no-files-found: error }
   compila:
+    needs: tunnel
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -19,7 +41,10 @@ jobs:
         with: { persist-credentials: false }
       - run: scripts/strumenti.sh
       - run: android/tests/test.sh
-      - run: node scripts/android.mjs compila
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: tunnel-*, path: uscita/scaricati }
+      - run: for d in uscita/scaricati/tunnel-*; do mkdir -p uscita/tunnel; mv "$d" "uscita/tunnel/${d##*/tunnel-}"; done; ls -lR uscita/tunnel
+      - run: node scripts/android.mjs compila && ls -l uscita/da-firmare.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: da-firmare, path: uscita/da-firmare.apk, retention-days: 7, if-no-files-found: error }
   editor-web:

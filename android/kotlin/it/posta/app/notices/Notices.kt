@@ -21,6 +21,14 @@ class Notices : Service() {
     @Volatile private var latestTick = 0L
     private val waiting = Object()
     private var awake = false
+    /** Until when nobody looks for mail, because one chose to look only now and then. */
+    @Volatile private var restsUntil = 0L
+
+    private fun resting() = SystemClock.elapsedRealtime() < restsUntil - 3000 && !Screen.front
+
+    /** One look and then closed: only with the app out of sight. */
+    private fun every() = if (Screen.front) 0 else Store.noticesEvery(this)
+
     private lateinit var network: ConnectivityManager.NetworkCallback
     private lateinit var lock: PowerManager.WakeLock
     /** In Italian: it is translated when shown, so it follows the language if that changes. */
@@ -41,7 +49,8 @@ class Notices : Service() {
                 override fun onAvailable(n: Network) {
                     if (n != before) {
                         before = n
-                        relink()
+                        Tunnel.moved()
+                        if (!resting()) relink()
                     }
                 }
             }
@@ -63,17 +72,23 @@ class Notices : Service() {
                 lock.acquire(10_000)
                 Collect.tick(this)
             }
-            if (openConnection == null || silent(SystemClock.elapsedRealtime() - latestTick, checker)) relink()
+            val dead = openConnection == null || silent(SystemClock.elapsedRealtime() - latestTick, checker)
+            // Left on while the app was in sight: now one looks only now and then.
+            if (if (checker && every() > 0) !resting() else dead) relink()
         }
         Update.byItself(this)
+        lookAgain()
+        return START_STICKY
+    }
+
+    private fun lookAgain() {
         // If the phone sleeps deeply the thread can stall: every now and then it is checked.
         val alarms = getSystemService(AlarmManager::class.java)
-        val moment = SystemClock.elapsedRealtime() + EVERY
+        val moment = if (resting()) restsUntil else SystemClock.elapsedRealtime() + EVERY
         // Exact ones only for whom Android allows them: with battery saving lifted, it does.
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms())
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, moment, checker())
         else alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, moment, checker())
-        return START_STICKY
     }
 
     private fun checker() =
@@ -90,6 +105,8 @@ class Notices : Service() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
         relink()
         if (lock.isHeld) lock.release()
+        // With the app in sight it starts again by itself.
+        if (!Screen.front) Thread { Tunnel.letGo() }.start()
         super.onDestroy()
     }
 
@@ -106,6 +123,8 @@ class Notices : Service() {
         var pauseTime = 2000L
         while (alive) {
             synchronized(waiting) { awake = false }
+            restsUntil = 0
+            looked = false
             lock.acquire(40_000)
             val startedAt = SystemClock.elapsedRealtime()
             val signIn =
@@ -117,6 +136,17 @@ class Notices : Service() {
                 }
             openConnection = null
             if (!alive) break
+            val minutes = every()
+            if (looked && minutes > 0) {
+                restsUntil = SystemClock.elapsedRealtime() + minutes * 60_000L
+                Tunnel.letGo()
+                lookAgain()
+                says("Guardo la posta ogni tanto, come hai scelto")
+                if (lock.isHeld) lock.release()
+                rest(restsUntil)
+                pauseTime = 2000
+                continue
+            }
             pauseTime =
                 if (!signIn) 10 * 60_000L
                 else if (SystemClock.elapsedRealtime() - startedAt > 60_000) 2000L
@@ -126,16 +156,21 @@ class Notices : Service() {
                 else "Apri Posta ed entra per ricevere gli avvisi"
             )
             if (lock.isHeld) lock.release()
-            synchronized(waiting) {
-                val ending = SystemClock.elapsedRealtime() + pauseTime
-                while (alive && !awake) {
-                    val r = ending - SystemClock.elapsedRealtime()
-                    if (r <= 0) break
-                    waiting.wait(r)
-                }
-            }
+            rest(SystemClock.elapsedRealtime() + pauseTime)
         }
     }
+
+    private fun rest(ending: Long) =
+        synchronized(waiting) {
+            while (alive && !awake) {
+                val r = ending - SystemClock.elapsedRealtime()
+                if (r <= 0) break
+                waiting.wait(r)
+            }
+        }
+
+    /** The server answered and there was nothing more to say: with a look now and then, it's over. */
+    private var looked = false
 
     /** False if not signed in. */
     private fun listen(): Boolean {
@@ -152,7 +187,9 @@ class Notices : Service() {
             )
         openConnection = c
         try {
-            c.readTimeout = SILENCE
+            // What came in the meantime is said at once: a few seconds without anything else, and the look is over.
+            val brief = every() > 0
+            c.readTimeout = if (brief) LOOK else SILENCE
             c.setRequestProperty("Cookie", b)
             c.setRequestProperty("X-Posta", "1")
             c.setRequestProperty("Accept-Encoding", "identity")
@@ -171,8 +208,9 @@ class Notices : Service() {
                     override fun event(label: String, store: String) {
                         if (label == "pronto") {
                             if (Store.latest(this@Notices) == 0L) Store.latest(this@Notices, store.toLong())
+                            looked = brief
                             says("Collegata al tuo server")
-                            if (lock.isHeld) lock.release()
+                            if (!brief && lock.isHeld) lock.release()
                         }
                         if (label == "avviso") {
                             lock.acquire(10_000)
@@ -317,6 +355,7 @@ class Notices : Service() {
         private const val HEARTBEAT = 240
         private const val SILENCE = (HEARTBEAT + 40) * 1000
         private const val EVERY = 5 * 60_000L
+        private const val LOOK = 20_000
         /** When the server was last heard, for the settings. 0: not since the app started. */
         @Volatile
         var tick = 0L
