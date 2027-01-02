@@ -103,7 +103,64 @@ internal class InviteTest : OnScreen() {
         assertTrue(Store.updatesAlone(c) && lever.isChecked)
         lever.isChecked = false
         assertFalse(Store.updatesAlone(c))
+        assertFalse("trova e non installa", Update.installsFound(c))
         lever.isChecked = true
-        assertTrue(Store.updatesAlone(c))
+        assertTrue(Store.updatesAlone(c) && Update.installsFound(c))
+        assertFalse(c(i, "Scarica e installa"))
+    }
+
+    /** An open message pushed to the right goes away; too little, the other way or switched off, it stays. */
+    @Test
+    fun d_leaving_with_a_finger() {
+        enter()
+        list()
+        val i =
+            Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", Sections.at("lettura")))
+                .setup()
+                .get()
+        waitFor("lettura") { c(i, "Esci dalla mail scorrendo verso destra") }
+        capture(i, "110-esci-scorrendo")
+        val r =
+            MailRef(
+                Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Viaggi")
+                    .getJSONArray("messages")
+                    .getJSONObject(0)
+            )
+        val y =
+            Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", r.json().toString())).setup().get()
+        waitFor("letto") { c(y, "La tua prenotazione") && still(y) }
+        val d = y.window.decorView
+        fun drag(from: Float, to: Float) {
+            val t = android.os.SystemClock.uptimeMillis()
+            fun e(a: Int, x: Float) =
+                MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, x, d.height * .5f, 0).let {
+                    d.dispatchTouchEvent(it)
+                    it.recycle()
+                }
+            e(MotionEvent.ACTION_DOWN, from)
+            for (n in 1..10) {
+                pause(20)
+                e(MotionEvent.ACTION_MOVE, from + (to - from) * n / 10)
+            }
+            // Still before lifting: the distance decides, not a flick.
+            for (n in 1..10) {
+                pause(20)
+                e(MotionEvent.ACTION_MOVE, to)
+            }
+            e(MotionEvent.ACTION_UP, to)
+            pause(1000)
+        }
+        val wide = d.width.toFloat()
+        Store.swipeBack(c, false)
+        drag(wide * .1f, wide * .9f)
+        assertFalse("spento", y.isFinishing)
+        Store.swipeBack(c, true)
+        drag(wide * .9f, wide * .1f)
+        assertFalse("verso sinistra", y.isFinishing)
+        drag(wide * .1f, wide * .3f)
+        assertFalse("troppo poco", y.isFinishing)
+        drag(wide * .1f, wide * .9f)
+        assertTrue("uscito", y.isFinishing)
+        Store.of(c).edit().remove("esciScorrendo").commit()
     }
 }

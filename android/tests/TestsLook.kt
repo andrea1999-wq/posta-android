@@ -166,6 +166,21 @@ internal fun sections(site: String?) {
             Sections.mix(0xFF123456.toInt(), 0, 1f) == 0xFF123456.toInt(),
         "colori mescolati",
     )
+    ok(
+        SwipeBack.starts(3f, 2f, 8f, 50) == null &&
+            SwipeBack.starts(30f, 4f, 8f, 50) == true &&
+            SwipeBack.starts(-30f, 4f, 8f, 50) == false &&
+            SwipeBack.starts(4f, 30f, 8f, 50) == false &&
+            SwipeBack.starts(30f, 4f, 8f, 5000) == false,
+        "uscire scorrendo: solo verso destra, e non mentre si sceglie il testo",
+    )
+    ok(
+        SwipeBack.leaves(.4f, 0f) &&
+            !SwipeBack.leaves(.2f, 0f) &&
+            SwipeBack.leaves(.1f, 900f) &&
+            !SwipeBack.leaves(.6f, -900f),
+        "uscire scorrendo: quanto basta",
+    )
     ok(Turning.way(-5f) == 1 && Turning.way(5f) == -1 && Turning.way(0f) == 0, "spingere a sinistra porta avanti")
     ok(
         Turning.sideways(-3f, 2f, 8f) == null &&

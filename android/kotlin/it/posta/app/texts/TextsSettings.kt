@@ -238,6 +238,16 @@ internal val TEXTS_SETTINGS =
             "Mark opened messages as read",
             "Geöffnete Nachrichten als gelesen markieren",
         ),
+        listOf(
+            "Esci dalla mail scorrendo verso destra",
+            "Swipe right to leave a message",
+            "Nachricht durch Wischen nach rechts verlassen",
+        ),
+        listOf(
+            "Da sinistra verso destra sul messaggio aperto, come il tasto Indietro. Solo su questo dispositivo.",
+            "From left to right on the open message, like the Back button. Only on this device.",
+            "Von links nach rechts auf der geöffneten Nachricht, wie die Zurück-Taste. Nur auf diesem Gerät.",
+        ),
         listOf("Dopo “Invia” aspetta", "After “Send”, wait", "Nach „Senden“ warten"),
         listOf(
             "Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta.",

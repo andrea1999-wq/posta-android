@@ -102,6 +102,7 @@ internal val TEXTS_APP =
             "Version {0} is out. Download and install it now? The app closes to update, then you open it again.",
             "Version {0} ist da. Jetzt herunterladen und installieren? Die App schließt sich dafür, danach öffnest du sie wieder.",
         ),
+        listOf("È uscita la versione {0}.", "Version {0} is out.", "Version {0} ist da."),
         listOf("Scarica e installa", "Download and install", "Laden und installieren"),
         listOf("Scarico la versione {0}…", "Downloading version {0}…", "Lade Version {0}…"),
         listOf("Non ora", "Not now", "Nicht jetzt"),

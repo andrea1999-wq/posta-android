@@ -14,6 +14,14 @@ internal fun SettingsScreen.reading() {
     val p = Mail.prefs
     val reload = { Mail.forget(this) }
     boxOf(*switch(tr("Segna come letti i messaggi aperti"), "markReadOnOpen"))
+    boxOf(
+        v.chosen(tr("Esci dalla mail scorrendo verso destra"), Store.swipeBack(this)) { yes -> Store.swipeBack(this, yes) },
+        v.explain(
+            tr(
+                "Da sinistra verso destra sul messaggio aperto, come il tasto Indietro. Solo su questo dispositivo."
+            )
+        ),
+    )
     // A server not updated yet may not have them.
     if (p.has("alwaysShowImages"))
         boxOf(

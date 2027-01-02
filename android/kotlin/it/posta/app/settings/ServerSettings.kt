@@ -16,12 +16,32 @@ internal fun SettingsScreen.info() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = View.GONE
         }
+    var version = ""
+    lateinit var install: View
+    install =
+        v.button(tr("Scarica e installa"), tall = 42) {
+                install.visibility = View.GONE
+                news.text = tr("Scarico la versione {0}…", version)
+                Update.search(this) { t -> runOnUiThread { news.text = t } }
+            }
+            .apply {
+                visibility = View.GONE
+                layoutParams = spot(CORRECT, above = v.dp(10))
+            }
+    // Found, not touched: it installs only when told to.
+    val found: (String) -> Unit = { n ->
+        runOnUiThread {
+            version = n
+            install.visibility = View.VISIBLE
+        }
+    }
     boxOf(
         v.caption("Posta " + Store.version(this), 16, true).apply { layoutParams = spot(below = v.dp(10)) },
         v.button(tr("Cerca aggiornamenti"), false, tall = 42) {
                 news.visibility = View.VISIBLE
+                install.visibility = View.GONE
                 news.text = tr("Cerco…")
-                Update.search(this) { t -> runOnUiThread { news.text = t } }
+                Update.search(this, if (Update.installsFound(this)) null else found) { t -> runOnUiThread { news.text = t } }
             }
             .apply {
                 layoutParams = spot(CORRECT)
@@ -31,6 +51,7 @@ internal fun SettingsScreen.info() {
                 }
             },
         news,
+        install,
         *(if (!Update.canAlone) emptyArray<View>()
         else
             arrayOf<View>(

@@ -193,8 +193,14 @@ class Update : BroadcastReceiver() {
                 .putLong("rimandataIl", System.currentTimeMillis())
                 .apply()
 
-        /** The user asked: looks, downloads and installs. `outcome` gets what to tell them. */
-        fun search(c: Context, outcome: (String) -> Unit) {
+        /** "Check for updates" installs what it finds only if updating by itself is on; otherwise it says so and waits. */
+        fun installsFound(c: Context) = canAlone && Store.updatesAlone(c)
+
+        /**
+         * The user asked: looks, downloads and installs. With `found` it only looks, and a new version goes there.
+         * `outcome` gets what to tell them.
+         */
+        fun search(c: Context, found: ((String) -> Unit)? = null, outcome: (String) -> Unit) {
             // Without a key to check them with, updates are never installed, wherever they come from.
             if (Channel.SIGNATURE.isEmpty()) {
                 outcome(Texts.of(c, "Questa versione non si aggiorna da sola."))
@@ -209,7 +215,7 @@ class Update : BroadcastReceiver() {
                     {
                         val t =
                             try {
-                                tryOut(a)
+                                tryOut(a, found)
                             } catch (e: Missing) {
                                 Log.i("Posta", "aggiornamenti: $e")
                                 Texts.of(
@@ -380,13 +386,17 @@ class Update : BroadcastReceiver() {
             )
         }
 
-        private fun tryOut(c: Context): String {
+        private fun tryOut(c: Context, found: ((String) -> Unit)?): String {
             val openUp = latestRelease(c)
             val p = lookFor(c, openUp)
             val d = File(c.cacheDir, "aggiornamento")
             if (p == null) {
                 d.deleteRecursively()
                 return Texts.of(c, "Hai già la versione più recente.")
+            }
+            if (found != null) {
+                found(p.version!!)
+                return Texts.of(c, "È uscita la versione {0}.", p.version)
             }
             install(c, fetch(c, p, openUp), p.version!!, false)
             return Texts.of(c, "Installo la versione {0}…", p.version)

@@ -32,7 +32,12 @@ class Reading : Screen() {
             }
         open = c
         below = c::below
-        reveal(c.view)
+        reveal(
+            SwipeBack(this, c.view, { Store.swipeBack(this) && !sheetIsOpen }) {
+                finish()
+                @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+            }
+        )
     }
 
     /** The actions change the messages in memory: the open conversation follows them. */

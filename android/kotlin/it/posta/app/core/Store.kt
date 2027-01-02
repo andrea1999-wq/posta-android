@@ -58,6 +58,11 @@ internal object Store {
     /** Swiping right on the list opens the menu, instead of the action on the message. Off unless chosen. */
     fun menuGesture(c: Context) = of(c).getBoolean("menuGesto", false)
 
+    /** An open message is left by swiping it to the right. On this phone only. */
+    fun swipeBack(c: Context) = of(c).getBoolean("esciScorrendo", true)
+
+    fun swipeBack(c: Context, yes: Boolean) = of(c).edit().putBoolean("esciScorrendo", yes).apply()
+
     /** Updates install by themselves while the app isn't used. On this phone only. */
     fun updatesAlone(c: Context) = of(c).getBoolean("aggiornaSola", true)
 

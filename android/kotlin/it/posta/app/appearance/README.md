@@ -13,6 +13,7 @@ Colours, pieces of the screen and movements used everywhere.
 | `PullBox.kt` | closing a sheet by dragging it |
 | `Drawer.kt` | pulling the menu in from the edge |
 | `SidePages.kt` | turning from one section to the next with a finger |
+| `SwipeBack.kt` | leaving an open message by pushing it to the right |
 | `Avatar.kt` | the circle of who writes: initials or photo |
 | `Colors.kt` | the colours of the screen, light or dark, with the chosen tint |
 | `Controls.kt` | the round switch and the buttons that stand side by side |
@@ -36,6 +37,7 @@ Colori, pezzi di schermata e movimenti usati ovunque.
 | `PullBox.kt` | chiudere un foglio trascinandolo |
 | `Drawer.kt` | tirare dentro il menu dal bordo |
 | `SidePages.kt` | passare da una sezione all’altra con un dito |
+| `SwipeBack.kt` | uscire da un messaggio aperto spingendolo verso destra |
 | `Avatar.kt` | il cerchio di chi scrive: iniziali o foto |
 | `Colors.kt` | i colori della schermata, chiari o scuri, con la tinta scelta |
 | `Controls.kt` | l’interruttore tondo e i pulsanti affiancati |
