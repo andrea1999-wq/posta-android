@@ -6,10 +6,12 @@ D=$(mktemp -d)
 F="$PWD/foto-emulatore"
 mkdir -p "$F"
 server=
+proxy=
 ADB="$ANDROID_HOME/platform-tools/adb"
 cleanup() {
   timeout 10 "$ADB" logcat -d -t 1500 > "$F/logcat.txt" 2>&1 || true
   timeout 10 "$ADB" pull /data/local/tmp/posta-foto/. "$F" >/dev/null 2>&1 || true
+  if [ -n "$proxy" ]; then kill "$proxy" 2>/dev/null || true; fi
   if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
   rm -rf "$D"
 }
@@ -62,6 +64,9 @@ for setting in window_animation_scale transition_animation_scale animator_durati
   "$ADB" shell settings put global "$setting" 0
 done
 "$ADB" reverse tcp:18443 tcp:18443
+node android/tests/emulator/proxy.mjs 18448 18449 18443 > "$F/proxy.txt" 2>&1 &
+proxy=$!
+"$ADB" reverse tcp:18448 tcp:18448; "$ADB" reverse tcp:18449 tcp:18449
 "$ADB" shell mkdir -p /data/local/tmp/posta-foto
 # Over the version people have now, with what it had left: Android must take it as an update.
 # Not through the API: without a token it refuses the shared machines of GitHub now and then.
@@ -91,16 +96,20 @@ grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto.txt"
 
 echo "The mail as one uses it: reading, answering, stopping, sending, the assistant, a ready-made reply, an answer awaited, a summary"
 "$ADB" logcat -c || true
-timeout 360 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
+# All of it through an HTTP proxy with a password, and the tablet through a SOCKS5 one.
+timeout 360 "$ADB" shell am instrument -w -e way http -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
 grep -q '^INSTRUMENTATION_RESULT: screen-checks=5' "$F/resoconto-posta.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto-posta.txt"
 node android/tests/emulator/arrived.mjs 18445
 
 echo "As large as a tablet"
 "$ADB" shell wm size 1600x2560; "$ADB" shell wm density 240
-timeout 120 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" -e tablet 1 it.posta.ci/.MailChecks | tee "$F/resoconto-tablet.txt"
+timeout 120 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" -e tablet 1 -e way socks5 it.posta.ci/.MailChecks | tee "$F/resoconto-tablet.txt"
 "$ADB" shell wm size reset; "$ADB" shell wm density reset
 grep -q '^INSTRUMENTATION_RESULT: screen-checks=1' "$F/resoconto-tablet.txt"
+
+grep -q "passa da HTTP" "$F/proxy.txt"
+grep -q "passa da SOCKS5" "$F/proxy.txt"
 
 for theme in light sepia dark; do
   for scena in editor tastiera; do

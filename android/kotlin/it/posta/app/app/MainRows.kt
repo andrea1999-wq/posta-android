@@ -19,14 +19,14 @@ internal fun MainActivity.spots(): Map<MailRef, View> {
 
 /** A picture of a row that is going away fades out where the row was. */
 internal fun MainActivity.fade(l: ListView, x: View) {
-    if (x.width == 0 || x.height == 0 || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+    if (x.width == 0 || x.height == 0 || !Motion.moves()) return
     val photo = android.graphics.Bitmap.createBitmap(x.width, x.height, android.graphics.Bitmap.Config.ARGB_8888)
     x.draw(android.graphics.Canvas(photo))
     val f =
         android.graphics.drawable.BitmapDrawable(resources, photo).apply { setBounds(x.left, x.top, x.right, x.bottom) }
     l.overlay.add(f)
     android.animation.ObjectAnimator.ofInt(f, "alpha", 255, 0).apply {
-        duration = 220
+        duration = Motion.ms(220)
         addListener(
             object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(a: android.animation.Animator) {
@@ -51,7 +51,7 @@ internal fun MainActivity.moveIt(l: ListView, added: Set<MailRef>, before: Map<M
                         x.alpha = 0f
                         x.translationY = -v.dp(12).toFloat()
                     } else before[k]?.let { x.translationY = (it - x.top).toFloat() } ?: continue
-                    x.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(Motion.CURVE)
+                    x.animate().alpha(1f).translationY(0f).setDuration(Motion.ms(260)).setInterpolator(Motion.CURVE)
                 }
                 return true
             }

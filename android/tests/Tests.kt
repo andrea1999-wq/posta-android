@@ -686,7 +686,9 @@ private fun answers() {
 }
 
 fun main(a: Array<String>) {
+    proxiesMayAsk()
     network(a.drop(1))
+    ways(a.drop(1))
     parcel()
     conversations()
     texts(a[0])

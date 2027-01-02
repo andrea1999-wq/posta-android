@@ -6,6 +6,7 @@ import org.json.*
 /** A conversation on a screen of its own: on a phone, or when it's opened with no list next to it. */
 class Reading : Screen() {
     private var open: Conversation? = null
+    private var page: SwipeBack? = null
     override val noticeSpace
         get() = 96
 
@@ -28,17 +29,32 @@ class Reading : Screen() {
                 ),
                 beside = false,
             ) {
-                finish()
+                goAway()
             }
         open = c
         below = c::below
-        reveal(
-            SwipeBack(this, c.view, { Store.swipeBack(this) && !sheetIsOpen }, ::freshenBehind, ::pushAside) {
+        val p =
+            SwipeBack(this, c.view, { Store.swipeBack(this) && !sheetIsOpen }, ::startsLeaving, ::pushAside) {
                 finish()
                 @Suppress("DEPRECATION") overridePendingTransition(0, 0)
             }
-        )
+        page = p
+        reveal(p)
+        // Made again, for a new theme or a turned phone, it's already there.
+        if (b == null) p.comeIn()
     }
+
+    private fun startsLeaving() {
+        freshenBehind()
+    }
+
+    /** With the arrow, or after an action that takes the message away. */
+    private fun goAway() {
+        isLeaving = true
+        page?.goAway() ?: finish()
+    }
+
+    override fun back() = goAway()
 
     /** The actions change the messages in memory: the open conversation follows them. */
     override fun repaint() {

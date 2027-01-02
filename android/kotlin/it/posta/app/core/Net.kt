@@ -77,8 +77,9 @@ internal object Net {
         override fun getAcceptedIssuers(): Array<X509Certificate> = normal.acceptedIssuers
     }
 
-    fun openUp(url: String, k: Checker): HttpsURLConnection =
-        (URL(url).openConnection() as HttpsURLConnection).apply {
+    fun openUp(url: String, k: Checker, way: Way = Way()): HttpsURLConnection {
+        val p = way.through(url)
+        return ((if (p == null) URL(url).openConnection() else URL(url).openConnection(p)) as HttpsURLConnection).apply {
             sslSocketFactory = k.taken
             hostnameVerifier = k.label
             instanceFollowRedirects = false
@@ -86,6 +87,7 @@ internal object Net {
             connectTimeout = 15_000
             readTimeout = 20_000
         }
+    }
 
     /** `mistake` is in Italian: whoever shows it translates it. */
     class Outcome(
@@ -98,11 +100,12 @@ internal object Net {
     /**
      * Tries the server without sending anything secret: it's fine, or there is a certificate to confirm, or an error.
      */
-    fun tryOut(base: String, keyName: String?): Outcome {
+    fun tryOut(base: String, keyName: String?, way: Way = Way()): Outcome {
         var k: Checker? = null
         try {
+            if (!way.orStraight) way.mistake(base)?.let { return Outcome(mistake = it) }
             k = Checker(keyName)
-            val c = openUp("$base/auth/methods", k)
+            val c = openUp("$base/auth/methods", k, way)
             try {
                 val t = if (c.responseCode == 200) readFrom(c.inputStream, 65536) else ""
                 return if ("\"password\":" in t && "\"registration\":" in t) Outcome(ok = true)

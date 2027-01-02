@@ -46,7 +46,7 @@ internal class Sheet(val s: Screen, heading: String?, private val whole: Boolean
     /** Let go too early, or it asked something first: back up. */
     private fun comeBack() {
         val a = view.background.alpha
-        panel.animate().translationY(0f).setDuration(220).setInterpolator(Motion.CURVE).withLayer().setUpdateListener {
+        panel.animate().translationY(0f).setDuration(Motion.ms(220)).setInterpolator(Motion.CURVE).withLayer().setUpdateListener {
             view.background.alpha = (a + it.animatedFraction * (107 - a)).toInt()
         }
     }
@@ -121,7 +121,7 @@ internal class Sheet(val s: Screen, heading: String?, private val whole: Boolean
         s.putIn(this)
         view.background.alpha = 0
         panel.translationY = v.dp(500).toFloat()
-        panel.animate().translationY(0f).setDuration(300).setInterpolator(Motion.CURVE).withLayer().setUpdateListener {
+        panel.animate().translationY(0f).setDuration(Motion.ms(300)).setInterpolator(Motion.CURVE).withLayer().setUpdateListener {
             view.background.alpha = (it.animatedFraction * 107).toInt()
         }
         return this
@@ -135,7 +135,7 @@ internal class Sheet(val s: Screen, heading: String?, private val whole: Boolean
         panel
             .animate()
             .translationY(panel.height.toFloat())
-            .setDuration(230)
+            .setDuration(Motion.ms(230))
             .setInterpolator(Motion.CURVE)
             .withLayer()
             .setUpdateListener { view.background.alpha = ((1 - it.animatedFraction) * a).toInt() }

@@ -99,7 +99,7 @@ internal class SidePages(
                     val far = page.translationX
                     dropHint()
                     if (way != 0) turn(way, far)
-                    else page.animate().translationX(0f).setDuration(220).setInterpolator(Motion.CURVE)
+                    else page.animate().translationX(0f).setDuration(Motion.ms(220)).setInterpolator(Motion.CURVE)
                     return true
                 }
         }

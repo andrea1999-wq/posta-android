@@ -1,6 +1,5 @@
 package it.posta.app
 
-import android.animation.ValueAnimator
 import android.content.*
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -30,6 +29,8 @@ class SettingsScreen : Screen() {
     /** Certificate shown and waiting for confirmation, only for that address. */
     internal var seenFor: String? = null
     internal var viewKey: String? = null
+    /** The way to the server as it is on the page now; null if it was typed badly, and it has been said. */
+    internal var typedWay: () -> Way? = { Store.way(this) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -222,7 +223,7 @@ class SettingsScreen : Screen() {
         val way = Sections.way(tab, to)
         val wide = scrolls.width.toFloat()
         val leaving =
-            if (wide > 0 && scrolls.height > 0 && ValueAnimator.areAnimatorsEnabled())
+            if (wide > 0 && scrolls.height > 0 && Motion.moves())
                 ImageView(this).apply {
                     setImageBitmap(
                         Bitmap.createBitmap(scrolls.width, scrolls.height, Bitmap.Config.ARGB_8888).also { b ->
@@ -242,7 +243,7 @@ class SettingsScreen : Screen() {
             return
         }
         pages.addView(leaving, FrameLayout.LayoutParams(FULL, FULL))
-        fun slide(x: View) = x.animate().setDuration(280).setInterpolator(Motion.CURVE)
+        fun slide(x: View) = x.animate().setDuration(Motion.ms(280)).setInterpolator(Motion.CURVE)
         leaving.translationX = far
         scrolls.translationX = far + way * wide
         slide(scrolls).translationX(0f)
@@ -311,6 +312,7 @@ class SettingsScreen : Screen() {
         if (Store.base(this) == null || Store.signIn(this) == null) {
             tabs.visibility = View.GONE
             server()
+            way()
             info()
             return
         }
@@ -353,6 +355,7 @@ class SettingsScreen : Screen() {
                 protection()
                 if (withPassword) Security(this, body)
                 server()
+                way()
                 outbox()
             }
             "calendario" -> CalendarSettings(this, body)

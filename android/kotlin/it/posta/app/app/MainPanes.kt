@@ -63,16 +63,22 @@ private fun MainActivity.nothingOpen() {
     )
 }
 
+/** It comes in by itself (`SwipeBack.comeIn`): not with the system's movement too. */
+private fun MainActivity.openAlone(q: MailRef) {
+    startActivity(Intent(this, Reading::class.java).putExtra("rif", q.json().toString()))
+    still()
+}
+
 /** Opens a message where there is room: next to the list, or on a screen of its own. */
 internal fun MainActivity.readHere(q: MailRef) {
     if (!panes.two || listing == null) {
-        startActivity(Intent(this, Reading::class.java).putExtra("rif", q.json().toString()))
+        openAlone(q)
         return
     }
     if (currentPage != 0) showPage(0)
     if (conversation?.mailRef == q) {
         Mail.opened = conversation?.row
-        startActivity(Intent(this, Reading::class.java).putExtra("rif", q.json().toString()))
+        openAlone(q)
         return
     }
     conversation?.shut()

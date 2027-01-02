@@ -9,14 +9,22 @@ import kotlin.math.abs
 /** How things move, the same everywhere: they start softly and slow down at the end. */
 internal object Motion {
     val CURVE by lazy { PathInterpolator(.3f, 0f, .15f, 1f) }
-    const val DROPDOWN = 220L
+    /** The choice in the settings. Off, things are where they go straight away. */
+    @Volatile var isOn = true
+    val DROPDOWN
+        get() = ms(220)
+
+    fun ms(n: Long) = if (isOn) n else 0L
+
+    /** Chosen here, and not turned off in the phone's settings. */
+    fun moves() = isOn && ValueAnimator.areAnimatorsEnabled()
 
     /**
      * The part of the way left decides the time: a menu almost closed by the finger doesn't take as long as a whole
      * one.
      */
     fun lasting(distance: Float, opens: Boolean) =
-        ((if (opens) 320 else 280) * abs(distance).coerceIn(0f, 1f)).toLong().coerceAtLeast(140)
+        ms(((if (opens) 320 else 280) * abs(distance).coerceIn(0f, 1f)).toLong().coerceAtLeast(140))
 
     /** Where the refresh wheel is while the finger pulls: from hidden above the list down to its place. */
     fun spinner(pulled: Float, tall: Int) = -tall * (1 - pulled.coerceIn(0f, 1f))

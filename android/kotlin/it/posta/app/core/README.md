@@ -6,6 +6,7 @@ Talking to the server, and what the phone keeps.
 
 | File | What it does |
 |---|---|
+| `Way.kt` | the way to the server: straight or through a proxy |
 | `Net.kt` | the connection, and the certificates accepted |
 | `Api.kt` | the requests to the server |
 | `Models.kt` | messages, folders, mailboxes and conversations |
@@ -24,6 +25,7 @@ Il dialogo con il server, e ciò che il telefono conserva.
 
 | File | Che cosa fa |
 |---|---|
+| `Way.kt` | la strada per il server: diretta o con un proxy |
 | `Net.kt` | il collegamento, e i certificati accettati |
 | `Api.kt` | le richieste al server |
 | `Models.kt` | messaggi, cartelle, caselle e conversazioni |

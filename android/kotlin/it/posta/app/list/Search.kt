@@ -102,7 +102,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
         s.hideKeyboard()
         inputField.clearFocus()
         view.animate().cancel()
-        view.animate().alpha(0f).setDuration(160).withEndAction { view.visibility = View.GONE }
+        view.animate().alpha(0f).setDuration(Motion.ms(160)).withEndAction { view.visibility = View.GONE }
     }
 
     private fun go(q: String) {
@@ -290,7 +290,7 @@ internal class Lookup(private val s: Screen, private val search: (String) -> Uni
                     addTransition(Fade(Fade.OUT))
                     addTransition(ChangeBounds())
                     addTransition(Fade(Fade.IN))
-                    duration = 200
+                    duration = Motion.ms(200)
                     interpolator = Motion.CURVE
                 },
             )

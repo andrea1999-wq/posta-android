@@ -26,7 +26,13 @@ internal fun menuGestures() {
         Motion.lasting(1f, false) == 280L &&
             Motion.lasting(-1f, false) == 280L &&
             Motion.lasting(.5f, true) == 160L &&
-            Motion.lasting(0f, true) == 140L,
+            Motion.lasting(0f, true) == 140L &&
+            Motion.run {
+                isOn = false
+                val none = lasting(1f, true) + DROPDOWN + ms(300)
+                isOn = true
+                none == 0L && ms(300) == 300L
+            },
         "menu: quanto dura lo scorrimento",
     )
     ok(

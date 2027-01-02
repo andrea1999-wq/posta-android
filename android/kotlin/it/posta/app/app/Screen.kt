@@ -36,6 +36,9 @@ abstract class Screen : Activity() {
 
     internal fun tr(keyName: String, vararg values: Any?) = Texts.of(this, keyName, *values)
 
+    /** On its way out: what there is to say is said by the next one. */
+    protected var isLeaving = false
+
     /** To be said when the app is unlocked. */
     protected open val reason
         get() = tr("Apri Posta")
@@ -80,6 +83,7 @@ abstract class Screen : Activity() {
 
     override fun attachBaseContext(c: Context) {
         super.attachBaseContext(c)
+        Motion.isOn = Store.motion(c)
         val night =
             when (Themes.night(Store.of(c).getString("tema", null))) {
                 false -> Configuration.UI_MODE_NIGHT_NO
@@ -101,6 +105,7 @@ abstract class Screen : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        if (!Motion.isOn) still()
         v = Ui(this)
         rootOf = FrameLayout(this)
         inner = FrameLayout(this)
@@ -281,8 +286,14 @@ abstract class Screen : Activity() {
         super.onPause()
         front = false
         Lock.outside()
-        if (isFinishing) hideKeyboard()
+        if (isFinishing) {
+            hideKeyboard()
+            if (!Motion.isOn) still()
+        }
     }
+
+    /** One screen in place of the other, without the system's movement. */
+    @Suppress("DEPRECATION") internal fun still() = overridePendingTransition(0, 0)
 
     /** Does `job` in the background and then `done` here, if the screen is still there. */
     internal fun <T> perform(job: () -> T, mistake: (Exception) -> Unit = ::showError, done: (T) -> Unit) =
@@ -573,7 +584,7 @@ abstract class Screen : Activity() {
             perform: (Screen) -> Unit = {},
         ) {
             val s = frontScreen.get()
-            if (front && s != null && !s.isFinishing) s.notice(caption, pushButton, action, leavesAt, isDown = perform)
+            if (front && s != null && !s.isFinishing && !s.isLeaving) s.notice(caption, pushButton, action, leavesAt, isDown = perform)
             else toTell = Said(caption, pushButton, action, leavesAt, perform)
         }
 

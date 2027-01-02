@@ -1,13 +1,19 @@
-The list shows behind a message you swipe away
+Messages slide in, and a proxy can lead to the server
 
-- **Swipe to leave a message**: while you push the message to the right, the list shows behind it, already up to date, and the whole screen moves with your finger.
+- **Opening a message**: it comes in from the right over the list, and goes back the same way.
+- **Animations**: Settings, Look, "Animations". Off, messages, menus and sheets appear at once. Only on this phone.
+- **Reach the server through a proxy**: Settings, Security, "How to reach the server". HTTP or SOCKS5, with username and password if needed: the server can then stay closed to the internet. It is optional, can be set before the first connection, and only Posta's connection to the server uses it. "Test" says what is wrong.
+- **If the proxy fails** Posta stops and says so; a switch lets it try without.
 
 No function was removed.
 
 ---
 
-Scorrendo via una mail si vede l'elenco sotto
+Le mail entrano scorrendo, e al server si può arrivare con un proxy
 
-- **Uscire da una mail scorrendo**: mentre spingi il messaggio verso destra sotto si vede l'elenco, già aggiornato, e con il dito si sposta tutta la schermata.
+- **Aprire una mail**: entra da destra sopra l'elenco, e torna indietro allo stesso modo.
+- **Animazioni**: Impostazioni, Aspetto, "Animazioni". Spente, mail, menu e fogli compaiono subito. Solo su questo telefono.
+- **Arrivare al server con un proxy**: Impostazioni, Sicurezza, "Come si arriva al server". HTTP o SOCKS5, con nome utente e password se servono: così il server può restare chiuso a internet. È facoltativo, si può impostare prima del primo collegamento, e ci passa solo il collegamento di Posta con il server. "Prova" dice che cosa non va.
+- **Se il proxy non va** Posta si ferma e lo dice; un interruttore le fa provare senza.
 
 Nessuna funzione è stata tolta.

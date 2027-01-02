@@ -344,12 +344,12 @@ internal class Scrollable(s: Screen) : ListView(s) {
                         q.front
                             .animate()
                             .translationX(if (rightSide) width.toFloat() else -width.toFloat())
-                            .setDuration(140)
+                            .setDuration(Motion.ms(140))
                             .withEndAction {
-                                if (!done(rightSide, n)) q.front.animate().translationX(0f).duration = 160
+                                if (!done(rightSide, n)) q.front.animate().translationX(0f).duration = Motion.ms(160)
                             }
                     else
-                        q.front.animate().translationX(0f).setDuration(160).withEndAction {
+                        q.front.animate().translationX(0f).setDuration(Motion.ms(160)).withEndAction {
                             q.behind.visibility = INVISIBLE
                             q.card.setBackgroundColor(s0)
                         }

@@ -27,9 +27,12 @@ internal class SwipeBack(
     private var base = 0f
     private var sliding: Animator? = null
     private var y0 = 0f
+    private val whole
+        get() = resources.displayMetrics.widthPixels.toFloat()
     private var free = false
     private var taken = false
     private var leaving = false
+    private var begun = false
     private var pace: VelocityTracker? = null
 
     init {
@@ -66,7 +69,7 @@ internal class SwipeBack(
                             x0 = e.rawX
                             sliding?.cancel()
                             base = aside
-                            begin()
+                            starts()
                             parent?.requestDisallowInterceptTouchEvent(true)
                         }
                         false -> free = false
@@ -82,17 +85,36 @@ internal class SwipeBack(
                     pace?.computeCurrentVelocity(1000)
                     taken = false
                     free = false
-                    val whole = resources.displayMetrics.widthPixels.toFloat()
                     val part = aside / whole
                     if (e.actionMasked == MotionEvent.ACTION_UP && leaves(part, (pace?.xVelocity ?: 0f) / dp)) {
-                        leaving = true
-                        slide(whole, Motion.lasting(1 - part, false), leave)
-                    } else slide(0f, 220) {}
+                        goAway()
+                    } else slide(0f, Motion.ms(220)) { begun = false }
                     return true
                 }
         }
         follow(e)
         return taken
+    }
+
+    /** The page comes in from the right, over what one came from. */
+    fun comeIn() {
+        if (!Motion.moves()) return
+        put(whole)
+        // Once it has been laid out: the first frames would be lost in the work.
+        post { if (!leaving && !taken) slide(0f, Motion.lasting(1f, true)) {} }
+    }
+
+    /** And goes away where it came from, from wherever it is now. */
+    fun goAway() {
+        if (leaving) return
+        leaving = true
+        starts()
+        if (Motion.moves()) slide(whole, Motion.lasting(1 - aside / whole, false), leave) else leave()
+    }
+
+    private fun starts() {
+        if (!begun) begin()
+        begun = true
     }
 
     private fun put(x: Float) {

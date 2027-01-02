@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.view.MotionEvent
 import android.widget.CompoundButton
+import android.widget.EditText
 import org.json.JSONObject
 import org.junit.*
 import org.junit.Assert.*
@@ -168,5 +169,78 @@ internal class InviteTest : OnScreen() {
         }
         assertTrue("uscito", y.isFinishing)
         Store.of(c).edit().remove("esciScorrendo").commit()
+    }
+
+    /** An opened message comes in from the right and goes away the same way; switched off, it's there and then it isn't. */
+    @Test
+    fun e_coming_in() {
+        enter()
+        list()
+        val r =
+            MailRef(
+                Api.obj(c, "GET", "/api/messages?accountId=${Mail.mailboxes[0].id}&folder=Viaggi")
+                    .getJSONArray("messages")
+                    .getJSONObject(0)
+            )
+        val i = Intent().putExtra("rif", r.json().toString())
+        val x = Robolectric.buildActivity(Reading::class.java, i).create()
+        val y = x.get()
+        assertEquals("parte da destra", y.resources.displayMetrics.widthPixels.toFloat(), y.inner.translationX)
+        x.start().resume().visible()
+        pause(1000)
+        assertEquals("arrivata", 0f, y.inner.translationX)
+        @Suppress("DEPRECATION") y.onBackPressed()
+        assertFalse("sta uscendo", y.isFinishing)
+        pause(1000)
+        assertTrue("uscita", y.isFinishing)
+        val s =
+            Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", Sections.at("aspetto")))
+                .setup()
+                .get()
+        waitFor("aspetto") { c(s, "Animazioni") }
+        (lookFor(s, "Animazioni").first { it is CompoundButton } as CompoundButton).isChecked = false
+        assertFalse(Store.motion(c) || Motion.isOn)
+        capture(s, "111-animazioni")
+        val z = Robolectric.buildActivity(Reading::class.java, i).create().get()
+        assertEquals("già al suo posto", 0f, z.inner.translationX)
+        @Suppress("DEPRECATION") z.onBackPressed()
+        assertTrue("via subito", z.isFinishing)
+        Store.motion(c, true)
+    }
+
+    /** The proxy's fields: hidden for who goes straight, checked before they are kept, and off again with one touch. */
+    @Test
+    fun f_way_to_the_server() {
+        enter()
+        list()
+        val i =
+            Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra("scheda", Sections.at("sicurezza")))
+                .setup()
+                .get()
+        waitFor("sicurezza") { c(i, "Come si arriva al server") }
+        fun field(label: String) =
+            views(i.window.decorView).first { it is EditText && it.contentDescription == label } as EditText
+        assertFalse(field("Indirizzo del proxy").isShown)
+        touch(i, "SOCKS5")
+        assertTrue(field("Indirizzo del proxy").isShown)
+        touch(i, "Salva")
+        assertTrue(c(i, "una porta da 1 a 65535") && !Store.way(c).isOn)
+        field("Indirizzo del proxy").setText("127.0.0.1")
+        field("Porta").setText("1")
+        capture(i, "112-proxy")
+        touch(i, "Prova")
+        waitFor("prova") { c(i, "Il proxy non risponde") }
+        assertFalse("provare non salva", Store.way(c).isOn)
+        touch(i, "Salva")
+        assertEquals(Way(Way.Kind.SOCKS, "127.0.0.1", 1), Store.way(c))
+        try {
+            Api.obj(c, "GET", "/api/me")
+            fail("ci è arrivata senza proxy")
+        } catch (e: java.io.IOException) {
+            assertTrue("il proxy" in Api.explain(c, e))
+        }
+        touch(i, "Diretto")
+        assertFalse(Store.way(c).isOn)
+        Api.obj(c, "GET", "/api/me")
     }
 }

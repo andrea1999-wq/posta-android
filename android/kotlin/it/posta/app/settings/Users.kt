@@ -141,7 +141,7 @@ internal class Users(private val s: SettingsScreen, place: LinearLayout, private
             .alpha(1f)
             .translationY(0f)
             .setStartDelay(minOf(i, 8) * 55L)
-            .setDuration(300)
+            .setDuration(Motion.ms(300))
             .setInterpolator(Motion.CURVE)
     }
 
@@ -339,7 +339,7 @@ internal class Users(private val s: SettingsScreen, place: LinearLayout, private
                                 .scaleX(1f)
                                 .scaleY(1f)
                                 .setStartDelay(260)
-                                .setDuration(340)
+                                .setDuration(Motion.ms(340))
                                 .setInterpolator(android.view.animation.OvershootInterpolator(2.4f))
                         }
                     },
@@ -598,7 +598,7 @@ internal class Users(private val s: SettingsScreen, place: LinearLayout, private
                                 .scaleX(.9f)
                                 .scaleY(.9f)
                                 .setStartDelay(0)
-                                .setDuration(240)
+                                .setDuration(Motion.ms(240))
                                 .setInterpolator(Motion.CURVE)
                                 .withEndAction { putIn(r) }
                         }

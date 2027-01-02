@@ -44,6 +44,12 @@ internal fun SettingsScreen.look() {
     )
     scaleOf()
     boxOf(
+        v.chosen(tr("Animazioni"), Store.motion(this)) { Store.motion(this, it) },
+        v.explain(
+            tr("Le mail entrano da destra, menu e fogli scorrono. Spente, tutto compare subito. Solo su questo dispositivo.")
+        ),
+    )
+    boxOf(
         *choice(
             tr("Lingua"),
             "language",

@@ -80,7 +80,7 @@ internal class Filling(private val x: View, private val to: Float, private val m
         if (at != to && a == null)
             a =
                 ValueAnimator.ofFloat(0f, to).apply {
-                    duration = 700
+                    duration = Motion.ms(700)
                     startDelay = 150
                     interpolator = Motion.CURVE
                     addUpdateListener {

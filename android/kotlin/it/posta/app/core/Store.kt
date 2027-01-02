@@ -13,6 +13,41 @@ internal object Store {
 
     fun keyName(c: Context): String? = of(c).getString("chiave", null)
 
+    /** How one gets to the server, with the password of the proxy. On this phone only. */
+    fun way(c: Context): Way {
+        val d = of(c)
+        val kind = Way.Kind.entries.find { it.id == d.getString("via", "") } ?: Way.Kind.STRAIGHT
+        if (kind == Way.Kind.STRAIGHT) return Way()
+        return Way(
+            kind,
+            d.getString("viaIndirizzo", null) ?: "",
+            d.getInt("viaPorta", 0),
+            d.getString("viaNome", null) ?: "",
+            d.getString("viaPassword", null) ?: "",
+            d.getBoolean("viaODiretto", false),
+        )
+    }
+
+    fun way(c: Context, w: Way) {
+        of(c)
+            .edit()
+            .putString("via", w.kind.id)
+            .putString("viaIndirizzo", w.host)
+            .putInt("viaPorta", w.port)
+            .putString("viaNome", w.user)
+            .putString("viaPassword", w.word)
+            .putBoolean("viaODiretto", w.orStraight)
+            .commit()
+    }
+
+    /** Things move on the screen; off, they are there straight away. On this phone only. */
+    fun motion(c: Context) = of(c).getBoolean("animazioni", true)
+
+    fun motion(c: Context, yes: Boolean) {
+        of(c).edit().putBoolean("animazioni", yes).commit()
+        Motion.isOn = yes
+    }
+
     /** The notices of the appointments, apart from those of the mail. */
     fun appointments(c: Context) = of(c).getBoolean("avvisiCalendario", true)
 

@@ -38,7 +38,7 @@ internal object Api {
     ): HttpsURLConnection {
         val base = Store.base(c) ?: throw GoneOut()
         val ticket = Store.signIn(c)
-        val h = Net.openUp(base + route, checker(c))
+        val h = Net.openUp(base + route, checker(c), Store.way(c))
         h.requestMethod = method
         h.readTimeout = timeout
         h.setRequestProperty("X-Posta", "1")
@@ -106,7 +106,11 @@ internal object Api {
             e is IOException ->
                 Texts.of(c, "Il server non risponde") +
                     ". " +
-                    Texts.of(c, "Controlla la rete e, se serve, che la VPN sia accesa.")
+                    Texts.of(
+                        c,
+                        if (Store.way(c).isOn) "Controlla la rete e il proxy, nelle impostazioni di Posta."
+                        else "Controlla la rete e, se serve, che la VPN sia accesa.",
+                    )
             else -> {
                 android.util.Log.w("Posta", e)
                 Texts.of(c, "Qualcosa non ha funzionato. Riprova.")

@@ -427,6 +427,101 @@ internal val TEXTS_SETTINGS =
             "It’s the same address you would open in the browser.",
             "Es ist dieselbe Adresse, die du im Browser öffnen würdest.",
         ),
+        listOf(
+            "Animazioni",
+            "Animations",
+            "Animationen",
+        ),
+        listOf(
+            "Le mail entrano da destra, menu e fogli scorrono. Spente, tutto compare subito. Solo su questo dispositivo.",
+            "Messages come in from the right, menus and sheets slide. Off, everything appears at once. Only on this device.",
+            "Nachrichten kommen von rechts herein, Menüs und Blätter gleiten. Ausgeschaltet erscheint alles sofort. Nur auf diesem Gerät.",
+        ),
+        listOf(
+            "Come si arriva al server",
+            "How to reach the server",
+            "Weg zum Server",
+        ),
+        listOf(
+            "Diretto",
+            "Direct",
+            "Direkt",
+        ),
+        listOf(
+            "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.",
+            "With a proxy on your network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
+            "Mit einem Proxy in deinem Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht.",
+        ),
+        listOf(
+            "Indirizzo del proxy",
+            "Proxy address",
+            "Adresse des Proxys",
+        ),
+        listOf(
+            "Nome utente del proxy",
+            "Proxy username",
+            "Benutzername des Proxys",
+        ),
+        listOf(
+            "Password del proxy",
+            "Proxy password",
+            "Passwort des Proxys",
+        ),
+        listOf(
+            "Nome e password solo se il proxy li chiede.",
+            "Username and password only if the proxy asks for them.",
+            "Benutzername und Passwort nur, wenn der Proxy sie verlangt.",
+        ),
+        listOf(
+            "Se il proxy non va, prova senza",
+            "If the proxy fails, try without it",
+            "Wenn der Proxy ausfällt, ohne ihn versuchen",
+        ),
+        listOf(
+            "Spento, se il proxy non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.",
+            "Off, if the proxy fails Posta stops and says so. Messages already downloaded stay readable.",
+            "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy ausfällt. Bereits geladene Nachrichten bleiben lesbar.",
+        ),
+        listOf(
+            "Scrivi l'indirizzo del proxy e una porta da 1 a 65535.",
+            "Enter the proxy address and a port from 1 to 65535.",
+            "Gib die Adresse des Proxys und einen Port von 1 bis 65535 ein.",
+        ),
+        listOf(
+            "Funziona: il proxy arriva al server di Posta.",
+            "It works: the proxy reaches the Posta server.",
+            "Es klappt: Der Proxy erreicht den Posta-Server.",
+        ),
+        listOf(
+            "Il proxy non risponde. Controlla indirizzo e porta.",
+            "The proxy isn’t responding. Check its address and port.",
+            "Der Proxy antwortet nicht. Prüfe Adresse und Port.",
+        ),
+        listOf(
+            "A quell'indirizzo risponde qualcosa che non è un proxy di questo tipo.",
+            "What answers at that address isn’t a proxy of this kind.",
+            "Unter dieser Adresse antwortet kein Proxy dieser Art.",
+        ),
+        listOf(
+            "Il proxy chiede un nome utente e una password.",
+            "The proxy asks for a username and password.",
+            "Der Proxy verlangt Benutzername und Passwort.",
+        ),
+        listOf(
+            "Il proxy non accetta il nome utente o la password.",
+            "The proxy doesn’t accept the username or password.",
+            "Der Proxy akzeptiert Benutzername oder Passwort nicht.",
+        ),
+        listOf(
+            "Il proxy risponde, ma non arriva al server di Posta.",
+            "The proxy responds but can’t reach the Posta server.",
+            "Der Proxy antwortet, erreicht aber den Posta-Server nicht.",
+        ),
+        listOf(
+            "Controlla la rete e il proxy, nelle impostazioni di Posta.",
+            "Check your network and the proxy, in Posta’s settings.",
+            "Prüfe das Netz und den Proxy in den Einstellungen von Posta.",
+        ),
         listOf("Uscire da Posta?", "Sign out of Posta?", "Von Posta abmelden?"),
         listOf(
             "Per leggere la posta dovrai rientrare con nome utente e password.",

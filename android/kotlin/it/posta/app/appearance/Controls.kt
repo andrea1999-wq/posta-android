@@ -39,7 +39,7 @@ internal class Remover(private val v: Ui) : CompoundButton(v.c) {
         if (before != yes && isLaidOut)
             animator =
                 android.animation.ValueAnimator.ofFloat(place, a).apply {
-                    duration = 160
+                    duration = Motion.ms(160)
                     addUpdateListener {
                         place = it.animatedValue as Float
                         invalidate()

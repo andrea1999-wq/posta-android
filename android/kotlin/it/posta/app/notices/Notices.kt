@@ -148,6 +148,7 @@ class Notices : Service() {
                     (if (from > 0) "&da=$from" else "") +
                     if (Store.appointments(this)) "&appuntamenti=1" else "",
                 Net.Checker(Store.keyName(this)),
+                Store.way(this),
             )
         openConnection = c
         try {
