@@ -222,7 +222,7 @@ internal class InviteTest : OnScreen() {
         touch(i, "Impostazioni proxy / VPN")
         fun field(label: String) =
             views(i.window.decorView).first { it is EditText && it.contentDescription == label } as EditText
-        assertFalse(field("Indirizzo del proxy").isShown)
+        assertFalse(c(i, "Indirizzo del proxy"))
         touch(i, "SOCKS5")
         assertTrue(field("Indirizzo del proxy").isShown)
         touch(i, "Salva")

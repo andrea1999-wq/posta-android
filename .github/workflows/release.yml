@@ -11,7 +11,7 @@ env:
   # The clients follow upstream independently. Fixtures use a known working server release: the first with ready-made replies, awaited answers and summaries.
   POSTA_FIXTURE_TAG: "v1.38.0" # the first that reads an .ics opened from the device
   # The private networks inside the app (posta-tunnel) come from the repo of the app for PC, at this point of it.
-  TUNNEL_COMMIT: "7ce71f9e935465e606f3a8d80ae7e39ae91957b2"
+  TUNNEL_COMMIT: "314c8878f5d1d80323aa2b0e0df0462ef80965bf"
 jobs:
   # One for each kind of phone; tried against real servers there, and through a real OpenVPN by `emulatore` here.
   tunnel:
