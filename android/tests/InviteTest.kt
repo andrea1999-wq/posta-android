@@ -130,7 +130,7 @@ internal class InviteTest : OnScreen() {
             Robolectric.buildActivity(Reading::class.java, Intent().putExtra("rif", r.json().toString())).setup().get()
         waitFor("letto") { c(y, "La tua prenotazione") && still(y) }
         val d = y.window.decorView
-        fun drag(from: Float, to: Float) {
+        fun drag(from: Float, to: Float, still: () -> Unit = {}) {
             val t = android.os.SystemClock.uptimeMillis()
             fun e(a: Int, x: Float) =
                 MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, x, d.height * .5f, 0).let {
@@ -147,6 +147,7 @@ internal class InviteTest : OnScreen() {
                 pause(20)
                 e(MotionEvent.ACTION_MOVE, to)
             }
+            still()
             e(MotionEvent.ACTION_UP, to)
             pause(1000)
         }
@@ -159,7 +160,12 @@ internal class InviteTest : OnScreen() {
         assertFalse("verso sinistra", y.isFinishing)
         drag(wide * .1f, wide * .3f)
         assertFalse("troppo poco", y.isFinishing)
-        drag(wide * .1f, wide * .9f)
+        assertEquals("tornata al suo posto", 0f, y.inner.translationX)
+        drag(wide * .1f, wide * .9f) {
+            assertTrue("si sposta tutta la schermata", y.inner.translationX > wide * .6f)
+            val veil = (y.inner.parent as android.view.View).background as android.graphics.drawable.ColorDrawable
+            assertTrue("sotto si vede l'elenco", veil.alpha < 60)
+        }
         assertTrue("uscito", y.isFinishing)
         Store.of(c).edit().remove("esciScorrendo").commit()
     }

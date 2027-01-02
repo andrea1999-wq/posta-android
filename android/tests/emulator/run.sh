@@ -92,7 +92,7 @@ grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto.txt"
 echo "The mail as one uses it: reading, answering, stopping, sending, the assistant, a ready-made reply, an answer awaited, a summary"
 "$ADB" logcat -c || true
 timeout 360 "$ADB" shell am instrument -w -e pin "$pin" -e cookie "$cookie" it.posta.ci/.MailChecks | tee "$F/resoconto-posta.txt"
-grep -q '^INSTRUMENTATION_RESULT: screen-checks=4' "$F/resoconto-posta.txt"
+grep -q '^INSTRUMENTATION_RESULT: screen-checks=5' "$F/resoconto-posta.txt"
 grep -q '^INSTRUMENTATION_CODE: -1' "$F/resoconto-posta.txt"
 node android/tests/emulator/arrived.mjs 18445
 

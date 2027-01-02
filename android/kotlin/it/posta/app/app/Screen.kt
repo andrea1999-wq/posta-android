@@ -170,6 +170,25 @@ abstract class Screen : Activity() {
         cover()
     }
 
+    /**
+     * The whole screen `x` pixels to the right, with the one it came from in sight, darker the less of it is seen. Only
+     * for a screen with a see-through window (`Theme.Reading`).
+     */
+    internal fun pushAside(x: Float) {
+        inner.translationX = x
+        if (x == 0f) {
+            inner.background = null
+            rootOf.setBackgroundColor(v.col.bottom)
+            return
+        }
+        inner.setBackgroundColor(v.col.bottom)
+        val seen = (x / maxOf(1, rootOf.width)).coerceIn(0f, 1f)
+        rootOf.setBackgroundColor(Color.argb((VEIL * (1 - seen)).toInt(), 0, 0, 0))
+    }
+
+    /** What is behind may not know yet of what was done here, as a message now read. */
+    internal fun freshenBehind() = onScreen.filter { it !== this && !it.isDestroyed }.forEach { it.repaint() }
+
     internal fun putIn(f: Sheet) {
         hideKeyboard()
         sheets += f
@@ -223,11 +242,18 @@ abstract class Screen : Activity() {
         return yes
     }
 
-    private fun unlock() = Lock.ask(this, reason, { cover() }, { cover() })
+    /** Behind a see-through screen there may be another one, covered as well. */
+    private fun unlock() = Lock.ask(this, reason, { onScreen.toList().forEach { it.cover() } }, { cover() })
 
     override fun onStart() {
         super.onStart()
+        onScreen += this
         cover()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        onScreen -= this
     }
 
     override fun onResume() {
@@ -523,6 +549,9 @@ abstract class Screen : Activity() {
     )
 
     internal companion object {
+        private const val VEIL = 90
+        /** Those started and not stopped: the one in front, and what a see-through one leaves in sight. */
+        private val onScreen = LinkedHashSet<Screen>()
         @Volatile var front = false
         /** There is a message left halfway. */
         @Volatile var toCompose = false

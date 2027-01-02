@@ -35,9 +35,10 @@ public final class MailChecks extends Checks {
             return 1;
         }
         answerAndSend();
+        swipedAway();
         readyAndAwaited(assistant());
         summary();
-        return 4;
+        return 5;
     }
 
     private void besideTheList() throws Exception {
@@ -82,6 +83,43 @@ public final class MailChecks extends Checks {
         tap("Invia ora");
         waitFor("the countdown goes away", () -> look("Parte fra") == null ? true : null);
         sendStatus(0, message("invia ora: ok"));
+    }
+
+    /** The message answered is still open: pushed aside it shows the list behind, then it is gone. */
+    private void swipedAway() throws Exception {
+        find("Rispondi", 20);
+        android.util.DisplayMetrics m = getTargetContext().getResources().getDisplayMetrics();
+        float w = m.widthPixels, y = m.heightPixels * .5f;
+        long start = SystemClock.uptimeMillis();
+        finger(start, 0, MotionEvent.ACTION_DOWN, w * .1f, y);
+        for (int i = 1; i <= 12; i++)
+            finger(start, i * 16, MotionEvent.ACTION_MOVE, w * (.1f + .05f * i), y);
+        SystemClock.sleep(700);
+        shot("scorrimento");
+        // Left of the page there are the rows of the list, not a plain colour.
+        android.graphics.Bitmap b =
+                getUiAutomation()
+                        .takeScreenshot()
+                        .copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        java.util.Set<Integer> colours = new java.util.HashSet<>();
+        for (int px = 0; px < b.getWidth() * .5f; px += 2)
+            for (int py = b.getHeight() / 8; py < b.getHeight() / 2; py += 2)
+                colours.add(b.getPixel(px, py));
+        if (colours.size() < 20)
+            throw new AssertionError("No list behind the message: " + colours.size() + " colours");
+        finger(start, 1000, MotionEvent.ACTION_MOVE, w * .9f, y);
+        finger(start, 1016, MotionEvent.ACTION_UP, w * .9f, y);
+        waitFor("the message goes away", () -> look("Rispondi") == null ? true : null);
+        find("Fattura di dicembre", 10);
+        sendStatus(0, message("scorrimento: l'elenco si vede sotto, poi il messaggio si chiude ok"));
+    }
+
+    private void finger(long start, long after, int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(start, start + after, action, x, y, 0);
+        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (!getUiAutomation().injectInputEvent(e, true))
+            throw new AssertionError("The finger was not felt");
+        e.recycle();
     }
 
     private WebView assistant() throws Exception {
@@ -140,8 +178,6 @@ public final class MailChecks extends Checks {
         seconds(null);
         tap("Invia ora");
         waitFor("the countdown goes away", () -> look("Parte fra") == null ? true : null);
-        // Under it there is still the message answered at the beginning: the menu is in the list.
-        tap("Indietro");
         tap("Cartelle");
         // The menu is drawn again when its numbers arrive, and a touch in that very moment is lost:
         // as a person would, once more.

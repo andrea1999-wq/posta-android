@@ -66,6 +66,7 @@ Niente Gradle: fa tutto GitHub Actions (`release.yml`).
 - **Changelog in due lingue** (regola dell'utente, 02/01/2027): ogni release ha le sue note in `NOTE.md`, prima in inglese, poi `---`, poi le stesse in italiano. Mai una lingua sola, mai note vecchie lasciate lì.
 - **L'installer di Windows si chiama `setup`**, mai `installa`: `Posta-<versione>-setup.exe` (repo `posta-windows`).
 - **"Cerca aggiornamenti" non installa da sola** se "Aggiorna da sola" è spenta: dice che c'è la versione nuova e mostra "Scarica e installa" (`Update.installsFound`).
+- **Uscendo da una mail con il dito si vede l'elenco sotto** (chiesto dall'utente): `Reading` ha la finestra trasparente (`Theme.Reading`) e si sposta tutta (`pushAside` in `Screen.kt`). `MainActivity` quindi resta avviata anche a mail aperta: non contare sul suo `onStop`. Lo controlla `swipedAway` sull'emulatore.
 - **I rami si cancellano appena finiti**: quando le modifiche sono su `main` e le prove sono verdi si elimina il ramo, su GitHub e in locale. Prima si controlla che non contenga lavoro che su `main` manca.
 
 Le tre app seguono le versioni dei rispettivi repository di vinciraia99. Android usa il numero breve (es. 1.29), ma per il codice APK si calcola sempre come se ci fossero tre numeri. Il canale e la firma restano quelli di Posta.

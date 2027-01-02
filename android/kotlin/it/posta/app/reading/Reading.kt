@@ -33,7 +33,7 @@ class Reading : Screen() {
         open = c
         below = c::below
         reveal(
-            SwipeBack(this, c.view, { Store.swipeBack(this) && !sheetIsOpen }) {
+            SwipeBack(this, c.view, { Store.swipeBack(this) && !sheetIsOpen }, ::freshenBehind, ::pushAside) {
                 finish()
                 @Suppress("DEPRECATION") overridePendingTransition(0, 0)
             }

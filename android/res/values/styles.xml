@@ -5,4 +5,9 @@
     <item name="android:windowNoTitle">true</item>
     <item name="android:colorAccent">#0A64F0</item>
   </style>
+  <!-- An open message: pushed aside with a finger it shows the list it came from, still drawn behind it. -->
+  <style name="Theme.Reading" parent="Theme">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+  </style>
 </resources>
